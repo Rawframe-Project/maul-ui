@@ -345,6 +345,34 @@ static void TestEditsLayOut(void)
     muiDestroyContext(context);
 }
 
+// A popup inside another popup but anchored outside it waits for the one
+// holding it: placed after it, it lands beside its anchor on the
+// surface, and a second layout keeps it there.
+static void TestInsideAnother(void)
+{
+    Scene scene;
+    MakeScene(&scene, 10.0f, 10.0f);
+    muiContext* context = scene.context;
+    muiNodeId inner = Sized(context, scene.popup, 20.0f, 20.0f);
+    At(context, inner, 0.0f, 0.0f);
+    // Set first, so a pass in the table's order would meet it first.
+    const muiPopup beside = PopupOf(scene.anchor, mui_popupEnd, mui_popupAlignStart, 0.0f);
+    const muiPopup below = PopupOf(scene.anchor, mui_popupBelow, mui_popupAlignStart, 0.0f);
+    CHECK(muiNode_SetPopup(context, inner, &beside) == mui_success &&
+              muiNode_SetPopup(context, scene.popup, &below) == mui_success,
+          "set, the inner one first");
+    for (int pass = 0; pass < 2; pass++)
+    {
+        Layout(context, scene.root);
+        muiRect outer = muiNode_GetRect(context, scene.popup);
+        muiRect rect = muiNode_GetRect(context, inner);
+        CHECK(outer.x == 10.0f && outer.y == 50.0f, "the outer one below the anchor");
+        CHECK(outer.x + rect.x == 110.0f && outer.y + rect.y == 10.0f,
+              "the inner one beside the anchor on the surface");
+    }
+    muiDestroyContext(context);
+}
+
 static void TestUnplaced(void)
 {
     Scene scene;
@@ -700,6 +728,7 @@ int main(void)
     TestRightToLeft();
     TestScrolledAndNested();
     TestEditsLayOut();
+    TestInsideAnother();
     TestUnplaced();
     TestLightDismiss();
     TestEscape();
