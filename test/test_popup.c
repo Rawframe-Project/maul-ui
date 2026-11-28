@@ -319,6 +319,32 @@ static void TestScrolledAndNested(void)
     muiDestroyContext(context);
 }
 
+// Setting a popup and clearing it make an update pending, and the layout
+// after clearing puts the node back where its style places it, as one
+// from nothing does.
+static void TestEditsLayOut(void)
+{
+    Scene scene;
+    MakeScene(&scene, 200.0f, 100.0f);
+    muiContext* context = scene.context;
+    Layout(context, scene.root);
+    CHECK(!muiNode_IsUpdatePending(context, scene.root), "laid out");
+    const muiPopup popup = PopupOf(scene.anchor, mui_popupBelow, mui_popupAlignStart, 4.0f);
+    CHECK(muiNode_SetPopup(context, scene.popup, &popup) == mui_success &&
+              muiNode_IsUpdatePending(context, scene.root),
+          "set: pending");
+    Layout(context, scene.root);
+    muiRect rect = muiNode_GetRect(context, scene.popup);
+    CHECK(rect.x == 200.0f && rect.y == 144.0f, "below its anchor");
+    CHECK(muiNode_ClearPopup(context, scene.popup) == mui_success &&
+              muiNode_IsUpdatePending(context, scene.root),
+          "cleared: pending");
+    Layout(context, scene.root);
+    rect = muiNode_GetRect(context, scene.popup);
+    CHECK(rect.x == 0.0f && rect.y == 0.0f, "back at its own place");
+    muiDestroyContext(context);
+}
+
 static void TestUnplaced(void)
 {
     Scene scene;
@@ -673,6 +699,7 @@ int main(void)
     TestFlipAndClamp();
     TestRightToLeft();
     TestScrolledAndNested();
+    TestEditsLayOut();
     TestUnplaced();
     TestLightDismiss();
     TestEscape();

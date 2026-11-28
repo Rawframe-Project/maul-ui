@@ -117,6 +117,8 @@ static muiResult NodeSetPopup(muiContext* context, muiNodeId nodeId, const muiPo
     }
     *entry = (muiPopupEntry){
         .node = muiTreeIdOf(&context->tree, slot), .popup = *popup, .serial = ++store->serial};
+    // Placed by the next layout, which this makes pending.
+    muiTreeMarkLayout(&context->tree, slot);
     return mui_success;
 }
 
@@ -193,6 +195,9 @@ static muiResult NodeClearPopup(muiContext* context, muiNodeId nodeId)
     }
     if (entry != nullptr)
     {
+        // Its parent places it again where its own style puts it, as a
+        // layout from nothing would.
+        muiTreeMarkLayout(&context->tree, entry->node.index1);
         *entry = context->popups.entries[--context->popups.count];
     }
     return status == mui_empty ? mui_success : status;
