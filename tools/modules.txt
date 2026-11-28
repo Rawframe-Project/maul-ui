@@ -72,7 +72,7 @@ ns_node: access_record access_text allocator host_call invariant ns fpenv
 ns_roles: ns
 ns_text: access_text host_call invariant ns fpenv
 uikit: id_map
-uikit_adapter: access_record access_text allocator host_call uikit fpenv
+uikit_adapter: access_record access_text allocator host_call invariant uikit fpenv
 uikit_events: access_record uikit
 uikit_node: uikit fpenv
 uikit_text: access_record access_text host_call invariant uikit fpenv
