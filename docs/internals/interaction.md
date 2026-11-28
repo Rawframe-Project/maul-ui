@@ -72,7 +72,7 @@ Keys carry the USB HID code, the layout's key (a code point, or `MUI_KEY_NAMED` 
 
 ## Popups
 
-A node may have a popup record: an anchor node, a side (below, above, start, end, center), an alignment, a gap and a margin ([popup.c](../../src/popup.c)). Each layout places it: its border box goes beside the anchor's on the surface, through scrolling. Per axis it flips to the opposite side when it overflows the root's box less the margin and the other side has more room, then is clamped into that box, keeping its start edge when it cannot fit, as Wayland's positioner without resizing. A popup anchored inside another is placed after it. The side used is readable, for an arrow. The layer kind still decides how it paints.
+A node may have a popup record: an anchor node, a side (below, above, start, end, center), an alignment, a gap and a margin ([popup.c](../../src/popup.c)). Each layout places it: its border box goes beside the anchor's on the surface, through scrolling. Per axis it flips to the opposite side when it overflows the root's box less the margin and the other side has more room, then is clamped into that box, keeping its start edge when it cannot fit, as Wayland's positioner without resizing. A popup anchored inside another is placed after it, and so is a popup inside another, which moves it. The side used is readable, for an arrow. The layer kind still decides how it paints.
 
 A popup record stands for an open popup. Light dismissal is on by default and off for manual popups, as HTML's popovers. It reports and never closes: `mui_notificationPopupDismissed` names the reason, once until the popup is set again.
 

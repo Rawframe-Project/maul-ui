@@ -357,6 +357,12 @@ static uint32_t HolderOf(const muiContext* context, uint32_t slot)
     return store->count;
 }
 
+// Whether the entry at an index, or none, is placed or out of this run.
+MUI_NODISCARD static bool IsDone(const muiPopupStore* store, uint32_t index)
+{
+    return index == store->count || store->entries[index].mark == MARK_DONE;
+}
+
 // One pass over the entries waiting: places those whose holders are
 // done, or with any, every one; whether it placed one.
 MUI_NODISCARD static bool Pass(muiContext* context, uint32_t root, bool any)
@@ -366,16 +372,17 @@ MUI_NODISCARD static bool Pass(muiContext* context, uint32_t root, bool any)
     for (uint32_t i = 0; i < store->count; i++)
     {
         muiPopupEntry* entry = &store->entries[i];
-        if (entry->mark == MARK_DONE || (!any && entry->holder != store->count &&
-                                         store->entries[entry->holder].mark != MARK_DONE))
+        if (entry->mark == MARK_DONE ||
+            (!any && (!IsDone(store, entry->holder) || !IsDone(store, entry->within))))
         {
             continue;
         }
         uint32_t popup = muiTreeResolve(&context->tree, entry->node);
         uint32_t anchor = muiTreeResolve(&context->tree, entry->popup.anchor);
         // An entry left waiting was placeable, popup and anchor live, and
-        // placing popups edits no tree; its holder is an entry or none.
-        MUI_ASSERT(popup != 0 && anchor != 0 && entry->holder <= store->count);
+        // placing popups edits no tree; its holders are entries or none.
+        MUI_ASSERT(popup != 0 && anchor != 0 && entry->holder <= store->count &&
+                   entry->within <= store->count);
         Place(context, root, entry, popup, anchor);
         entry->mark = MARK_DONE;
         progress = true;
@@ -387,9 +394,11 @@ void muiPlacePopups(muiContext* context, uint32_t root)
 {
     muiPopupStore* store = &context->popups;
     const muiTree* tree = &context->tree;
-    // Each entry waits on the popup holding its anchor, placed first; ones
-    // that cannot be placed under this root are done at once. The root has
-    // no parent, so an anchor under it is under a popup that is the root.
+    // Each entry waits on the popup holding its anchor and on the one
+    // holding the popup itself, which moves it when placed: both placed
+    // first. Ones that cannot be placed under this root are done at once.
+    // The root has no parent, so an anchor under it is under a popup that
+    // is the root.
     for (uint32_t i = 0; i < store->count; i++)
     {
         muiPopupEntry* entry = &store->entries[i];
@@ -400,6 +409,8 @@ void muiPlacePopups(muiContext* context, uint32_t root)
                          !muiTreeIsAncestor(tree, popup, anchor);
         entry->mark = placeable ? MARK_WAITING : MARK_DONE;
         entry->holder = placeable ? HolderOf(context, anchor) : store->count;
+        uint32_t parent = placeable ? muiTreeAt(tree, popup)->links.parent : 0;
+        entry->within = parent != 0 ? HolderOf(context, parent) : store->count;
     }
     while (Pass(context, root, false))
     {
