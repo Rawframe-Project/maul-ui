@@ -634,6 +634,30 @@ static void TestText(muiUikitAdapter* adapter, id root, const Built* built)
     adapter->post = saved;
 }
 
+// A name past the adapter's 256-byte buffer is read again into memory of
+// its length, whole.
+static void TestLongLabel(muiUikitAdapter* adapter, id root, const Built* built)
+{
+    char longName[301];
+    for (size_t i = 0; i < 300; i++)
+    {
+        longName[i] = (char)('a' + i % 26);
+    }
+    longName[300] = '\0';
+    muiAccessNode ok = built->nodes[1];
+    ok.text[mui_accessLabel] = longName;
+    ok.textLength[mui_accessLabel] = 300;
+    bool sent = Send(adapter, (const muiAccessNode*[]){&ok}, 1, built->children, 0);
+    NSString* label = [[[root accessibilityElements] objectAtIndex:1] accessibilityLabel];
+    CHECK(sent && [label length] == 300 &&
+              [label isEqualToString:[NSString stringWithUTF8String:longName]],
+          "a name of 300 bytes, whole");
+    CHECK(Send(adapter, (const muiAccessNode*[]){&built->nodes[1]}, 1, built->children, 0) &&
+              [[[[root accessibilityElements] objectAtIndex:1] accessibilityLabel]
+                  isEqualToString:@"OK"],
+          "the short name back");
+}
+
 // The def carries the headers' version: another release's, or a zeroed
 // one, is refused before anything past it is read (the default has no view), the
 // cookie first.
@@ -697,6 +721,7 @@ static void RunTests(UIView* view)
     TestActions(root);
     TestNotifications(view);
     TestText(adapter, root, &s_built);
+    TestLongLabel(adapter, root, &s_built);
     id button = [[[root accessibilityElements] objectAtIndex:1] retain];
     CHECK(muiUikitAdapter_SetScale(adapter, 2.0f) == mui_success &&
               Same([button accessibilityFrame], UIAccessibilityConvertFrameToScreenCoordinates(
