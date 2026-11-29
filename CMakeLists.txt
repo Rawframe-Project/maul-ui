@@ -297,6 +297,7 @@ if(MAUL_UI_BUILD_TESTS)
         # Which Maul Unicode a Maul Window may be built with (cmake/Window.cmake).
         add_test(NAME window_unicode
                  COMMAND ${CMAKE_COMMAND} -P ${PROJECT_SOURCE_DIR}/test/test_window_unicode.cmake)
+        set_tests_properties(window_unicode PROPERTIES LABELS window_unicode)
         # The glue on Maul Window's headless test backend.
         maul_add_test(window_glue)
         target_link_libraries(test_window_glue PRIVATE maul-ui-window)
