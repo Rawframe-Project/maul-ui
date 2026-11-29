@@ -12,12 +12,38 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.8](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.7...v1.3.8) (2026-11-29)
 
+This release places popups as each layout should, whatever was laid out
+before: a popup set or cleared is laid out at the next layout, a popup
+inside another is placed after the one holding it, and every layout
+starts from where layout puts a popup, so popups anchored at each other
+no longer move on with each layout. The API and the ABI are those of
+1.3.7, and so are styles, draw lists, line breaks, shaped text, glyph
+images, motion curves and the accessibility tree built from a context;
+layouts change only where popups were placed wrongly, as below.
 
 ### Fixed
 
-* **input:** lay a popup's node out again when it is set or cleared ([#482](https://github.com/Rawframe-Project/maul-ui/issues/482)) ([c6d166e](https://github.com/Rawframe-Project/maul-ui/commit/c6d166e5a1131ca6277249bc167be0fc9c239006))
-* **input:** place a popup inside another after the one holding it ([#486](https://github.com/Rawframe-Project/maul-ui/issues/486)) ([361678a](https://github.com/Rawframe-Project/maul-ui/commit/361678af26d8da82ba7c80b1a07b566e1c5d2445))
-* **input:** start each layout from where layout puts a popup ([#489](https://github.com/Rawframe-Project/maul-ui/issues/489)) ([435108e](https://github.com/Rawframe-Project/maul-ui/commit/435108e99666bafa12977036f89c43d0ec97c796))
+- `muiNode_SetPopup` and `muiNode_ClearPopup` marked nothing for
+  layout. A cleared popup kept its placed rectangle until something
+  else laid its parent out, and `muiNode_IsUpdatePending` stayed false
+  after either call, so a host that lays out only when an update is
+  pending never placed a new popup, nor put a cleared one back. Both
+  now lay the node and its parent out at the next layout
+  ([#482](https://github.com/Rawframe-Project/maul-ui/pull/482)).
+- A popup inside another popup and anchored outside it was placed
+  before the popup holding it, which then carried it away from its
+  anchor: a popup at an anchor's end, inside one below that anchor,
+  ended 10 to the right and 50 below where it belonged. It is now
+  placed after the one holding it, beside its anchor
+  ([#486](https://github.com/Rawframe-Project/maul-ui/pull/486)).
+- A placed popup's rectangle stood in for layout's place at the next
+  layout when its parent was clean. Popups anchored at each other, a
+  cycle placed as it stands, moved on with every layout, and a popup
+  whose anchor left the root kept its last placed rectangle. Each layout
+  now first puts popups back where layout put them, so such popups keep
+  the places their first layout gives, and an unplaced one stands where
+  its own style puts it
+  ([#489](https://github.com/Rawframe-Project/maul-ui/pull/489)).
 
 ## [1.3.7](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.6...v1.3.7) (2026-11-28)
 
