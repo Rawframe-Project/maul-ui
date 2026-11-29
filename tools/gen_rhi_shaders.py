@@ -54,7 +54,7 @@ CONTAINER = f"rhi/shaders/{NAME}_container.h"
 # SHA-256, as Maul RHI's stamps do.
 # The commit each Maul RHI release tag names: a local tag of that name on
 # another commit is not the release.
-RHI_COMMITS = {"v0.15.0": "57f11cf50da9380dfa6af75eb49ff6612e7d3387"}
+RHI_COMMITS = {"v0.31.0": "011ad757ab22054e74ad0afab5d236639c5d90af"}
 # The flags every DXC compile of Maul RHI's mrhi_dxil.py passes, read from
 # the release and compared exactly, as the tools are: -Gis keeps the float
 # math as the source writes it, so D3D12 computes what the other APIs do.
