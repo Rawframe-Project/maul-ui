@@ -772,13 +772,13 @@ void __gcov_dump(void);
     [controller release];
     dispatch_async(dispatch_get_main_queue(), ^{
       RunTests(view);
-      printf("result: %d failures\n", s_failures);
 #if defined(MUI_TEST_COVERAGE_DUMP)
       // The runner ends the application once it reads the result, so a
-      // coverage build writes its counters here (MAUL_UI_COVERAGE).
-      fflush(stdout);
+      // coverage build writes its counters before printing it
+      // (MAUL_UI_COVERAGE).
       __gcov_dump();
 #endif
+      printf("result: %d failures\n", s_failures);
     });
 }
 
