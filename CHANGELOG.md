@@ -10,6 +10,19 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.9](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.8...v1.3.9) (2026-11-29)
+
+
+### Fixed
+
+* **window:** take Maul Window 0.16.1, Unicode 1.3.2 and RHI 0.31.0 ([#506](https://github.com/Rawframe-Project/maul-ui/issues/506)) ([a510117](https://github.com/Rawframe-Project/maul-ui/commit/a5101175d37c6d9e9913bf04073ea183498e4bc7))
+
+
+### Changed
+
+* **text:** find a paragraph's line breaks and script runs in one pass ([#500](https://github.com/Rawframe-Project/maul-ui/issues/500)) ([793d5a8](https://github.com/Rawframe-Project/maul-ui/commit/793d5a87224537db34feeda42a19a382cbfc8ebd))
+* **text:** shape again only a window around an edit in a paragraph ([#505](https://github.com/Rawframe-Project/maul-ui/issues/505)) ([a7e2db5](https://github.com/Rawframe-Project/maul-ui/commit/a7e2db53fb4fe8295e679aa21e84446f0e3bf086))
+
 ## [1.3.8](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.7...v1.3.8) (2026-11-29)
 
 This release places popups as each layout should, whatever was laid out
