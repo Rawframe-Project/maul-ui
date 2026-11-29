@@ -299,6 +299,9 @@ MUI_NODISCARD static bool ReplaceRange(muiTextService* service, muiTextBlock* bl
     {
         block->shaped = true;
         MarkStale(&block->stale, start, end, length, from, to);
+        // The bytes themselves, so that shaping again can keep what lies
+        // well clear of them within a paragraph (src/text_shape.c).
+        MarkStale(&block->changed, start, end, length, start, start + length);
         // Lines kept from the shaping follow it; those of an older one are
         // broken whole.
         for (int i = 0; i < MUI_LINE_CACHES; i++)

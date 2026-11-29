@@ -10,9 +10,13 @@
 // halves of CR LF among them); after each, the edited block's tables are
 // compared, entry by entry, with those of a block given the whole new
 // text. Then the same for shaping: both blocks laid out in Liberation Sans
-// with a fallback font after each edit, the edited one shaping again only
-// its stale paragraphs, and every shaped table compared: levels, fonts,
-// unsafe marks, items, glyphs and the sums of advances and clusters.
+// with fallback fonts, one of Arabic and Syriac joining forms, after each
+// edit, the edited one shaping again only its stale paragraphs, and every
+// shaped table compared: levels, fonts, unsafe marks, items, glyphs and
+// the sums of advances and clusters. Last
+// the same for long single paragraphs of words, ligatures, kerning pairs
+// and joining scripts taking edits of a few bytes, where the edited block
+// shapes again only a window around them.
 
 #include "line_break.h"
 #include "test_harness.h"
@@ -29,6 +33,7 @@
 #include <string.h>
 
 #include "coverage.inc"
+#include "joining.inc"
 #include "liberation_sans.inc"
 
 enum
@@ -61,6 +66,63 @@ static const char* const s_pieces[] = {
     "\xCC\x81",
 };
 
+// Ten Arabic fathas, ten Syriac marks above and below, three ka with a
+// virama, and three nuktas each with a virama, of 20, 20, 18 and 18 bytes.
+#define ARABIC_FATHAS                                                                              \
+    "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E"
+#define SYRIAC_MARKS                                                                               \
+    "\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0"
+#define DEVANAGARI_HALVES "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D"
+#define DEVANAGARI_CHAIN  "\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D"
+
+// Pieces of one paragraph, so that its text is long and an edit's window
+// within it is kept: words with ligatures and kerning, right-to-left
+// scripts that join, digits, brackets, combining marks, and sequences an
+// edit changes far after it.
+static const char* const s_wordPieces[] = {
+    "word",
+    " ",
+    "office",
+    "AVATAR",
+    "fluffy",
+    "\xD0\x9F\xD1\x80\xD0\xB8",
+    "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85",
+    " \xD8\xB9\xD9\x84\xD9\x89 ",
+    "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D",
+    "\xE4\xB8\xAD\xE6\x96\x87",
+    "123",
+    "(",
+    ")",
+    "-",
+    ".",
+    "\xCC\x81",
+    // Regional indicators, paired from the first of a run: a flag, and
+    // one alone, whose insertion pairs every one after it anew.
+    "\xF0\x9F\x87\xA9\xF0\x9F\x87\xAA",
+    "\xF0\x9F\x87\xBA",
+    // An emoji ZWJ sequence, and a ZWJ alone.
+    "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7",
+    "\xE2\x80\x8D",
+    // A Devanagari conjunct, and a virama alone, which joins consonants.
+    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xB7",
+    "\xE0\xA5\x8D",
+    // Arabic marks, which joining passes over.
+    "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E",
+    // Letters that join on both sides, alone, and joining letters with
+    // more marks between them than a window's margin, in Arabic and
+    // Syriac: a letter put before the marks changes the form of the one
+    // after them.
+    "\xD8\xA8",
+    "\xDC\x92",
+    "\xD8\xA7" ARABIC_FATHAS ARABIC_FATHAS "\xD8\xA8",
+    "\xD8\xA8" ARABIC_FATHAS ARABIC_FATHAS "\xD9\x84",
+    "\xDC\x90" SYRIAC_MARKS SYRIAC_MARKS "\xDC\x92",
+    "\xDC\x92" SYRIAC_MARKS SYRIAC_MARKS "\xDC\x93",
+    // Devanagari consonants with long chains of nuktas and viramas.
+    "\xE0\xA4\x95" DEVANAGARI_CHAIN DEVANAGARI_CHAIN "\xE0\xA4\xB7",
+    "\xE0\xA4\x95" DEVANAGARI_HALVES DEVANAGARI_HALVES,
+};
+
 static uint32_t Next(uint32_t* state)
 {
     *state ^= *state << 13;
@@ -69,13 +131,16 @@ static uint32_t Next(uint32_t* state)
     return *state;
 }
 
-// Appends random pieces to a text, at most limit bytes in all.
-static uint32_t Pieces(char* out, uint32_t count, uint32_t limit, uint32_t* state)
+// Appends random pieces to a text, at most limit bytes in all: of
+// paragraphs and their separators, or of one paragraph's words.
+static uint32_t Pieces(char* out, uint32_t count, uint32_t limit, uint32_t* state, bool paragraphs)
 {
     uint32_t length = 0;
     for (uint32_t i = 0; i < count; i++)
     {
-        const char* piece = s_pieces[Next(state) % (sizeof s_pieces / sizeof s_pieces[0])];
+        const char* piece =
+            paragraphs ? s_pieces[Next(state) % (sizeof s_pieces / sizeof s_pieces[0])]
+                       : s_wordPieces[Next(state) % (sizeof s_wordPieces / sizeof s_wordPieces[0])];
         uint32_t size = (uint32_t)strlen(piece);
         if (length + size > limit)
         {
@@ -120,7 +185,7 @@ static void TestEdits(void)
     bool same = true;
     for (uint32_t round = 0; round < ROUNDS && service != NULL; round++)
     {
-        uint32_t length = Pieces(text, 1 + Next(&state) % 200, LIMIT, &state);
+        uint32_t length = Pieces(text, 1 + Next(&state) % 200, LIMIT, &state, true);
         muiTextBlockId edited = {0, 0};
         muiTextBlockId whole = {0, 0};
         muiTextBlockDef blockDef = muiDefaultTextBlockDef();
@@ -143,8 +208,9 @@ static void TestEdits(void)
                 end = swap;
             }
             end = Next(&state) % 3 == 0 ? start : end;
-            uint32_t size =
-                Next(&state) % 4 == 0 ? 0 : Pieces(inserted, 1 + Next(&state) % 3, 32, &state);
+            uint32_t size = Next(&state) % 4 == 0
+                                ? 0
+                                : Pieces(inserted, 1 + Next(&state) % 3, 32, &state, true);
             if (length - (end - start) + size > LIMIT ||
                 muiTextBlock_Replace(service, edited, start, end, inserted, size) != mui_success)
             {
@@ -253,6 +319,7 @@ static Shaping MakeShaping(void)
     font.dataMode = mui_fontDataBorrow;
     muiFontId liberation = {0, 0};
     muiFontId coverage = {0, 0};
+    muiFontId joining = {0, 0};
     CHECK(muiCreateTextService(&def, &shaping.service) == mui_success &&
               muiCreateContext(&contextDef, &shaping.context) == mui_success,
           "a service and a context");
@@ -262,27 +329,33 @@ static Shaping MakeShaping(void)
     font.data = s_coverage;
     font.size = sizeof s_coverage;
     CHECK(muiCreateFont(shaping.service, &font, &coverage) == mui_success, "the fallback");
-    uint64_t fallback = muiFont_GetKey(coverage);
+    font.data = s_joining;
+    font.size = sizeof s_joining;
+    CHECK(muiCreateFont(shaping.service, &font, &joining) == mui_success, "the joining font");
+    uint64_t fallbacks[2] = {muiFont_GetKey(joining), muiFont_GetKey(coverage)};
     muiNodeDef nodeDef = muiDefaultNodeDef();
     CHECK(muiTextService_SetDefaultFont(shaping.service, liberation) == mui_success &&
-              muiTextService_SetFallbackFonts(shaping.service, &fallback, 1) == mui_success &&
+              muiTextService_SetFallbackFonts(shaping.service, fallbacks, 2) == mui_success &&
               muiCreateNode(shaping.context, &nodeDef, &shaping.root) == mui_success,
           "fonts and a root");
     return shaping;
 }
 
-static void TestShaping(void)
+// paragraphs: texts of many paragraphs, or of one long one whose edits
+// keep its shaping outside a window around them.
+static void TestShaping(bool paragraphs, uint32_t seed)
 {
     Shaping shaping = MakeShaping();
     static char text[LIMIT + 64];
     static char inserted[64];
-    uint32_t state = 0x85EBCA6Bu;
+    uint32_t state = seed;
     uint32_t compared = 0;
     uint32_t modes = 0;
     bool same = true;
     for (uint32_t round = 0; round < ROUNDS / 2 && shaping.root.index1 != 0; round++)
     {
-        uint32_t length = Pieces(text, 1 + Next(&state) % 120, LIMIT, &state);
+        uint32_t length = paragraphs ? Pieces(text, 1 + Next(&state) % 120, LIMIT, &state, true)
+                                     : Pieces(text, 40 + Next(&state) % 400, LIMIT, &state, false);
         muiTextBlockDef blockDef = muiDefaultTextBlockDef();
         blockDef.text = text;
         blockDef.length = length;
@@ -300,10 +373,21 @@ static void TestShaping(void)
         {
             uint32_t start = CharacterStart(text, length, &state);
             uint32_t end = CharacterStart(text, length, &state);
+            // In one long paragraph, edits are a few bytes, as typing is.
+            if (!paragraphs)
+            {
+                uint32_t removed = Next(&state) % 8;
+                end = start + removed < length ? start + removed : length;
+                while (end < length && ((unsigned char)text[end] & 0xC0) == 0x80)
+                {
+                    end++;
+                }
+            }
             uint32_t low = start < end ? start : end;
             uint32_t high = start < end ? end : start;
-            uint32_t size =
-                Next(&state) % 4 == 0 ? 0 : Pieces(inserted, 1 + Next(&state) % 3, 32, &state);
+            uint32_t size = Next(&state) % 4 == 0
+                                ? 0
+                                : Pieces(inserted, 1 + Next(&state) % 3, 32, &state, paragraphs);
             if (length - (high - low) + size > LIMIT ||
                 muiTextBlock_Replace(shaping.service, shaping.blocks[0], low, high, inserted,
                                      size) != mui_success)
@@ -343,6 +427,11 @@ static void TestShaping(void)
 int main(void)
 {
     TestEdits();
-    TestShaping();
+    TestShaping(true, 0x85EBCA6Bu);
+    TestShaping(false, 0x27D4EB2Fu);
+    // A window that started after more Syriac marks than the context
+    // HarfBuzz reads, which flagged the letter after them otherwise than
+    // shaping the whole item.
+    TestShaping(false, 0xA2DEF59Cu);
     return s_failures == 0 ? 0 : 1;
 }
