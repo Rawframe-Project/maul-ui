@@ -60,6 +60,11 @@ static void At(muiContext* context, muiNodeId node, float x, float y)
           "at");
 }
 
+static bool SameRect(muiRect a, muiRect b)
+{
+    return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+}
+
 static void Layout(muiContext* context, muiNodeId root)
 {
     const muiLayoutInput input = {400.0f, 300.0f, NULL, NULL, 0, NULL, {0, 0, 0, 0}};
@@ -370,6 +375,67 @@ static void TestInsideAnother(void)
         CHECK(outer.x + rect.x == 110.0f && outer.y + rect.y == 10.0f,
               "the inner one beside the anchor on the surface");
     }
+    muiDestroyContext(context);
+}
+
+// Two popups anchored at each other, a cycle placed as it stands: every
+// layout starts from where layout puts them, so a second layout gives the
+// first one's places instead of moving them on, and so does one from
+// nothing.
+static void TestCycle(void)
+{
+    Scene scene;
+    MakeScene(&scene, 200.0f, 100.0f);
+    muiContext* context = scene.context;
+    const muiPopup belowAnchor = PopupOf(scene.anchor, mui_popupBelow, mui_popupAlignStart, 0.0f);
+    const muiPopup belowPopup = PopupOf(scene.popup, mui_popupBelow, mui_popupAlignStart, 0.0f);
+    CHECK(muiNode_SetPopup(context, scene.popup, &belowAnchor) == mui_success &&
+              muiNode_SetPopup(context, scene.anchor, &belowPopup) == mui_success,
+          "set at each other");
+    Layout(context, scene.root);
+    muiRect popup = muiNode_GetRect(context, scene.popup);
+    muiRect anchor = muiNode_GetRect(context, scene.anchor);
+    // The popup below the anchor's own place, then the anchor below it.
+    CHECK(popup.x == 200.0f && popup.y == 140.0f && anchor.x == 200.0f && anchor.y == 200.0f,
+          "placed as they stand");
+    Layout(context, scene.root);
+    CHECK(SameRect(muiNode_GetRect(context, scene.popup), popup) &&
+              SameRect(muiNode_GetRect(context, scene.anchor), anchor),
+          "the same again");
+    CHECK(muiNode_MarkContentChanged(context, scene.root) == mui_success &&
+              muiNode_MarkContentChanged(context, scene.popup) == mui_success &&
+              muiNode_MarkContentChanged(context, scene.anchor) == mui_success,
+          "marked");
+    Layout(context, scene.root);
+    CHECK(SameRect(muiNode_GetRect(context, scene.popup), popup) &&
+              SameRect(muiNode_GetRect(context, scene.anchor), anchor),
+          "and from nothing");
+    muiDestroyContext(context);
+}
+
+// A popup whose anchor leaves the root stays unplaced where layout puts
+// it, though nothing laid its parent out.
+static void TestAnchorGone(void)
+{
+    Scene scene;
+    MakeScene(&scene, 200.0f, 100.0f);
+    muiContext* context = scene.context;
+    // The anchor's holder, 300 by 200 at 0, 0, and inside it a box at 200,
+    // 100 holding a button of 100 by 40.
+    muiNodeId holder = Sized(context, scene.root, 300.0f, 200.0f);
+    At(context, holder, 0.0f, 0.0f);
+    muiNodeId box = Sized(context, holder, 100.0f, 40.0f);
+    At(context, box, 200.0f, 100.0f);
+    muiNodeId button = Sized(context, box, 100.0f, 40.0f);
+    const muiPopup popup = PopupOf(button, mui_popupBelow, mui_popupAlignStart, 0.0f);
+    CHECK(muiNode_SetPopup(context, scene.popup, &popup) == mui_success, "set");
+    Layout(context, scene.root);
+    muiRect rect = muiNode_GetRect(context, scene.popup);
+    CHECK(rect.x == 200.0f && rect.y == 140.0f, "below the button");
+    CHECK(muiNode_Detach(context, box) == mui_success, "the button's box taken out");
+    Layout(context, scene.root);
+    rect = muiNode_GetRect(context, scene.popup);
+    CHECK(rect.x == 0.0f && rect.y == 0.0f, "back where layout puts it");
     muiDestroyContext(context);
 }
 
@@ -729,6 +795,8 @@ int main(void)
     TestScrolledAndNested();
     TestEditsLayOut();
     TestInsideAnother();
+    TestCycle();
+    TestAnchorGone();
     TestUnplaced();
     TestLightDismiss();
     TestEscape();

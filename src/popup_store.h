@@ -28,6 +28,13 @@ typedef struct muiPopupEntry
     uint8_t mark;
     uint32_t holder;
     uint32_t within;
+    // Where layout put the popup before its last placement moved it, and
+    // whether that move still stands: undone before the next layout, so
+    // that layout and placement start from layout's place, as they do
+    // from nothing.
+    float flowX;
+    float flowY;
+    bool moved;
     // While dismissing: how many popups it nests under.
     uint32_t depth;
 } muiPopupEntry;

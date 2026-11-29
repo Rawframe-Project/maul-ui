@@ -14,6 +14,10 @@
 // after layout and scrolling; a popup anchored inside another after it.
 void muiPlacePopups(muiContext* context, uint32_t root);
 
+// Puts the popups under a root back where layout put them, undoing the
+// moves of their last placement; layout calls it before solving.
+void muiUnplacePopups(muiContext* context, uint32_t root);
+
 // A pointer press on the node at slot, 0 for none: dismisses the popups
 // outside which it fell.
 void muiPopupPress(muiContext* context, uint32_t slot);

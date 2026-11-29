@@ -221,6 +221,9 @@ static muiResult ComputeLayout(muiContext* context, muiNodeId rootId, const muiL
     // Exits whose transitions have ended, or never began, are reported.
     muiExitAdvance(context, root);
     NoteSafeArea(context, root, &input->safeArea);
+    // Popups start where layout put them, so that a clean subtree keeps
+    // the place a layout from nothing gives it.
+    muiUnplacePopups(context, root);
     uint32_t unmeasured = 0;
     muiSolver solver = {
         .tree = &context->tree,
