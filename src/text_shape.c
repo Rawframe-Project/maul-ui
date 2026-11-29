@@ -618,8 +618,8 @@ MUI_NODISCARD static bool FindWindow(const muiTextBlock* block, int64_t delta, W
     to = to + WINDOW_MARGIN <= end ? to + WINDOW_MARGIN : end;
     // The paragraph's last byte is never a window's end: the sums at its
     // end are the next paragraph's start, so they tell no cluster there.
-    while (to < end && (to + 1 == end || !SafeBefore(block, to) ||
-                        HidesJoining(block, start, end, to, false)))
+    while (to < end &&
+           (to + 1 == end || !SafeBefore(block, to) || HidesJoining(block, start, end, to, false)))
     {
         to++;
     }
@@ -797,8 +797,8 @@ MUI_NODISCARD static Windowed ShapeWindow(muiTextService* service, muiTextBlock*
         items[i].glyphCount = region->glyphCount - items[i].firstGlyph;
     }
     hb_buffer_destroy(buffer);
-    bool settled = muiWindowSettled(block, &window, items, count, region->glyphs.data,
-                                    region->glyphCount);
+    bool settled =
+        muiWindowSettled(block, &window, items, count, region->glyphs.data, region->glyphCount);
     result = result == windowShaped && !settled ? windowWhole : result;
     if (result == windowShaped)
     {

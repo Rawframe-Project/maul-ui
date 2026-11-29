@@ -54,8 +54,7 @@ static const muiShapedGlyph* NextGlyph(GlyphWalk* walk)
 // compared.
 MUI_NODISCARD static bool SameStretch(const muiTextBlock* block, const muiTextItem* items,
                                       uint32_t itemCount, const muiShapedGlyph* glyphs,
-                                      uint32_t first, uint32_t last, int64_t delta,
-                                      uint32_t* seen)
+                                      uint32_t first, uint32_t last, int64_t delta, uint32_t* seen)
 {
     GlyphWalk now = {items, itemCount, glyphs, first, last, 0, 0};
     GlyphWalk old = {block->items.data,
