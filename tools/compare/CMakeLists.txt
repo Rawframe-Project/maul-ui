@@ -80,3 +80,35 @@ add_executable(compare_harfbuzz compare_harfbuzz.c)
 target_link_libraries(compare_harfbuzz PRIVATE compare_driver compare_harfbuzz_library m)
 target_compile_definitions(compare_harfbuzz PRIVATE COMPARE_FONT_DIR="${font_dir}")
 set_target_properties(compare_harfbuzz PROPERTIES LINKER_LANGUAGE CXX)
+
+# The full frame. Dear ImGui and RmlUi, each fetched at a fixed commit and
+# built from source in Release: Dear ImGui's four sources, and RmlUi with
+# its own CMake file, static, with its FreeType font engine on the
+# FreeType Maul UI builds.
+FetchContent_Declare(imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG c1aaac65e896a45f81f47a4d68f9959e0f86c859 # v1.93.0
+    SOURCE_SUBDIR none)
+FetchContent_Declare(rmlui
+    GIT_REPOSITORY https://github.com/mikke89/RmlUi.git
+    GIT_TAG ba95ffe8bfb6370efb2cdcca927eaad4710c5413 # 6.3
+    SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(imgui rmlui)
+
+add_library(compare_imgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp ${imgui_SOURCE_DIR}/imgui_widgets.cpp)
+target_include_directories(compare_imgui PUBLIC ${imgui_SOURCE_DIR})
+target_compile_features(compare_imgui PUBLIC cxx_std_17)
+
+add_library(Freetype::Freetype ALIAS maul_ui_freetype)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(RMLUI_FONT_ENGINE freetype CACHE STRING "" FORCE)
+set(RMLUI_PRECOMPILED_HEADERS OFF CACHE BOOL "" FORCE)
+add_subdirectory(${rmlui_SOURCE_DIR} rmlui EXCLUDE_FROM_ALL)
+
+add_executable(compare_frame compare_frame.c compare_frame_rivals.cpp)
+target_include_directories(compare_frame PRIVATE ${clay_SOURCE_DIR} ${imgui_SOURCE_DIR})
+target_link_libraries(compare_frame PRIVATE compare_driver maul-ui compare_imgui RmlUi::RmlUi m)
+target_compile_definitions(compare_frame PRIVATE COMPARE_FONT_DIR="${font_dir}")
+set_target_properties(compare_frame PROPERTIES LINKER_LANGUAGE CXX CXX_STANDARD 17)

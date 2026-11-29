@@ -19,7 +19,7 @@ mkdir -p "$out"
 
 CC=clang-20 CXX=clang++-20 cmake -S "$root/tools/compare" -B "$out/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release >/dev/null
-harnesses=(compare_layout compare_text compare_harfbuzz)
+harnesses=(compare_layout compare_text compare_harfbuzz compare_frame)
 cmake --build "$out/build" --target "${harnesses[@]}" >/dev/null
 
 results=$out/results.txt
@@ -41,6 +41,7 @@ if [ "$(wc -l <"$out/glyphs-maul.txt")" != "$(wc -l <"$out/glyphs-harfbuzz.txt")
 fi
 echo "text: $(wc -l <"$out/glyphs-maul.txt") glyphs, the same in Maul UI and HarfBuzz" |
     tee -a "$results"
+"$out/build/compare_frame" check | tee -a "$results"
 for harness in "${harnesses[@]}"; do
     binary=$out/build/$harness
     for case in $("$binary" list | grep -E "$pattern"); do
