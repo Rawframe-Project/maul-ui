@@ -12,6 +12,8 @@
 // sent to the accessibility tree after each keystroke. Prints the best of
 // five runs in microseconds.
 
+#include "bench_clock.h"
+
 #include "maul-ui/access.h"
 #include "maul-ui/access_tree.h"
 #include "maul-ui/context.h"
@@ -30,7 +32,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "liberation_sans.inc"
 
@@ -47,13 +48,6 @@ static const char* const s_words[] = {
     "allows", "and",    "glyph", "runs",  "follow", "each",  "item",  "shaped",
     "once",   "for",    "every", "width", "button", "label", "menu",  "settings",
 };
-
-static double Seconds(void)
-{
-    struct timespec now;
-    timespec_get(&now, TIME_UTC);
-    return (double)now.tv_sec + (double)now.tv_nsec * 1e-9;
-}
 
 static uint32_t Next(uint32_t* state)
 {
@@ -154,17 +148,17 @@ static muiNodeId AddText(Scene* scene, const char* text, size_t length)
 static double TimeLayout(Scene* scene, float width)
 {
     const muiLayoutInput input = {width, 1e9f, muiMeasureText, &scene->host, 0, NULL, {0, 0, 0, 0}};
-    double start = Seconds();
+    double start = BenchSeconds();
     Check(muiNode_ComputeLayout(scene->context, scene->root, &input), "layout");
-    return (Seconds() - start) * 1e6;
+    return (BenchSeconds() - start) * 1e6;
 }
 
 static double TimePaint(Scene* scene)
 {
     const muiDrawInput input = {1, 1.0f, muiPaintText, &scene->host};
-    double start = Seconds();
+    double start = BenchSeconds();
     Check(muiNode_BuildDrawList(scene->context, scene->root, &input), "paint");
-    return (Seconds() - start) * 1e6;
+    return (BenchSeconds() - start) * 1e6;
 }
 
 // Gets every glyph of the list from the atlas, as a renderer drawing it
@@ -173,7 +167,7 @@ static double TimeAtlas(Scene* scene, muiGlyphAtlas* atlas)
 {
     muiDrawList list;
     Check(muiContext_GetDrawList(scene->context, &list), "list");
-    double start = Seconds();
+    double start = BenchSeconds();
     for (uint32_t i = 0; i < list.commandCount; i++)
     {
         const muiDrawGlyphRun* run = &list.commands[i].glyphRun;
@@ -186,7 +180,7 @@ static double TimeAtlas(Scene* scene, muiGlyphAtlas* atlas)
                   "atlas");
         }
     }
-    return (Seconds() - start) * 1e6;
+    return (BenchSeconds() - start) * 1e6;
 }
 
 static void Keep(double* best, double time)
@@ -317,7 +311,7 @@ static double TimeTyping(uint32_t words)
     double total = 0.0;
     for (int key = 0; key < 20; key++)
     {
-        double start = Seconds();
+        double start = BenchSeconds();
         Check(muiTextBlock_Type(scene.service, block, "a", 1, NULL), "type");
         Check(muiNode_MarkContentChanged(scene.context, node), "changed");
         const muiLayoutInput input = {600.0f, 1e9f, muiMeasureText, &scene.host,
@@ -325,7 +319,7 @@ static double TimeTyping(uint32_t words)
         Check(muiNode_ComputeLayout(scene.context, scene.root, &input), "layout");
         const muiDrawInput draw = {1, 1.0f, muiPaintText, &scene.host};
         Check(muiNode_BuildDrawList(scene.context, scene.root, &draw), "paint");
-        total += (Seconds() - start) * 1e6;
+        total += (BenchSeconds() - start) * 1e6;
     }
     muiDestroyContext(scene.context);
     muiDestroyTextService(scene.service);
@@ -421,10 +415,10 @@ static double TimeAccessSend(uint32_t* clustersOut)
         Check(muiTextBlock_Type(scene.service, block, "a", 1, NULL), "type");
         Check(muiNode_MarkContentChanged(scene.context, node), "changed");
         Check(muiNode_ComputeLayout(scene.context, scene.root, &input), "layout");
-        double start = Seconds();
+        double start = BenchSeconds();
         Check(muiNode_BuildAccessUpdate(scene.context, scene.root, &update), "build");
         Check(muiAccessTree_Apply(tree, &update, NULL), "apply");
-        total += (Seconds() - start) * 1e6;
+        total += (BenchSeconds() - start) * 1e6;
     }
     const muiAccessNode* held = muiAccessTree_Find(tree, muiNode_GetAccessId(node));
     *clustersOut = held != NULL ? held->marks.clusterCount : 0;
@@ -453,7 +447,7 @@ static void RunFields(void)
     double best = 1e30;
     for (int run = 0; run < RUNS; run++)
     {
-        double start = Seconds();
+        double start = BenchSeconds();
         for (uint32_t glyph = 36; glyph < 88; glyph++)
         {
             muiGlyphImage image;
@@ -461,7 +455,7 @@ static void RunFields(void)
                                                   sizeof pixels),
                   "field");
         }
-        Keep(&best, (Seconds() - start) * 1e6 / 52.0);
+        Keep(&best, (BenchSeconds() - start) * 1e6 / 52.0);
     }
     muiDestroyContext(scene.context);
     muiDestroyTextService(scene.service);

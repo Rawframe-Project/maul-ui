@@ -11,6 +11,8 @@
 // frame the nodes styled, sizes solved, host measures and nodes painted
 // (muiContext_GetWorkCounts), which do not depend on the machine.
 
+#include "bench_clock.h"
+
 #include "maul-ui/context.h"
 #include "maul-ui/draw.h"
 #include "maul-ui/layout.h"
@@ -22,7 +24,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
 enum
 {
@@ -33,13 +34,6 @@ enum
     CHANGES = 50,
     NODE_LIMIT = 4096
 };
-
-static double Seconds(void)
-{
-    struct timespec now;
-    timespec_get(&now, TIME_UTC);
-    return (double)now.tv_sec + (double)now.tv_nsec * 1e-9;
-}
 
 static void Check(muiResult result, const char* what)
 {
@@ -267,10 +261,10 @@ int main(void)
         // A frame at 120 Hz.
         const muiLayoutInput input = {
             1280.0f, 720.0f, MeasureLabel, NULL, (uint64_t)frame * 8333333ull, NULL, {0, 0, 0, 0}};
-        double start = Seconds();
+        double start = BenchSeconds();
         Check(muiNode_ComputeLayout(hud.context, hud.root, &input), "layout");
         Check(muiNode_BuildDrawList(hud.context, hud.root, &draw), "draw");
-        double elapsed = (Seconds() - start) * 1e6;
+        double elapsed = (BenchSeconds() - start) * 1e6;
         // The first frame lays everything out, and is not counted.
         if (frame == 0)
         {
