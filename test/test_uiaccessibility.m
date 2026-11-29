@@ -746,6 +746,10 @@ static void RunTests(UIView* view)
     [root release];
 }
 
+#if defined(MUI_TEST_COVERAGE_DUMP)
+void __gcov_dump(void);
+#endif
+
 @interface TestSceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property(nonatomic, retain) UIWindow* window;
 @end
@@ -769,6 +773,12 @@ static void RunTests(UIView* view)
     dispatch_async(dispatch_get_main_queue(), ^{
       RunTests(view);
       printf("result: %d failures\n", s_failures);
+#if defined(MUI_TEST_COVERAGE_DUMP)
+      // The runner ends the application once it reads the result, so a
+      // coverage build writes its counters here (MAUL_UI_COVERAGE).
+      fflush(stdout);
+      __gcov_dump();
+#endif
     });
 }
 

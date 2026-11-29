@@ -35,6 +35,8 @@ Add a CI cell as a preset, never as commands in a workflow. `linux-parts` builds
 
 No preset or CI job measures coverage. To see which lines the tests run, configure a tree with gcc-14 and `-DMAUL_UI_COVERAGE=ON` and run its tests one at a time (`ctest -j1`). Tests run side by side write the same `.gcda` files, and a run with `-j4` has reported lines as unrun that a serial run of the same tree shows run.
 
+On the iOS simulator, configure the `ios-simulator` toolchain with `-DCMAKE_BUILD_TYPE=Debug -DMAUL_UI_COVERAGE=ON`: `test_uiaccessibility` then writes its counters as it prints its result, since `tools/run_ios_app.sh` ends it once it has read that line, and `xcrun llvm-cov gcov` reads them from the build tree.
+
 ## Generated files
 
 These are committed, because a build must not need their generators' tools:
