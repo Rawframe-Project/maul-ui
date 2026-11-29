@@ -66,12 +66,13 @@ static const char* const s_pieces[] = {
     "\xCC\x81",
 };
 
-// Ten Arabic fathas, ten Syriac marks above and below, and three nuktas
-// each with a virama, of 20, 20 and 18 bytes.
+// Ten Arabic fathas, ten Syriac marks above and below, three ka with a
+// virama, and three nuktas each with a virama, of 20, 20, 18 and 18 bytes.
 #define ARABIC_FATHAS \
     "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E"
 #define SYRIAC_MARKS \
     "\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0"
+#define DEVANAGARI_HALVES "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D"
 #define DEVANAGARI_CHAIN "\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D"
 
 // Pieces of one paragraph, so that its text is long and an edit's window
@@ -119,8 +120,7 @@ static const char* const s_wordPieces[] = {
     "\xDC\x92" SYRIAC_MARKS SYRIAC_MARKS "\xDC\x93",
     // Devanagari consonants with long chains of nuktas and viramas.
     "\xE0\xA4\x95" DEVANAGARI_CHAIN DEVANAGARI_CHAIN "\xE0\xA4\xB7",
-    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D"
-    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95",
+    "\xE0\xA4\x95" DEVANAGARI_HALVES DEVANAGARI_HALVES,
 };
 
 static uint32_t Next(uint32_t* state)

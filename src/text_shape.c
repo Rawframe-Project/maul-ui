@@ -10,6 +10,7 @@
 #include "invariant.h"
 #include "text_blocks.h"
 #include "text_faces.h"
+#include "text_window.h"
 
 #include "maul-unicode/bidi.h"
 #include "maul-unicode/encoding.h"
@@ -560,24 +561,10 @@ enum
 {
     // The unchanged bytes kept between a window's ends and an edit, past
     // the context HarfBuzz reads and the lookups of common fonts.
-    WINDOW_MARGIN = 32,
-    // The unchanged bytes beside an edit whose glyphs may change with it:
-    // the window's other unchanged bytes must keep their old glyphs.
-    WINDOW_NEAR = 16
+    WINDOW_MARGIN = 32
 };
 
-// A paragraph being shaped again around an edit: the paragraph, from
-// start up to end of the text now, the window shaped again within it,
-// and the change in length, by which the old text's offsets after the
-// window move.
-typedef struct Window
-{
-    uint32_t start;
-    uint32_t end;
-    uint32_t from;
-    uint32_t to;
-    int64_t delta;
-} Window;
+typedef muiTextWindow Window;
 
 // Finds a window around the block's changed bytes in its stale paragraph:
 // from and up to places at least WINDOW_MARGIN unchanged bytes away where
@@ -722,83 +709,17 @@ MUI_NODISCARD static Windowed ShapeItem(muiTextService* service, muiTextBlock* b
     return safe ? windowShaped : windowWhole;
 }
 
-// Glyphs of some items, those of clusters from first up to last, in the
-// items' order and each item's visual order.
-typedef struct GlyphWalk
-{
-    const muiTextItem* items;
-    uint32_t count;
-    const muiShapedGlyph* glyphs;
-    uint32_t first;
-    uint32_t last;
-    uint32_t item;
-    uint32_t glyph;
-} GlyphWalk;
-
-static const muiShapedGlyph* NextGlyph(GlyphWalk* walk)
-{
-    for (; walk->item < walk->count; walk->item++, walk->glyph = 0)
-    {
-        const muiTextItem* item = &walk->items[walk->item];
-        if (item->end <= walk->first || item->start >= walk->last)
-        {
-            continue;
-        }
-        while (walk->glyph < item->glyphCount)
-        {
-            const muiShapedGlyph* glyph = &walk->glyphs[item->firstGlyph + walk->glyph++];
-            if (glyph->cluster >= walk->first && glyph->cluster < walk->last)
-            {
-                return glyph;
-            }
-        }
-    }
-    return nullptr;
-}
-
-// Whether the window's new glyphs of the clusters from first up to last
-// are the old ones from first - delta, glyph for glyph: an edit can reach
-// past any margin, as an inserted regional indicator pairs every one
-// after it anew, or a letter changes the joining of the next across
-// marks, and then they differ there.
-MUI_NODISCARD static bool SameStretch(const muiTextBlock* block, const Region* region,
-                                      uint32_t first, uint32_t last, int64_t delta)
-{
-    GlyphWalk now = {region->items.data, region->itemCount, region->glyphs.data, first, last, 0, 0};
-    GlyphWalk old = {block->items.data,
-                     block->itemCount,
-                     block->glyphs.data,
-                     (uint32_t)((int64_t)first - delta),
-                     (uint32_t)((int64_t)last - delta),
-                     0,
-                     0};
-    for (;;)
-    {
-        const muiShapedGlyph* a = NextGlyph(&now);
-        const muiShapedGlyph* b = NextGlyph(&old);
-        if (a == nullptr || b == nullptr)
-        {
-            return a == b;
-        }
-        if (a->id != b->id || (int64_t)a->cluster != (int64_t)b->cluster + delta ||
-            a->advance != b->advance || a->offsetX != b->offsetX || a->offsetY != b->offsetY)
-        {
-            return false;
-        }
-    }
-}
-
 // Shapes again one paragraph in which edits changed only the block's
 // changed bytes: its levels, fonts and items are found again whole, but
 // only a window around the change is shaped (FindWindow), as browsers
 // keep shaping results across an edit. The glyphs outside it are the old
 // ones. The tables hold the old entries before the change, and after it
 // moved by delta. When an item outside the window changed, the window's
-// start is unsafe to break in the new shaping, or the window's glyphs of
-// unchanged bytes more than WINDOW_NEAR from the change differ from the
-// old ones, the paragraph is to be shaped whole: HarfBuzz's flag alone
-// does not hold everywhere, as a space and an Arabic mark in an Arabic
-// item shaped from a place it marks safe came out in another order.
+// start is unsafe to break in the new shaping, or the window did not
+// settle (muiWindowSettled), the paragraph is to be shaped whole:
+// HarfBuzz's flag alone does not hold everywhere, as a space and an
+// Arabic mark in an Arabic item shaped from a place it marks safe came
+// out in another order.
 MUI_NODISCARD static Windowed ShapeWindow(muiTextService* service, muiTextBlock* block,
                                           const muiRunChains* chains, bool rtl, int64_t delta,
                                           Region* region)
@@ -841,16 +762,8 @@ MUI_NODISCARD static Windowed ShapeWindow(muiTextService* service, muiTextBlock*
         items[i].glyphCount = region->glyphCount - items[i].firstGlyph;
     }
     hb_buffer_destroy(buffer);
-    // The window's unchanged bytes away from the change, before and after
-    // it: their glyphs must be the old ones.
-    uint32_t before = block->changed.start >= window.from + WINDOW_NEAR
-                          ? block->changed.start - WINDOW_NEAR
-                          : window.from;
-    uint32_t after = block->changed.end + WINDOW_NEAR <= window.to
-                         ? block->changed.end + WINDOW_NEAR
-                         : window.to;
-    bool settled = SameStretch(block, region, window.from, before, 0) &&
-                   SameStretch(block, region, after, window.to, delta);
+    bool settled = muiWindowSettled(block, &window, items, count, region->glyphs.data,
+                                    region->glyphCount);
     result = result == windowShaped && !settled ? windowWhole : result;
     if (result == windowShaped)
     {

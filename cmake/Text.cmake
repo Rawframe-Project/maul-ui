@@ -50,6 +50,7 @@ target_sources(maul-ui PRIVATE
     src/text_rules.c
     src/text_runs.c
     src/text_shape.c
+    src/text_window.c
     $<TARGET_OBJECTS:maul-unicode>
     $<TARGET_OBJECTS:maul-unicode-harfbuzz>)
 target_include_directories(maul-ui SYSTEM PRIVATE
