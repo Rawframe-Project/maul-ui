@@ -19,16 +19,30 @@ mkdir -p "$out"
 
 CC=clang-20 CXX=clang++-20 cmake -S "$root/tools/compare" -B "$out/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release >/dev/null
-harnesses=(compare_layout)
+harnesses=(compare_layout compare_text compare_harfbuzz)
 cmake --build "$out/build" --target "${harnesses[@]}" >/dev/null
 
 results=$out/results.txt
 : >"$results"
+# Timings of different work compare nothing: a scene on which the
+# libraries part stops the run. The layout harness compares its libraries
+# itself; the text harnesses print every glyph and its place, which must
+# be the same glyphs at the same places, to 0.05 unit: the libraries add
+# the same advances in a different order.
+"$out/build/compare_layout" check | tee -a "$results"
+"$out/build/compare_text" check >"$out/glyphs-maul.txt"
+"$out/build/compare_harfbuzz" check >"$out/glyphs-harfbuzz.txt"
+if [ "$(wc -l <"$out/glyphs-maul.txt")" != "$(wc -l <"$out/glyphs-harfbuzz.txt")" ] ||
+    ! paste -d ' ' "$out/glyphs-maul.txt" "$out/glyphs-harfbuzz.txt" | awk '
+        $1 != $4 || $2 != $5 || $3 - $6 > 0.05 || $6 - $3 > 0.05 { print; wrong = 1 }
+        END { exit wrong }' | head -20; then
+    echo "text: Maul UI and HarfBuzz give different glyphs" | tee -a "$results"
+    exit 1
+fi
+echo "text: $(wc -l <"$out/glyphs-maul.txt") glyphs, the same in Maul UI and HarfBuzz" |
+    tee -a "$results"
 for harness in "${harnesses[@]}"; do
     binary=$out/build/$harness
-    # Timings of different work compare nothing: a scene on which the
-    # libraries part stops the run.
-    "$binary" check | tee -a "$results"
     for case in $("$binary" list | grep -E "$pattern"); do
         # A case its library cannot express is reported, and the run goes
         # on.
