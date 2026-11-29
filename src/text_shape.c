@@ -14,6 +14,7 @@
 
 #include "maul-unicode/bidi.h"
 #include "maul-unicode/encoding.h"
+#include "maul-unicode/properties.h"
 
 #include <hb.h>
 #include <string.h>
@@ -566,10 +567,42 @@ enum
 
 typedef muiTextWindow Window;
 
+// Whether the context HarfBuzz is given beside a window's end at, before
+// it or after it, within the paragraph from start up to end, holds only
+// characters transparent to joining (marks and format characters) while
+// more text lies beyond: HarfBuzz reads CONTEXT_POINTS of context, so it
+// would join the letter at that end of the window as if the text stopped
+// there, and flag its clusters otherwise than shaping the whole item.
+MUI_NODISCARD static bool HidesJoining(const muiTextBlock* block, uint32_t start, uint32_t end,
+                                       uint32_t at, bool before)
+{
+    uint32_t points[CONTEXT_BYTES + 1];
+    uint32_t starts[CONTEXT_BYTES + 1];
+    uint32_t first = at;
+    if (before)
+    {
+        first = at - start < CONTEXT_BYTES ? start : at - CONTEXT_BYTES;
+        while (first < at && !muiIsCharacterStart(block, first))
+        {
+            first++;
+        }
+    }
+    uint32_t count = before ? Decode(block->text.data, first, at, CONTEXT_BYTES, points, starts)
+                            : Decode(block->text.data, at, end, CONTEXT_POINTS + 1, points, starts);
+    uint32_t seen = count < CONTEXT_POINTS ? count : CONTEXT_POINTS;
+    bool beyond = count > seen || (before && first > start);
+    for (uint32_t i = before ? count - seen : 0; beyond && i < (before ? count : seen); i++)
+    {
+        muniGeneralCategory category = muniGetGeneralCategory(points[i]);
+        beyond = category == muni_gcMn || category == muni_gcMe || category == muni_gcCf;
+    }
+    return beyond;
+}
+
 // Finds a window around the block's changed bytes in its stale paragraph:
 // from and up to places at least WINDOW_MARGIN unchanged bytes away where
-// the old shaping was safe to break. False when it would be the whole
-// paragraph.
+// the old shaping was safe to break and HarfBuzz sees what joins across
+// them (HidesJoining). False when it would be the whole paragraph.
 MUI_NODISCARD static bool FindWindow(const muiTextBlock* block, int64_t delta, Window* window)
 {
     uint32_t start = block->stale.start;
@@ -577,14 +610,16 @@ MUI_NODISCARD static bool FindWindow(const muiTextBlock* block, int64_t delta, W
     uint32_t from = block->changed.start;
     uint32_t to = block->changed.end;
     from = from >= start + WINDOW_MARGIN ? from - WINDOW_MARGIN : start;
-    while (from > start && !SafeBefore(block, from))
+    while (from > start &&
+           (!SafeBefore(block, from) || HidesJoining(block, start, end, from, true)))
     {
         from--;
     }
     to = to + WINDOW_MARGIN <= end ? to + WINDOW_MARGIN : end;
     // The paragraph's last byte is never a window's end: the sums at its
     // end are the next paragraph's start, so they tell no cluster there.
-    while (to < end && (to + 1 == end || !SafeBefore(block, to)))
+    while (to < end && (to + 1 == end || !SafeBefore(block, to) ||
+                        HidesJoining(block, start, end, to, false)))
     {
         to++;
     }

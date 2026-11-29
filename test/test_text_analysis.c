@@ -429,5 +429,9 @@ int main(void)
     TestEdits();
     TestShaping(true, 0x85EBCA6Bu);
     TestShaping(false, 0x27D4EB2Fu);
+    // A window that started after more Syriac marks than the context
+    // HarfBuzz reads, which flagged the letter after them otherwise than
+    // shaping the whole item.
+    TestShaping(false, 0xA2DEF59Cu);
     return s_failures == 0 ? 0 : 1;
 }
