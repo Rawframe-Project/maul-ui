@@ -13,6 +13,8 @@
 // worst frame in microseconds, the host's measures per frame, which do not
 // depend on the machine, and the most nodes alive at once.
 
+#include "bench_clock.h"
+
 #include "maul-ui/context.h"
 #include "maul-ui/draw.h"
 #include "maul-ui/layout.h"
@@ -25,7 +27,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
 enum
 {
@@ -36,13 +37,6 @@ enum
     NODE_LIMIT = 8192,
     FRAMES = 4096
 };
-
-static double Seconds(void)
-{
-    struct timespec now;
-    timespec_get(&now, TIME_UTC);
-    return (double)now.tv_sec + (double)now.tv_nsec * 1e-9;
-}
 
 static void Check(muiResult status, const char* what)
 {
@@ -275,7 +269,7 @@ static void Frame(Scene* scene, uint64_t frame, Timing* timing)
         400.0f, 800.0f, MeasureLabel, &scene->kind, frame * 8333333ull, NULL, {0, 0, 0, 0}};
     const muiDrawInput draw = {1, 1.0f, NULL, NULL};
     uint64_t measures = s_measures;
-    double start = Seconds();
+    double start = BenchSeconds();
     Check(muiNode_ComputeLayout(context, scene->root, &input), "layout");
     bool changed = false;
     muiNotification record = {0};
@@ -292,7 +286,7 @@ static void Frame(Scene* scene, uint64_t frame, Timing* timing)
         }
     }
     Check(muiNode_BuildDrawList(context, scene->root, &draw), "draw");
-    double elapsed = (Seconds() - start) * 1e6;
+    double elapsed = (BenchSeconds() - start) * 1e6;
     if (timing->frames < FRAMES)
     {
         timing->frame[timing->frames++] = elapsed;

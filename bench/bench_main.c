@@ -16,6 +16,8 @@
 // (muiContext_GetWorkCounts), which do not depend on the machine: a static frame
 // counts none.
 
+#include "bench_clock.h"
+
 #include "maul-ui/context.h"
 #include "maul-ui/draw.h"
 #include "maul-ui/layout.h"
@@ -24,7 +26,6 @@
 #include "maul-ui/visual.h"
 
 #include <stdio.h>
-#include <time.h>
 
 enum
 {
@@ -33,13 +34,6 @@ enum
     RUNS = 5,
     NODE_LIMIT = 50000
 };
-
-static double Seconds(void)
-{
-    struct timespec now;
-    timespec_get(&now, TIME_UTC);
-    return (double)now.tv_sec + (double)now.tv_nsec * 1e-9;
-}
 
 // Labels are as wide as their key says, 7 units per character of a
 // made-up text.
@@ -232,9 +226,9 @@ static double Time(Scene* scene, float width, bool changeLeaf)
     scene->measured = 0;
     muiLayoutInput input = {width, 100000.0f, MeasureLabel, &scene->measured,
                             0,     NULL,      {0, 0, 0, 0}};
-    double start = Seconds();
+    double start = BenchSeconds();
     muiResult status = muiNode_ComputeLayout(scene->context, scene->root, &input);
-    double elapsed = Seconds() - start;
+    double elapsed = BenchSeconds() - start;
     if (status != mui_success)
     {
         fprintf(stderr, "layout failed: %s\n", muiGetResultName(status));
@@ -258,9 +252,9 @@ static void DrawFrames(Scene* scene, double best[3], uint32_t* commandsOut)
                                      0,      NULL,      {0, 0, 0, 0}};
             Check(muiNode_ComputeLayout(scene->context, scene->root, &layout), "layout");
         }
-        double start = Seconds();
+        double start = BenchSeconds();
         Check(muiNode_BuildDrawList(scene->context, scene->root, &input), "draw");
-        double time = (Seconds() - start) * 1e6;
+        double time = (BenchSeconds() - start) * 1e6;
         best[i] = time < best[i] ? time : best[i];
     }
     muiDrawList list;
