@@ -215,13 +215,15 @@ struct muiTextBlock
     uint32_t scriptCount;
     // The shaping, valid when shaped, for the font chain of identity
     // shapedChain and shapedRtl, of a text shapedLength bytes long, with
-    // the paragraphs edits changed since; shapings counts the times the
-    // whole text was shaped, which the line caches follow.
+    // the paragraphs edits changed since, and within them the bytes they
+    // changed, in changed when on; shapings counts the times the whole
+    // text was shaped, which the line caches follow.
     bool shaped;
     bool shapedRtl;
     uint64_t shapedChain;
     uint32_t shapedLength;
     muiStale stale;
+    muiStale changed;
     uint64_t shapings;
     muiLineCache lineCaches[MUI_LINE_CACHES];
     // A byte per byte: the place in the chain of the font it is drawn in.

@@ -32,6 +32,8 @@ A text block holds UTF-8 text the service copies ([text_block.c](../../src/text_
 
 `muiTextBlock_Replace` replaces a range, analyzing the new text whole before the old goes, and reanalysis is kept to the paragraphs an edit touched: theirs are found again and spliced between the block's tables before and after them, which move by the change.
 
+Shaping again after edits within one paragraph keeps what lies well clear of them, as browsers keep shaping results across an edit ([text_shape.c](../../src/text_shape.c)). The paragraph's levels, fonts and items are found again whole, but HarfBuzz shapes only a window around the bytes the edits changed: from and up to the nearest places at least 32 unchanged bytes away where the old shaping was safe to break, a cluster starting there that HarfBuzz did not mark `HB_GLYPH_FLAG_UNSAFE_TO_BREAK`, and inside an item that reached across them before too. The glyphs outside the window are the old ones, moved by the change in length; the sums of advances and clusters are found again for the paragraph. When an item outside the window changed (a level, script, font or run style; bidi levels can move far from an edit), or the window's first cluster is unsafe to break in the new shaping, the paragraph is shaped whole. Either way the result is what shaping the whole text gives, which `test_text_analysis` checks table by table after random edits.
+
 ## Lines
 
 Lines break greedily at opportunities, from the shaped advances ([text_lines.c](../../src/text_lines.c)).

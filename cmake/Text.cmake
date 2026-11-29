@@ -30,6 +30,7 @@ target_sources(maul-ui PRIVATE
     src/png.c
     src/skyline.c
     src/text_analysis.c
+    src/text_faces.c
     src/text_block.c
     src/text_blocks.c
     src/text_boxes.c
