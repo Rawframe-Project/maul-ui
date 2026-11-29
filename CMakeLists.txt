@@ -380,6 +380,11 @@ if(MAUL_UI_BUILD_TESTS)
             MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
             MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
         target_compile_options(test_uiaccessibility PRIVATE -fno-objc-arc)
+        if(MAUL_UI_COVERAGE)
+            # The runner ends the application once it has read the result,
+            # before its counters would be written at exit.
+            target_compile_definitions(test_uiaccessibility PRIVATE MUI_TEST_COVERAGE_DUMP)
+        endif()
         add_test(NAME uiaccessibility COMMAND ${PROJECT_SOURCE_DIR}/tools/run_ios_app.sh
                  $<TARGET_BUNDLE_DIR:test_uiaccessibility>)
         # The first application launch on a booted simulator has taken from
