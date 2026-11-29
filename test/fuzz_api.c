@@ -5,7 +5,9 @@
 // bytes are a list of calls (nodes made, destroyed, moved and detached,
 // layout and visual values written raw, so enumerators out of range and
 // lengths not finite reach the checks, classes and states, layouts, draw
-// lists, scrolling, pointers, focus and hit tests), with ids that may be
+// lists, scrolling, pointers, focus and hit tests, value ranges, tokens
+// and themes, style conditions, popups, exits and layers, virtual lists,
+// and keys, text, navigation and wheels routed), with ids that may be
 // stale, null or made up. The calls go to two contexts alike, and each must
 // answer both the same, with a status its contract allows. Now and then
 // every node of the second is marked changed, so it is solved from
@@ -16,15 +18,23 @@
 
 #include "maul-ui/context.h"
 #include "maul-ui/draw.h"
+#include "maul-ui/event.h"
+#include "maul-ui/exit.h"
 #include "maul-ui/focus.h"
 #include "maul-ui/interaction.h"
 #include "maul-ui/layout.h"
 #include "maul-ui/node.h"
 #include "maul-ui/pointer.h"
+#include "maul-ui/popup.h"
+#include "maul-ui/range.h"
 #include "maul-ui/scroll.h"
 #include "maul-ui/style.h"
+#include "maul-ui/theme.h"
+#include "maul-ui/token.h"
+#include "maul-ui/virtual.h"
 #include "maul-ui/visual.h"
 
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -37,9 +47,11 @@ enum
     // Ids the calls choose among, live, destroyed or never made.
     MAX_IDS = 48,
     MAX_STYLES = 4,
+    MAX_TOKENS = 4,
+    MAX_THEMES = 1,
     MAX_CALLS = 256,
     // The kinds of call an input's bytes choose among.
-    CALL_KINDS = 17
+    CALL_KINDS = 23
 };
 
 static void Expect(bool condition)
@@ -104,6 +116,10 @@ typedef struct World
     uint32_t idCount;
     muiStyleId styles[MAX_STYLES];
     uint32_t styleCount;
+    muiTokenId tokens[MAX_TOKENS];
+    uint32_t tokenCount;
+    muiThemeId themes[MAX_THEMES];
+    uint32_t themeCount;
     uint64_t now;
 } World;
 
@@ -126,6 +142,49 @@ static muiStyleId PickStyle(const World* world, Reader* reader)
         return (muiStyleId){pick, pick};
     }
     return world->styles[pick % world->styleCount];
+}
+
+static muiTokenId PickToken(const World* world, Reader* reader)
+{
+    uint8_t pick = Byte(reader);
+    if (pick < 16 || world->tokenCount == 0)
+    {
+        return (muiTokenId){pick, pick};
+    }
+    return world->tokens[pick % world->tokenCount];
+}
+
+static muiThemeId PickTheme(const World* world, Reader* reader)
+{
+    uint8_t pick = Byte(reader);
+    if (pick < 16 || world->themeCount == 0)
+    {
+        return (muiThemeId){pick, pick};
+    }
+    return world->themes[pick % world->themeCount];
+}
+
+// Writes up to 8 bytes of the input over an object at a place the input
+// picks, so enumerators out of range and numbers not finite reach the
+// checks.
+static void Raw(Reader* reader, void* object, size_t size)
+{
+    size_t at = (size_t)(Byte(reader) << 8 | Byte(reader)) % size;
+    size_t length = 1 + Byte(reader) % 8;
+    for (size_t i = at; i < at + length && i < size; i++)
+    {
+        ((unsigned char*)object)[i] = Byte(reader);
+    }
+}
+
+// Makes a bool the raw bytes wrote a valid one: a bool holding another
+// byte than 0 or 1 is the caller's undefined behaviour before any call
+// reads it, not an argument the library can refuse.
+static void Settle(bool* flag)
+{
+    unsigned char byte = 0;
+    memcpy(&byte, flag, 1);
+    *flag = (byte & 1) != 0;
 }
 
 // Host content: a size from its key, whatever the axes ask.
@@ -405,6 +464,317 @@ static void Call(World* world, Reader* reader)
         muiState states = (muiState)Byte(reader);
         (void)Both(muiNode_SetStates(contexts[0], node, states),
                    muiNode_SetStates(contexts[1], node, states));
+        break;
+    }
+    case 16:
+    {
+        // A value range: set from raw values, given a value, cleared, or
+        // read back. One read must hold a finite value within its bounds.
+        muiNodeId node = PickNode(world, reader);
+        uint8_t what = Byte(reader) % 4;
+        if (what == 0)
+        {
+            muiValueRange range = muiDefaultValueRange();
+            range.thumb = PickNode(world, reader);
+            Raw(reader, &range, offsetof(muiValueRange, thumb));
+            (void)Both(muiNode_SetValueRange(contexts[0], node, &range),
+                       muiNode_SetValueRange(contexts[1], node, &range));
+        }
+        else if (what == 1)
+        {
+            float value = Number(reader);
+            (void)Both(muiNode_SetRangeValue(contexts[0], node, value),
+                       muiNode_SetRangeValue(contexts[1], node, value));
+        }
+        else if (what == 2)
+        {
+            (void)Both(muiNode_ClearValueRange(contexts[0], node),
+                       muiNode_ClearValueRange(contexts[1], node));
+        }
+        else
+        {
+            muiValueRange ranges[2];
+            memset(ranges, 0, sizeof ranges);
+            if (Both(muiNode_GetValueRange(contexts[0], node, &ranges[0]),
+                     muiNode_GetValueRange(contexts[1], node, &ranges[1])) == mui_success)
+            {
+                Expect(memcmp(&ranges[0], &ranges[1], sizeof ranges[0]) == 0);
+                Expect(isfinite(ranges[0].value) && ranges[0].value >= ranges[0].minimum &&
+                       ranges[0].value <= ranges[0].maximum);
+            }
+        }
+        break;
+    }
+    case 17:
+    {
+        // Tokens and a theme: made, given raw values or aliases, named by
+        // a class, overridden in the theme, and the theme put on a node.
+        muiTokenValue value = muiDefaultTokenDef().value;
+        Raw(reader, &value, sizeof value);
+        switch (Byte(reader) % 7)
+        {
+        case 0:
+            if (world->tokenCount < MAX_TOKENS)
+            {
+                muiTokenDef def = muiDefaultTokenDef();
+                def.value = value;
+                muiTokenId ids[2] = {{0, 0}, {0, 0}};
+                if (Both(muiCreateToken(contexts[0], &def, &ids[0]),
+                         muiCreateToken(contexts[1], &def, &ids[1])) == mui_success)
+                {
+                    Expect(memcmp(&ids[0], &ids[1], sizeof ids[0]) == 0);
+                    world->tokens[world->tokenCount++] = ids[0];
+                }
+            }
+            break;
+        case 1:
+        {
+            muiTokenId token = PickToken(world, reader);
+            (void)Both(muiToken_SetValue(contexts[0], token, &value),
+                       muiToken_SetValue(contexts[1], token, &value));
+            break;
+        }
+        case 2:
+        {
+            muiTokenId token = PickToken(world, reader);
+            muiTokenId target = PickToken(world, reader);
+            (void)Both(muiToken_SetAlias(contexts[0], token, target),
+                       muiToken_SetAlias(contexts[1], token, target));
+            break;
+        }
+        case 3:
+        {
+            muiStyleId style = PickStyle(world, reader);
+            muiVariant variant = (muiVariant)Byte(reader);
+            muiProperty property = (muiProperty)(Byte(reader) % 160) - 8;
+            muiTokenId token = PickToken(world, reader);
+            (void)Both(muiStyle_SetToken(contexts[0], style, variant, property, token),
+                       muiStyle_SetToken(contexts[1], style, variant, property, token));
+            break;
+        }
+        case 4:
+            if (world->themeCount < MAX_THEMES)
+            {
+                const muiThemeDef def = muiDefaultThemeDef();
+                muiThemeId ids[2] = {{0, 0}, {0, 0}};
+                if (Both(muiCreateTheme(contexts[0], &def, &ids[0]),
+                         muiCreateTheme(contexts[1], &def, &ids[1])) == mui_success)
+                {
+                    Expect(memcmp(&ids[0], &ids[1], sizeof ids[0]) == 0);
+                    world->themes[world->themeCount++] = ids[0];
+                }
+            }
+            break;
+        case 5:
+        {
+            muiThemeId theme = PickTheme(world, reader);
+            muiTokenId token = PickToken(world, reader);
+            if (Byte(reader) < 128)
+            {
+                (void)Both(muiTheme_SetTokenValue(contexts[0], theme, token, &value),
+                           muiTheme_SetTokenValue(contexts[1], theme, token, &value));
+            }
+            else
+            {
+                muiTokenId target = PickToken(world, reader);
+                (void)Both(muiTheme_SetTokenAlias(contexts[0], theme, token, target),
+                           muiTheme_SetTokenAlias(contexts[1], theme, token, target));
+            }
+            break;
+        }
+        default:
+        {
+            muiNodeId node = PickNode(world, reader);
+            muiThemeId theme = PickTheme(world, reader);
+            (void)Both(muiNode_SetTheme(contexts[0], node, theme),
+                       muiNode_SetTheme(contexts[1], node, theme));
+            break;
+        }
+        }
+        break;
+    }
+    case 18:
+    {
+        // A class's conditions: added or set from raw values, or cleared.
+        muiStyleId style = PickStyle(world, reader);
+        muiCondition condition = muiDefaultCondition();
+        Raw(reader, &condition, sizeof condition);
+        uint8_t what = Byte(reader) % 3;
+        if (what == 0)
+        {
+            muiVariant variants[2] = {0, 0};
+            (void)Both(muiStyle_AddCondition(contexts[0], style, &condition, &variants[0]),
+                       muiStyle_AddCondition(contexts[1], style, &condition, &variants[1]));
+            Expect(variants[0] == variants[1]);
+        }
+        else if (what == 1)
+        {
+            muiVariant variant = (muiVariant)Byte(reader);
+            (void)Both(muiStyle_SetCondition(contexts[0], style, variant, &condition),
+                       muiStyle_SetCondition(contexts[1], style, variant, &condition));
+        }
+        else
+        {
+            (void)Both(muiStyle_ClearConditions(contexts[0], style),
+                       muiStyle_ClearConditions(contexts[1], style));
+        }
+        break;
+    }
+    case 19:
+    {
+        // A popup set from raw values or cleared, an exit begun or
+        // cancelled, a layer raised.
+        muiNodeId node = PickNode(world, reader);
+        switch (Byte(reader) % 5)
+        {
+        case 0:
+        {
+            muiPopup popup = muiDefaultPopup();
+            popup.anchor = PickNode(world, reader);
+            Raw(reader, (unsigned char*)&popup + sizeof popup.anchor,
+                sizeof popup - sizeof popup.anchor);
+            Settle(&popup.lightDismiss);
+            (void)Both(muiNode_SetPopup(contexts[0], node, &popup),
+                       muiNode_SetPopup(contexts[1], node, &popup));
+            break;
+        }
+        case 1:
+            (void)Both(muiNode_ClearPopup(contexts[0], node),
+                       muiNode_ClearPopup(contexts[1], node));
+            break;
+        case 2:
+            (void)Both(muiNode_BeginExit(contexts[0], node), muiNode_BeginExit(contexts[1], node));
+            break;
+        case 3:
+            (void)Both(muiNode_CancelExit(contexts[0], node),
+                       muiNode_CancelExit(contexts[1], node));
+            break;
+        default:
+            (void)Both(muiNode_RaiseLayer(contexts[0], node),
+                       muiNode_RaiseLayer(contexts[1], node));
+            break;
+        }
+        break;
+    }
+    case 20:
+    {
+        // A virtual list set from raw values, items bound, unbound,
+        // moved, inserted and removed, the list cleared.
+        muiNodeId node = PickNode(world, reader);
+        uint32_t a = Byte(reader) % 80;
+        uint32_t b = Byte(reader) % 80;
+        switch (Byte(reader) % 7)
+        {
+        case 0:
+        {
+            muiVirtualList list = muiDefaultVirtualList();
+            list.itemCount = a;
+            Raw(reader, &list, sizeof list);
+            Settle(&list.fixed);
+            (void)Both(muiNode_SetVirtualList(contexts[0], node, &list),
+                       muiNode_SetVirtualList(contexts[1], node, &list));
+            break;
+        }
+        case 1:
+            (void)Both(muiNode_BindVirtualItem(contexts[0], node, a),
+                       muiNode_BindVirtualItem(contexts[1], node, a));
+            break;
+        case 2:
+            (void)Both(muiNode_UnbindVirtualItem(contexts[0], node),
+                       muiNode_UnbindVirtualItem(contexts[1], node));
+            break;
+        case 3:
+            (void)Both(muiNode_MoveVirtualItem(contexts[0], node, a, b),
+                       muiNode_MoveVirtualItem(contexts[1], node, a, b));
+            break;
+        case 4:
+            (void)Both(muiNode_InsertVirtualItems(contexts[0], node, a, b),
+                       muiNode_InsertVirtualItems(contexts[1], node, a, b));
+            break;
+        case 5:
+            (void)Both(muiNode_RemoveVirtualItems(contexts[0], node, a, b),
+                       muiNode_RemoveVirtualItems(contexts[1], node, a, b));
+            break;
+        default:
+            (void)Both(muiNode_ClearVirtualList(contexts[0], node),
+                       muiNode_ClearVirtualList(contexts[1], node));
+            break;
+        }
+        break;
+    }
+    case 21:
+    {
+        // A key, text, a navigation or a wheel routed from a root, a node
+        // scrolled into view, the focus set or moved by direction: both
+        // contexts handle it alike.
+        muiNodeId node = PickNode(world, reader);
+        world->now += Byte(reader) * 1000000ull;
+        bool handled[2] = {false, false};
+        switch (Byte(reader) % 7)
+        {
+        case 0:
+        {
+            muiKeyEvent event = {.timeNs = world->now};
+            Raw(reader, (unsigned char*)&event + sizeof event.timeNs,
+                sizeof event - sizeof event.timeNs);
+            Settle(&event.down);
+            Settle(&event.repeat);
+            (void)Both(muiNode_RouteKey(contexts[0], node, &event, &handled[0]),
+                       muiNode_RouteKey(contexts[1], node, &event, &handled[1]));
+            break;
+        }
+        case 1:
+        {
+            uint8_t player = Byte(reader) % 10;
+            size_t length = Byte(reader) % 9;
+            length = length < reader->left ? length : reader->left;
+            const muiTextEvent event = {world->now, (const char*)reader->at, length, player};
+            reader->at += length;
+            reader->left -= length;
+            (void)Both(muiNode_RouteText(contexts[0], node, &event, &handled[0]),
+                       muiNode_RouteText(contexts[1], node, &event, &handled[1]));
+            break;
+        }
+        case 2:
+        {
+            const muiNavigationEvent event = {world->now, (muiNavigation)(Byte(reader) % 24),
+                                              Byte(reader) % 10};
+            (void)Both(muiNode_RouteNavigation(contexts[0], node, &event, &handled[0]),
+                       muiNode_RouteNavigation(contexts[1], node, &event, &handled[1]));
+            break;
+        }
+        case 3:
+        {
+            const muiWheelEvent event = {world->now,       Number(reader),
+                                         Number(reader),   Number(reader),
+                                         Number(reader),   (muiModifiers)Byte(reader),
+                                         Byte(reader) % 10};
+            (void)Both(muiNode_RouteWheel(contexts[0], node, &event, &handled[0]),
+                       muiNode_RouteWheel(contexts[1], node, &event, &handled[1]));
+            break;
+        }
+        case 4:
+            (void)Both(muiNode_ScrollIntoView(contexts[0], node),
+                       muiNode_ScrollIntoView(contexts[1], node));
+            break;
+        case 5:
+        {
+            uint8_t player = Byte(reader) % 10;
+            muiFocusCause cause = (muiFocusCause)(Byte(reader) % 6);
+            (void)Both(muiContext_SetFocus(contexts[0], player, node, cause),
+                       muiContext_SetFocus(contexts[1], player, node, cause));
+            break;
+        }
+        default:
+        {
+            uint8_t player = Byte(reader) % 10;
+            muiDirection direction = (muiDirection)(Byte(reader) % 6);
+            (void)Both(muiNode_MoveFocusToward(contexts[0], node, player, direction),
+                       muiNode_MoveFocusToward(contexts[1], node, player, direction));
+            break;
+        }
+        }
+        Expect(handled[0] == handled[1]);
         break;
     }
     default:
