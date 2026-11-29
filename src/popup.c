@@ -323,6 +323,9 @@ static void Place(muiContext* context, uint32_t root, muiPopupEntry* entry, uint
     double px = 0.0;
     double py = 0.0;
     muiScrollOriginOf(context, root, popup, &px, &py);
+    entry->flowX = rect->x;
+    entry->flowY = rect->y;
+    entry->moved = true;
     rect->x = (float)((double)rect->x + x - px);
     rect->y = (float)((double)rect->y + y - py);
     entry->placedSide = side;
@@ -408,6 +411,13 @@ void muiPlacePopups(muiContext* context, uint32_t root)
                          muiTreeIsAncestor(tree, root, anchor) &&
                          !muiTreeIsAncestor(tree, popup, anchor);
         entry->mark = placeable ? MARK_WAITING : MARK_DONE;
+        // One left unplaced stands where layout put it: painted again
+        // there when its last placement had moved it.
+        if (!placeable && popup != 0 && muiTreeIsAncestor(tree, root, popup) &&
+            !muiIsSameRect(context->layout[popup - 1].rect, context->draw.states[popup - 1].rect))
+        {
+            muiTreeMark(&context->tree, popup, mui_stagePaint);
+        }
         entry->holder = placeable ? HolderOf(context, anchor) : store->count;
         uint32_t parent = placeable ? muiTreeAt(tree, popup)->links.parent : 0;
         entry->within = parent != 0 ? HolderOf(context, parent) : store->count;
@@ -417,6 +427,26 @@ void muiPlacePopups(muiContext* context, uint32_t root)
     }
     // What a cycle of anchors left, placed as it stands.
     (void)Pass(context, root, true);
+}
+
+void muiUnplacePopups(muiContext* context, uint32_t root)
+{
+    muiPopupStore* store = &context->popups;
+    const muiTree* tree = &context->tree;
+    for (uint32_t i = 0; i < store->count; i++)
+    {
+        muiPopupEntry* entry = &store->entries[i];
+        uint32_t popup = entry->moved ? muiTreeResolve(tree, entry->node) : 0;
+        if (popup != 0 && muiTreeIsAncestor(tree, root, popup))
+        {
+            // Only layout writes a rectangle, so the one there is the one
+            // the placement left.
+            muiRect* rect = &context->layout[popup - 1].rect;
+            rect->x = entry->flowX;
+            rect->y = entry->flowY;
+            entry->moved = false;
+        }
+    }
 }
 
 // Whether an entry can be dismissed: live, light, not yet dismissed.
