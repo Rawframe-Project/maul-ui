@@ -66,7 +66,8 @@ static const char* const s_pieces[] = {
 
 // Pieces of one paragraph, so that its text is long and an edit's window
 // within it is kept: words with ligatures and kerning, right-to-left
-// scripts that join, digits, brackets and a combining mark.
+// scripts that join, digits, brackets, combining marks, and sequences an
+// edit changes far after it.
 static const char* const s_wordPieces[] = {
     "word",
     " ",
@@ -84,6 +85,18 @@ static const char* const s_wordPieces[] = {
     "-",
     ".",
     "\xCC\x81",
+    // Regional indicators, paired from the first of a run: a flag, and
+    // one alone, whose insertion pairs every one after it anew.
+    "\xF0\x9F\x87\xA9\xF0\x9F\x87\xAA",
+    "\xF0\x9F\x87\xBA",
+    // An emoji ZWJ sequence, and a ZWJ alone.
+    "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7",
+    "\xE2\x80\x8D",
+    // A Devanagari conjunct, and a virama alone, which joins consonants.
+    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\xB7",
+    "\xE0\xA5\x8D",
+    // Arabic marks, which joining passes over.
+    "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E",
 };
 
 static uint32_t Next(uint32_t* state)
