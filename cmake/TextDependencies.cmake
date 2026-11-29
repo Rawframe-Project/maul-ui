@@ -156,3 +156,14 @@ endif()
 if(DEFINED maul-unicode_SOURCE_DIR AND NOT EXISTS ${maul-unicode_SOURCE_DIR}/include/maul-unicode/base.h)
     message(FATAL_ERROR "Maul Unicode ${MAUL_UI_UNICODE_VERSION} has no include/maul-unicode/base.h")
 endif()
+# Its results version, which cmake/Window.cmake compares with Maul
+# Window's, is the one cmake/Unicode.cmake names.
+if(DEFINED maul-unicode_SOURCE_DIR)
+    file(STRINGS ${maul-unicode_SOURCE_DIR}/include/maul-unicode/base.h unicode_results
+         REGEX "^#define MUNI_RESULTS_VERSION [0-9]+$")
+    string(REGEX REPLACE "^#define MUNI_RESULTS_VERSION " "" unicode_results "${unicode_results}")
+    if(NOT unicode_results STREQUAL MAUL_UI_UNICODE_RESULTS_VERSION)
+        message(FATAL_ERROR "Maul Unicode ${MAUL_UI_UNICODE_VERSION} has results version "
+            "'${unicode_results}', and cmake/Unicode.cmake names ${MAUL_UI_UNICODE_RESULTS_VERSION}")
+    endif()
+endif()
