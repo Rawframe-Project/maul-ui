@@ -34,3 +34,4 @@
 - [Test fonts](operations/test-fonts.md): where each test font comes from, its license and its checksum.
 - [Checks](operations/checks.md): the local tiers, the tests and their labels, each CI job, fuzzing and the budgets.
 - [Release](operations/release.md): how a version is made and published.
+- [Performance](operations/performance.md): Maul UI against Yoga and Clay on the same work, and its targets.
