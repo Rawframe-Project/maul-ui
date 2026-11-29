@@ -10,9 +10,10 @@
 // halves of CR LF among them); after each, the edited block's tables are
 // compared, entry by entry, with those of a block given the whole new
 // text. Then the same for shaping: both blocks laid out in Liberation Sans
-// with a fallback font after each edit, the edited one shaping again only
-// its stale paragraphs, and every shaped table compared: levels, fonts,
-// unsafe marks, items, glyphs and the sums of advances and clusters. Last
+// with fallback fonts, one of Arabic and Syriac joining forms, after each
+// edit, the edited one shaping again only its stale paragraphs, and every
+// shaped table compared: levels, fonts, unsafe marks, items, glyphs and
+// the sums of advances and clusters. Last
 // the same for long single paragraphs of words, ligatures, kerning pairs
 // and joining scripts taking edits of a few bytes, where the edited block
 // shapes again only a window around them.
@@ -32,6 +33,7 @@
 #include <string.h>
 
 #include "coverage.inc"
+#include "joining.inc"
 #include "liberation_sans.inc"
 
 enum
@@ -63,6 +65,14 @@ static const char* const s_pieces[] = {
     ".",
     "\xCC\x81",
 };
+
+// Ten Arabic fathas, ten Syriac marks above and below, and three nuktas
+// each with a virama, of 20, 20 and 18 bytes.
+#define ARABIC_FATHAS \
+    "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E"
+#define SYRIAC_MARKS \
+    "\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0\xDC\xB1\xDC\xB3\xDC\xB0"
+#define DEVANAGARI_CHAIN "\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D\xE0\xA4\xBC\xE0\xA5\x8D"
 
 // Pieces of one paragraph, so that its text is long and an edit's window
 // within it is kept: words with ligatures and kerning, right-to-left
@@ -97,6 +107,20 @@ static const char* const s_wordPieces[] = {
     "\xE0\xA5\x8D",
     // Arabic marks, which joining passes over.
     "\xD9\x8E\xD9\x8E\xD9\x8E\xD9\x8E",
+    // Letters that join on both sides, alone, and joining letters with
+    // more marks between them than a window's margin, in Arabic and
+    // Syriac: a letter put before the marks changes the form of the one
+    // after them.
+    "\xD8\xA8",
+    "\xDC\x92",
+    "\xD8\xA7" ARABIC_FATHAS ARABIC_FATHAS "\xD8\xA8",
+    "\xD8\xA8" ARABIC_FATHAS ARABIC_FATHAS "\xD9\x84",
+    "\xDC\x90" SYRIAC_MARKS SYRIAC_MARKS "\xDC\x92",
+    "\xDC\x92" SYRIAC_MARKS SYRIAC_MARKS "\xDC\x93",
+    // Devanagari consonants with long chains of nuktas and viramas.
+    "\xE0\xA4\x95" DEVANAGARI_CHAIN DEVANAGARI_CHAIN "\xE0\xA4\xB7",
+    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D"
+    "\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95\xE0\xA5\x8D\xE0\xA4\x95",
 };
 
 static uint32_t Next(uint32_t* state)
@@ -295,6 +319,7 @@ static Shaping MakeShaping(void)
     font.dataMode = mui_fontDataBorrow;
     muiFontId liberation = {0, 0};
     muiFontId coverage = {0, 0};
+    muiFontId joining = {0, 0};
     CHECK(muiCreateTextService(&def, &shaping.service) == mui_success &&
               muiCreateContext(&contextDef, &shaping.context) == mui_success,
           "a service and a context");
@@ -304,10 +329,13 @@ static Shaping MakeShaping(void)
     font.data = s_coverage;
     font.size = sizeof s_coverage;
     CHECK(muiCreateFont(shaping.service, &font, &coverage) == mui_success, "the fallback");
-    uint64_t fallback = muiFont_GetKey(coverage);
+    font.data = s_joining;
+    font.size = sizeof s_joining;
+    CHECK(muiCreateFont(shaping.service, &font, &joining) == mui_success, "the joining font");
+    uint64_t fallbacks[2] = {muiFont_GetKey(joining), muiFont_GetKey(coverage)};
     muiNodeDef nodeDef = muiDefaultNodeDef();
     CHECK(muiTextService_SetDefaultFont(shaping.service, liberation) == mui_success &&
-              muiTextService_SetFallbackFonts(shaping.service, &fallback, 1) == mui_success &&
+              muiTextService_SetFallbackFonts(shaping.service, fallbacks, 2) == mui_success &&
               muiCreateNode(shaping.context, &nodeDef, &shaping.root) == mui_success,
           "fonts and a root");
     return shaping;

@@ -16,6 +16,7 @@ The fonts in `test/fonts/` that the text component's tests read. The two third-p
 ## Fonts written here
 
 - `MaulBreakTest.ttf`: written by `make_break_test_font.py` (fontTools 4.60.1), MIT like the rest of this repository: boxes on 1000 units per em, a hyphen kerned -200 against V and a ligature of space and x, both across line break opportunities, so tests see shaping that changes when a line breaks, and a ligature of Hebrew alef and bet, one right-to-left glyph for two clusters. The script writes the same bytes each time.
+- `MaulJoining.ttf`: written by `make_joining_font.py` (fontTools 4.66.1), MIT: Arabic and Syriac letters, each with initial, medial and final forms of their own widths, and Arabic and Syriac marks without advance, so tests see a letter's form change when an edit changes what it joins across a run of marks.
 - `MaulLargeGlyph.ttf`: written by `make_large_glyph_font.py` (fontTools 4.66.1), MIT: 16 units per em, an A 16 ems a side, too large to render at the largest size, and a B 16 ems wide and 1 tall and a C 1 wide and 16 tall, too large one way alone.
 - `MaulOverlap.ttf`: written by `make_overlap_font.py` (fontTools 4.60.1), MIT: an A of two overlapping boxes marked with the TrueType overlap flag, for distance fields of overlapping contours.
 - `MaulTricky.ttf`: written by `make_tricky_font.py` (fontTools 4.66.1), MIT: a family name holding "DLC", which FreeType takes for one of the old CJK fonts that assemble their glyphs in bytecode, and an A whose glyph program moves it 2 pixels right, so tests see a tricky font's bytecode run although glyphs load unhinted.
@@ -37,6 +38,7 @@ b719ecb31c5b21fc573c03f6421c74ac63c271a5a3ff841e34f9705fb94b8448  Ahem.ttf
 54006ca29b1100a85e93568294e006596c0abf35d44e3dd01d4885b8aca85ee7  MaulCff.otf
 3170e8d0bf22c5cadf33f67b63c6dd864b750ff247c8e87e638e291d2b6b702e  MaulColor.ttf
 665a276933f1b6948326ed2db09ea0ec19a1f4efc2c180dbed6f93282ade316f  MaulCoverage.ttf
+79fbe8158742d5c4265f5c8ebb6f58b801fffd6a43d89ee02c587c94ec032670  MaulJoining.ttf
 433d1ea83dfbcbc4ec1379b7753dc0a778a2072f1d53cc19f2a6b98dc03f3ed3  MaulItalic.ttf
 7d96ba83890719760d8c41366b3f15ba3fbe3405d5e215d67366974ac9fc3146  MaulLargeGlyph.ttf
 a4e7b6f71982af76fa911502cac52db2e1290d4db5b64becc65d562f8afe1a63  MaulOverlap.ttf

@@ -504,6 +504,8 @@ if(MAUL_UI_BUILD_TESTS)
             ${PROJECT_BINARY_DIR}/test_fonts/italic.inc s_italic)
         mui_embed_file(${PROJECT_SOURCE_DIR}/test/fonts/MaulCoverage.ttf
             ${PROJECT_BINARY_DIR}/test_fonts/coverage.inc s_coverage)
+        mui_embed_file(${PROJECT_SOURCE_DIR}/test/fonts/MaulJoining.ttf
+            ${PROJECT_BINARY_DIR}/test_fonts/joining.inc s_joining)
         maul_add_test(text_block)
         target_include_directories(test_text_block PRIVATE ${PROJECT_BINARY_DIR}/test_fonts)
         maul_add_test(frame_memory)
