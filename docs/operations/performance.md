@@ -13,6 +13,7 @@ How fast Maul UI does its work next to the libraries a program would otherwise u
 |---|---|---|
 | Layout | `muiNode_ComputeLayout` | Yoga 3.2.2, retained and incremental as Maul UI is; Clay 0.14, which declares and lays out the whole tree every frame |
 | Text | a text block laid out by `muiMeasureText`: fonts found, bidirectional text ordered, shaped and broken into lines | `hb_shape` of HarfBuzz 14.5.1, the version Maul UI pins, on the same paragraph as one buffer |
+| A whole frame | `muiNode_ComputeLayout` and `muiNode_BuildDrawList`, text as glyph runs | Clay 0.14; Dear ImGui 1.93.0, immediate mode, into its draw lists; RmlUi 6.3, retained, HTML and CSS-like, into the geometry its render interface is given |
 
 Every rival is fetched at a fixed commit in `tools/compare/CMakeLists.txt` and built from source in Release: Yoga with its own CMake file and flags (`-O2`), Clay's single header compiled into the harness. Maul UI is built from the checkout as it ships, with floating-point contraction off.
 
@@ -34,11 +35,22 @@ Three paragraphs of about 2,000 bytes each: Latin words in Liberation Sans (from
 
 Maul UI is timed on three steps: **shape** gives the block the script's other paragraph, so all of it is analyzed, shaped and broken again; **width** changes the node's width, to one of 97 widths in turn, which breaks the lines again without shaping; **edit** types one letter in the middle of the paragraph, or takes it out again. HarfBuzz has one, **shape**: it breaks no lines, orders no bidirectional text and picks no fonts, so it is the least that laying out a paragraph can cost.
 
+### A whole frame
+
+A dashboard of twelve panels, four in each of three lines, each 300 wide with a title and 30 rows: an icon of 16 by 16, a label of one or two words, a spacer that grows, a value and a bar 80 by 6 with its fill. 2,548 nodes in Maul UI, 732 texts in Liberation Sans at 14. Each library draws it its own way:
+
+- **Maul UI** lays it out with flexbox and builds its draw list, its text shaped and placed as glyph runs.
+- **Clay** declares and lays it out whole into render commands. Its text commands are strings, which a renderer has still to turn into glyphs, and it measures text by a table of advances without kerning, as a host gives it, so its frame does less than the others'.
+- **Dear ImGui** draws each panel as a window at its place, a row as its icon, label, value and a progress bar, into its draw lists of vertices, with its glyphs from its own atlas and no shaping. Its renderer side marks the textures it asks for as made.
+- **RmlUi** loads the dashboard as a document whose RCSS lays it out with flexbox, as Maul UI does, then updates and renders it into geometry, with its FreeType font engine on the FreeType Maul UI builds. Its render interface draws nothing.
+
+The retained libraries, Maul UI and RmlUi, are timed on three steps: **build** makes the dashboard, draws its first frame and frees it; **static** draws a frame with nothing changed; **change** gives 50 rows, spread over the panels, a new value and fill, then draws a frame. Clay and Dear ImGui have one, **frame**, which is their cost whatever changed. Before timing, the comparison draws the dashboard once in each and checks that each drew every label: every glyph in Maul UI's draw list (spaces too, which it places), a text command a label in Clay's, a textured quad a glyph in Dear ImGui's, and at least four vertices a glyph in RmlUi's geometry.
+
 ## Running the comparison
 
 ```sh
 tools/compare/run.sh             # every case; writes out/compare/results.txt
-tools/compare/run.sh 'text'      # the cases whose name matches
+tools/compare/run.sh 'frame'     # the cases whose name matches
 ```
 
 It runs on Linux (on Windows, in the workspace's WSL distribution through its `tools/linux.sh`) with clang 20, and needs `valgrind`. Run it on a quiet machine, through the workspace's heavy-job wrapper. Timings are never a CI gate, and CI does not build `tools/compare/`.
@@ -76,6 +88,14 @@ Recorded on an AMD Ryzen 9 9950X, Ubuntu 24.04 under WSL 2, clang 20, Release, w
 
 An edit's ratio is over `hb_shape` of the whole paragraph, since HarfBuzz alone can only shape it again.
 
+| Dashboard, step | Maul UI | RmlUi | Clay, a frame | Dear ImGui, a frame | Ratio |
+|---|---|---|---|---|---|
+| build | 5.46 ms, 59.2 M | 42.9 ms, 567.8 M | 211 us, 3.37 M | 83.0 us, 1.86 M | 31.8 |
+| static | 0.058 us, 1,232 | 248 us, 4.08 M | 211 us, 3.37 M | 83.0 us, 1.86 M | 0.0007 |
+| change | 336 us, 6.32 M | 31.9 ms, 379.6 M | 211 us, 3.37 M | 83.0 us, 1.86 M | 3.40 |
+
+A dashboard's ratio is over Dear ImGui's frame, the fastest rival's for every step. A static frame costs Maul UI a constant 1,232 instructions; RmlUi renders its whole document again. In a changed frame, Maul UI's text is cheap (0.54 M measuring the 50 values, 0.34 M setting them) and laying the panels they reach out again is most of it (5.30 M).
+
 In the deep scene nothing below the root depends on its width, so a resize lays out the root alone; Yoga visits more of the tree to learn that. One box's width in a wrapping row breaks its lines again, so the wrap scene's edit is a whole layout in both libraries.
 
 ## Targets
@@ -91,5 +111,8 @@ Maul UI aims to be no slower than the fastest rival doing the same work on the s
 | Building and laying out a wrapping row no slower than Yoga | Yes (0.27, 0.24) | |
 | New text laid out at no more than twice `hb_shape` on the same paragraph | Arabic only (4.02, 2.00, 9.42) | [#497](https://github.com/Rawframe-Project/maul-ui/issues/497) |
 | A typed letter under a tenth of laying the paragraph out from new text | No (1.02, 1.02, 0.99) | [#498](https://github.com/Rawframe-Project/maul-ui/issues/498) |
+| A static frame of the dashboard no slower than Dear ImGui's frame | Yes (0.0007) | |
+| A frame with 50 rows changed no slower than Dear ImGui's frame | No (3.40) | [#502](https://github.com/Rawframe-Project/maul-ui/issues/502) |
+| Building the dashboard and its first frame no slower than Dear ImGui's frame | No (31.8) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
 
 When a change moves a row, run `tools/compare/run.sh` for its cases, quote both runs in the pull request, and record the row here.
