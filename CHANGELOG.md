@@ -12,16 +12,46 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.9](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.8...v1.3.9) (2026-11-29)
 
-
-### Fixed
-
-* **window:** take Maul Window 0.16.1, Unicode 1.3.2 and RHI 0.31.0 ([#506](https://github.com/Rawframe-Project/maul-ui/issues/506)) ([a510117](https://github.com/Rawframe-Project/maul-ui/commit/a5101175d37c6d9e9913bf04073ea183498e4bc7))
-
+This release makes text faster to lay out and to edit, and moves the
+reference renderer and the window glue to Maul RHI 0.31.0 and Maul
+Window 0.16.1. The API and the ABI are those of 1.3.8, and so are
+layouts, styles, draw lists, line breaks, shaped text, glyph images,
+motion curves and the accessibility tree built from a context. A
+program that also calls Maul RHI or Maul Window itself follows their
+releases, as below.
 
 ### Changed
 
-* **text:** find a paragraph's line breaks and script runs in one pass ([#500](https://github.com/Rawframe-Project/maul-ui/issues/500)) ([793d5a8](https://github.com/Rawframe-Project/maul-ui/commit/793d5a87224537db34feeda42a19a382cbfc8ebd))
-* **text:** shape again only a window around an edit in a paragraph ([#505](https://github.com/Rawframe-Project/maul-ui/issues/505)) ([a7e2db5](https://github.com/Rawframe-Project/maul-ui/commit/a7e2db53fb4fe8295e679aa21e84446f0e3bf086))
+- Text: a paragraph's line breaks and script runs are found in one
+  pass, and Maul UI now builds with Maul Unicode 1.3.2, whose bidi, line
+  breaking, script runs and decoding are faster with the same results.
+  Laying out a 2,000-byte paragraph from new text takes 1.59 M
+  instructions in Latin (3.02 M in 1.3.8), 3.38 M in Arabic (4.09 M)
+  and 2.62 M in Japanese (3.33 M)
+  ([#500](https://github.com/Rawframe-Project/maul-ui/pull/500),
+  [#506](https://github.com/Rawframe-Project/maul-ui/pull/506)).
+- Text: an edit inside one paragraph shapes again only a window around
+  the change, as browsers keep shaping results across an edit, and
+  shapes the paragraph whole where that would not give the same
+  glyphs. A typed letter in such a paragraph takes 1.01 M instructions
+  in Latin (3.08 M in 1.3.8), 1.55 M in Arabic (4.15 M) and 1.01 M in
+  Japanese (3.32 M)
+  ([#505](https://github.com/Rawframe-Project/maul-ui/pull/505)).
+- The reference renderer (`maul-ui-rhi`) builds with Maul RHI 0.31.0,
+  and its shader container is in Maul RHI's format version 3, which
+  0.30.0 and later require. A program that creates the device it hands
+  the renderer follows Maul RHI's breaking changes from 0.16.0 to
+  0.31.0; the renderer's own calls are unchanged
+  ([#506](https://github.com/Rawframe-Project/maul-ui/pull/506)).
+- The window glue (`maul-ui-window`) builds with Maul Window 0.16.1. A
+  program that calls Maul Window itself follows 0.16.0's breaking
+  changes: `mwinShowMessageBox` reports which button answered,
+  `mwinLimits.textBytesPerWindow` is a `uint32_t`, and a raw gamepad's
+  controls are read by number. Configuring now accepts a Maul Window
+  built with a Maul Unicode of Maul UI's major release and no newer
+  than Maul UI's, instead of exactly Maul UI's, and refuses a newer one
+  or another major
+  ([#506](https://github.com/Rawframe-Project/maul-ui/pull/506)).
 
 ## [1.3.8](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.7...v1.3.8) (2026-11-29)
 
