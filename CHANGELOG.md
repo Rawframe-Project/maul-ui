@@ -10,6 +10,15 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.8](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.7...v1.3.8) (2026-11-29)
+
+
+### Fixed
+
+* **input:** lay a popup's node out again when it is set or cleared ([#482](https://github.com/Rawframe-Project/maul-ui/issues/482)) ([c6d166e](https://github.com/Rawframe-Project/maul-ui/commit/c6d166e5a1131ca6277249bc167be0fc9c239006))
+* **input:** place a popup inside another after the one holding it ([#486](https://github.com/Rawframe-Project/maul-ui/issues/486)) ([361678a](https://github.com/Rawframe-Project/maul-ui/commit/361678af26d8da82ba7c80b1a07b566e1c5d2445))
+* **input:** start each layout from where layout puts a popup ([#489](https://github.com/Rawframe-Project/maul-ui/issues/489)) ([435108e](https://github.com/Rawframe-Project/maul-ui/commit/435108e99666bafa12977036f89c43d0ec97c796))
+
 ## [1.3.7](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.6...v1.3.7) (2026-11-28)
 
 This release keeps a value range's value finite when its nearest step is
