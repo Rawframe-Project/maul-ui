@@ -589,6 +589,40 @@ static void TestWide(void)
     muiDestroyContext(context);
 }
 
+// Steps whose sum with a limit rounds as a float: the value stays within
+// the range when the step back from past the maximum is lost below a
+// float's spacing, or takes the minimum with it.
+static void TestLimitsRounded(void)
+{
+    Scene scene;
+    MakeScene(&scene, mui_inlineLeftToRight);
+    muiContext* context = scene.context;
+    muiNodeId slider = scene.slider;
+    muiValueRange range = muiDefaultValueRange();
+    // From fuzz_api: the minimum plus the steps to the maximum rounds to
+    // 1.9e25 past it, and a step of 1 back leaves it there. Every float so
+    // near the maximum is a whole number of steps from the minimum.
+    range.minimum = -0x1.363404p+113f;
+    range.maximum = -0x1.f7202p+103f;
+    range.value = 0.0f;
+    CHECK(muiNode_SetValueRange(context, slider, &range) == mui_success &&
+              Value(context, slider) == range.maximum,
+          "a step lost near the maximum, set");
+    CHECK(muiNode_SetRangeValue(context, slider, range.minimum) == mui_success &&
+              muiContext_SetFocus(context, 0, slider, mui_focusByCode) == mui_success &&
+              Key(&scene, mui_codeEnd, 0) && Value(context, slider) == range.maximum,
+          "a step lost near the maximum, the End key");
+    // 0.6 from 1e-30 rounds to the first step of 1, past the maximum, and
+    // the step back from 1 is 0, below the minimum: the value is the
+    // minimum, step 0.
+    const muiValueRange tiny = {.minimum = 1e-30f, .maximum = 0.6f, .step = 1.0f, .page = 1.0f};
+    CHECK(muiNode_SetValueRange(context, slider, &tiny) == mui_success &&
+              muiNode_SetRangeValue(context, slider, 0.6f) == mui_success &&
+              Value(context, slider) == tiny.minimum,
+          "a minimum lost in the sum");
+    muiDestroyContext(context);
+}
+
 int main(void)
 {
     TestModel();
@@ -598,6 +632,7 @@ int main(void)
     TestVertical();
     TestEdges();
     TestWide();
+    TestLimitsRounded();
     TestContract();
     return s_failures == 0 ? 0 : 1;
 }
