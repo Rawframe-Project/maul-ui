@@ -76,17 +76,17 @@ Recorded on an AMD Ryzen 9 9950X, Ubuntu 24.04 under WSL 2, clang 20, Release, w
 
 | Paragraph, step | Maul UI | `hb_shape` | Ratio |
 |---|---|---|---|
-| Latin, shape | 111 us, 2.20 M | 44.6 us, 751 k | 2.93 |
-| Latin, width | 1.55 us, 29.4 k | | |
-| Latin, edit | 70.7 us, 1.62 M | | 2.15 |
-| Arabic, shape | 210 us, 3.60 M | 186 us, 2.05 M | 1.76 |
-| Arabic, width | 0.99 us, 16.4 k | | |
-| Arabic, edit | 72.4 us, 1.75 M | | 0.85 |
-| Japanese, shape | 157 us, 3.05 M | 23.2 us, 354 k | 8.61 |
-| Japanese, width | 1.76 us, 29.7 k | | |
-| Japanese, edit | 58.5 us, 1.29 M | | 3.65 |
+| Latin, shape | 80.9 us, 1.59 M | 44.6 us, 751 k | 2.12 |
+| Latin, width | 1.58 us, 29.4 k | | |
+| Latin, edit | 42.0 us, 1.01 M | | 1.35 |
+| Arabic, shape | 197 us, 3.38 M | 186 us, 2.05 M | 1.65 |
+| Arabic, width | 0.93 us, 16.4 k | | |
+| Arabic, edit | 61.0 us, 1.55 M | | 0.76 |
+| Japanese, shape | 150 us, 2.62 M | 23.2 us, 354 k | 7.39 |
+| Japanese, width | 1.53 us, 29.7 k | | |
+| Japanese, edit | 44.5 us, 1.01 M | | 2.86 |
 
-An edit's ratio is over `hb_shape` of the whole paragraph, since HarfBuzz alone can only shape it again. Maul UI's text rows are measured with its paragraph analysis finding breaks and script runs in one pass (#500) and an edit shaping again only a window around it (#498's first step); `hb_shape`'s are those of the first run.
+An edit's ratio is over `hb_shape` of the whole paragraph, since HarfBuzz alone can only shape it again. Maul UI's text rows are those of release 1.3.9, with its paragraph analysis finding breaks and script runs in one pass (#500), an edit shaping again only a window around it (#498's first step, #505) and Maul Unicode 1.3.2 (#506), measured on #506's head, whose tree is the release's. Release 1.3.8 counted 3.02, 4.09 and 3.33 M for new text and 3.08, 4.15 and 3.32 M for an edit. `hb_shape`'s rows are those of the first run.
 
 | Dashboard, step | Maul UI | RmlUi | Clay, a frame | Dear ImGui, a frame | Ratio |
 |---|---|---|---|---|---|
@@ -109,8 +109,8 @@ Maul UI aims to be no slower than the fastest rival doing the same work on the s
 | An edit no slower than Yoga's or a Clay frame | Yes (0.39, 0.01, 0.24) | |
 | A static layout no slower than Yoga's | No (1.66) | [#495](https://github.com/Rawframe-Project/maul-ui/issues/495) |
 | Building and laying out a wrapping row no slower than Yoga | Yes (0.27, 0.24) | |
-| New text laid out at no more than twice `hb_shape` on the same paragraph | Arabic only (2.93, 1.76, 8.61) | [#497](https://github.com/Rawframe-Project/maul-ui/issues/497) |
-| A typed letter under a tenth of laying the paragraph out from new text | No (0.74, 0.49, 0.42) | [#498](https://github.com/Rawframe-Project/maul-ui/issues/498) |
+| New text laid out at no more than twice `hb_shape` on the same paragraph | Arabic only (2.12, 1.65, 7.39) | [#497](https://github.com/Rawframe-Project/maul-ui/issues/497) |
+| A typed letter under a tenth of laying the paragraph out from new text | No (0.64, 0.46, 0.39) | [#498](https://github.com/Rawframe-Project/maul-ui/issues/498) |
 | A static frame of the dashboard no slower than Dear ImGui's frame | Yes (0.0007) | |
 | A frame with 50 rows changed no slower than Dear ImGui's frame | No (3.40) | [#502](https://github.com/Rawframe-Project/maul-ui/issues/502) |
 | Building the dashboard and its first frame no slower than Dear ImGui's frame | No (31.8) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
