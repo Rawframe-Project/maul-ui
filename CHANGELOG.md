@@ -10,6 +10,39 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.10](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.9...v1.3.10) (2026-12-04)
+
+This release lays out flex containers with less work and keeps a
+range's value within its limits. The API and the ABI are those of
+1.3.9, and so are layouts, styles, draw lists, line breaks, shaped
+text, glyph images, motion curves and the accessibility tree built from
+a context, apart from the range values corrected below.
+
+### Changed
+
+- Layout: an item stretched across a single line of a known cross size
+  takes the line's size without being laid out for its hypothetical
+  cross size, which Flexbox never reads for it
+  ([#511](https://github.com/Rawframe-Project/maul-ui/pull/511)), and a
+  column's item asked its height held indefinite is answered from the
+  size its max-content height query cached instead of being laid out
+  again ([#513](https://github.com/Rawframe-Project/maul-ui/pull/513)).
+  Rectangles are the same. Building and laying out the comparison's
+  list takes 29.6 M instructions (41.7 M in 1.3.9), its deep tree
+  21.8 M (25.4 M) and the dashboard 41.4 M (55.3 M); an edit of one
+  label in the list takes 33.6 k (1.91 M), and a dashboard frame with
+  50 rows changed 4.17 M (6.12 M).
+
+### Fixed
+
+- A range whose step is below a float's spacing at its maximum, or far
+  above its minimum's magnitude, could store a value past its limits
+  through `muiNode_SetValueRange`, `muiNode_SetRangeValue`, the keys
+  or the pointer, which `muiNode_GetValueRange` and the accessibility
+  tree then reported. The value is now held within the minimum and the
+  maximum; every other range keeps its values
+  ([#508](https://github.com/Rawframe-Project/maul-ui/pull/508)).
+
 ## [1.3.9](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.8...v1.3.9) (2026-11-29)
 
 This release makes text faster to lay out and to edit, and moves the
