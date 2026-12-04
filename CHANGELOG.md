@@ -12,16 +12,36 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.10](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.9...v1.3.10) (2026-12-04)
 
-
-### Fixed
-
-* **input:** keep a range's value in its limits when a step rounds away ([#508](https://github.com/Rawframe-Project/maul-ui/issues/508)) ([de1dd25](https://github.com/Rawframe-Project/maul-ui/commit/de1dd25cb0cd9c9fb4654a36a2e70c0623245e5f)), closes [#507](https://github.com/Rawframe-Project/maul-ui/issues/507)
-
+This release lays out flex containers with less work and keeps a
+range's value within its limits. The API and the ABI are those of
+1.3.9, and so are layouts, styles, draw lists, line breaks, shaped
+text, glyph images, motion curves and the accessibility tree built from
+a context, apart from the range values corrected below.
 
 ### Changed
 
-* **layout:** answer a held content height from an open height's entry ([#513](https://github.com/Rawframe-Project/maul-ui/issues/513)) ([1717421](https://github.com/Rawframe-Project/maul-ui/commit/1717421d1cdf55899e601fa5b8d6e1ca7a58b2a2))
-* **layout:** lay out no stretched item for a line's known cross size ([#511](https://github.com/Rawframe-Project/maul-ui/issues/511)) ([ecd7038](https://github.com/Rawframe-Project/maul-ui/commit/ecd703883e3e99debdd13ca16b7ca4d5f53301ab))
+- Layout: an item stretched across a single line of a known cross size
+  takes the line's size without being laid out for its hypothetical
+  cross size, which Flexbox never reads for it
+  ([#511](https://github.com/Rawframe-Project/maul-ui/pull/511)), and a
+  column's item asked its height held indefinite is answered from the
+  size its max-content height query cached instead of being laid out
+  again ([#513](https://github.com/Rawframe-Project/maul-ui/pull/513)).
+  Rectangles are the same. Building and laying out the comparison's
+  list takes 29.6 M instructions (41.7 M in 1.3.9), its deep tree
+  21.8 M (25.4 M) and the dashboard 41.4 M (55.3 M); an edit of one
+  label in the list takes 33.6 k (1.91 M), and a dashboard frame with
+  50 rows changed 4.17 M (6.12 M).
+
+### Fixed
+
+- A range whose step is below a float's spacing at its maximum, or far
+  above its minimum's magnitude, could store a value past its limits
+  through `muiNode_SetValueRange`, `muiNode_SetRangeValue`, the keys
+  or the pointer, which `muiNode_GetValueRange` and the accessibility
+  tree then reported. The value is now held within the minimum and the
+  maximum; every other range keeps its values
+  ([#508](https://github.com/Rawframe-Project/maul-ui/pull/508)).
 
 ## [1.3.9](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.8...v1.3.9) (2026-11-29)
 
