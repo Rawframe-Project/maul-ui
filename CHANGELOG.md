@@ -10,6 +10,18 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.12](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.11...v1.3.12) (2026-12-04)
+
+
+### Fixed
+
+* **rhi:** take Maul RHI 0.36.0 and cook the container at version 4 ([#521](https://github.com/Rawframe-Project/maul-ui/issues/521)) ([bbac96d](https://github.com/Rawframe-Project/maul-ui/commit/bbac96d2218c24edf2ec580d179648b2ceef0672))
+
+
+### Changed
+
+* **tree:** copy a new node's defaults in place, validate by comparison ([#519](https://github.com/Rawframe-Project/maul-ui/issues/519)) ([a0b992a](https://github.com/Rawframe-Project/maul-ui/commit/a0b992a99e6c403f79fbd61f1f2936aaa9b37627))
+
 ## [1.3.11](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.10...v1.3.11) (2026-12-04)
 
 This release moves the window glue to Maul Window 0.17.0 and makes a
