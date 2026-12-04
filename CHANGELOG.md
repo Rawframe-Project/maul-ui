@@ -10,6 +10,37 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.12](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.11...v1.3.12) (2026-12-04)
+
+This release makes building a tree cheaper and moves the reference
+renderer to Maul RHI 0.36.0. The API and the ABI are those of 1.3.11,
+and so are layouts, styles, draw lists, line breaks, shaped text, glyph
+images, motion curves and the accessibility tree built from a context.
+A program that also calls Maul RHI itself follows its releases, as
+below.
+
+### Changed
+
+- Tree: `muiCreateNode` fills a new node with the defaults in place
+  instead of copying them through temporaries, and a property's floats
+  are validated by comparison. Building and laying out the comparison's
+  list takes 28.4 M instructions (29.6 M in 1.3.11), its deep tree
+  21.0 M (21.8 M), its wrapping row 8.57 M (9.05 M) and the dashboard
+  40.9 M (41.4 M)
+  ([#519](https://github.com/Rawframe-Project/maul-ui/pull/519)).
+
+### Fixed
+
+- The reference renderer (`maul-ui-rhi`) builds with Maul RHI 0.36.0,
+  and its shader container is in Maul RHI's format version 4, which
+  0.36.0 requires; what it draws is unchanged. A program that calls
+  Maul RHI itself now takes 0.36.0 and must cook its own containers
+  again at version 4 with that release's tools, as 1.3.9 said for
+  0.31.0: Maul RHI refuses a version 3 container with
+  `mrhi_errorVersion`, and its tools pin Vulkan SDK 1.4.341.1's
+  compilers from 0.32.0. The renderer's own calls are unchanged
+  ([#521](https://github.com/Rawframe-Project/maul-ui/pull/521)).
+
 ## [1.3.11](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.10...v1.3.11) (2026-12-04)
 
 This release moves the window glue to Maul Window 0.17.0 and makes a
