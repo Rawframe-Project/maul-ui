@@ -56,19 +56,20 @@ Each generator writes the same bytes on every run. A change to a generated file 
 
 CI has none of the shader tools, so it cannot rebuild the container. Instead the header carries a stamp: the SHA-256 of each input as Git stores it (the four `rhi/shaders/quad.*` sources and the generator, with LF line ends), the Maul RHI release, the flags its DXC compiles passed, the pinned tools, and the SHA-256 of the container's bytes. `python3 tools/gen_rhi_shaders.py --check` needs no tool. It fails when a source or the generator changed without a regeneration, when `cmake/Rhi.cmake` pins another Maul RHI release, when the stamp names other DXC flags or other tools than the pins, or when the container was edited by hand. `--self-test` shows on a copy that each of those fails the check, and that generating refuses what it must. The `checks` job and every tier of `tools/check.sh` run both.
 
-After any such change, regenerate on a machine with the tools. Other versions write other bytes, so the generator compares each tool's version with its pin exactly and refuses any other by name. These are the pins, the same as Maul RHI's:
+After any such change, regenerate on a machine with the tools. Other versions write other bytes, so the generator compares each tool's version with its pin exactly and refuses any other by name. These are the pins, the same as Maul RHI's: generating reads `PINNED` from the release's `tools/shader_tools.py` without running it and refuses a release that pins other tools.
 
 | Tool | Pinned version | Where it comes from |
 |---|---|---|
-| `glslangValidator` | 15.1.0 | Ubuntu 24.04's `glslang-tools` (15.1.0-2~ubuntu0.24.04.2) |
-| `spirv-link`, `spirv-val` | SPIRV-Tools v2025.1 | Ubuntu 24.04's `spirv-tools` (2025.1~rc1-1~ubuntu0.24.04.2) |
-| `spirv-cross` | 2021.01.15+1.3.239.0 | Ubuntu 24.04's `spirv-cross`; it reports no version itself, so the generator reads its package's |
-| `dxc` | v1.9.2607: libdxcompiler 1.9.0.1, commit 0d3ee6b5 | the release asset `linux_dxc_2026_07_29.x86_x64.tar.gz` of [microsoft/DirectXShaderCompiler](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.9.2607), SHA-256 `55665c87824051ed4774ff3280a79ccbbb7d39243b9736ca5e98222134112d54`; check the tarball against it, unpack it anywhere and put its `bin` on `PATH` |
+| `glslangValidator` | glslang 16.2.0 | the Vulkan SDK 1.4.341.1, as Maul RHI's `tools/fetch_shader_tools.py` fetches it |
+| `spirv-link`, `spirv-val` | SPIRV-Tools v2026.1 | the same SDK |
+| `spirv-cross` | `vulkan-sdk-1.4.341.0` | the same SDK; the macOS build names the same commit described from an earlier tag, which reads as the pin |
+| `dxc` | libdxcompiler 1.9.0.5180, commit e3554182 | the same SDK |
 | Maul RHI | the release `cmake/Rhi.cmake` pins | a clean checkout at its tag |
 
 ```sh
-git clone --depth 1 --branch v0.31.0 https://github.com/Rawframe-Project/maul-rhi /tmp/maul-rhi
-PATH=<dxc>/bin:$PATH python3 tools/gen_rhi_shaders.py /tmp/maul-rhi
+git clone --depth 1 --branch v0.36.0 https://github.com/Rawframe-Project/maul-rhi /tmp/maul-rhi
+python3 /tmp/maul-rhi/tools/fetch_shader_tools.py <tools>   # once: the SDK's tools, checked against LunarG's SHA-256
+PATH=<tools>/1.4.341.1/x86_64/bin:$PATH python3 tools/gen_rhi_shaders.py /tmp/maul-rhi
 python3 tools/gen_rhi_shaders.py --check
 ```
 

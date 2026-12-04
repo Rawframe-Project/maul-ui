@@ -48,31 +48,35 @@ INPUTS = tuple(f"rhi/shaders/{NAME}.{suffix}" for suffix in ("frag", "json", "ve
     "tools/gen_rhi_shaders.py",)
 CONTAINER = f"rhi/shaders/{NAME}_container.h"
 # The tools the committed container was made by, as tool_identities()
-# reads them (docs/operations/development.md#the-shader-container says
-# where each comes from), and the stamp's lines naming them: DXC's name
-# the family's release asset of microsoft/DirectXShaderCompiler and its
-# SHA-256, as Maul RHI's stamps do.
+# reads them, and the stamp's lines naming them: those of the Vulkan SDK
+# release Maul RHI's tools/shader_tools.py pins, whose PINNED generating
+# compares with these (docs/operations/development.md#the-shader-container
+# says where they come from). DXC's line is Maul RHI's.
 # The commit each Maul RHI release tag names: a local tag of that name on
 # another commit is not the release.
-RHI_COMMITS = {"v0.31.0": "011ad757ab22054e74ad0afab5d236639c5d90af"}
+RHI_COMMITS = {"v0.36.0": "05bacc936a4994208ec9198cee20cd9743cf1796"}
 # The flags every DXC compile of Maul RHI's mrhi_dxil.py passes, read from
 # the release and compared exactly, as the tools are: -Gis keeps the float
 # math as the source writes it, so D3D12 computes what the other APIs do.
 # The stamp names them.
 DXC_FLAGS = ("-Gis", "-Qstrip_reflect", "-Qstrip_debug")
 
+SDK = "1.4.341.1"
 PINNED = {
-    "glslang": "glslang 15.1.0",
-    "SPIRV-Tools": "SPIRV-Tools v2025.1",
-    "spirv-cross": "spirv-cross 2021.01.15+1.3.239.0",
-    "dxc": "libdxcompiler 1.9.0.1, 0d3ee6b5",
+    "glslang": "glslang 16.2.0",
+    "SPIRV-Tools": "SPIRV-Tools v2026.1",
+    "spirv-cross": "spirv-cross vulkan-sdk-1.4.341.0",
+    "dxc": "libdxcompiler 1.9.0.5180, e3554182",
 }
+# The commit of the pinned spirv-cross's tag: the SDK's build for macOS
+# names it as Git describes it from an earlier tag, which reads as the
+# pin, as Maul RHI's tools read it.
+SPIRV_CROSS_COMMIT = "a0fba56c34a6700f1724bf9b751da5b488a3775c"
 TOOL_LINES = (
     PINNED["glslang"],
     PINNED["SPIRV-Tools"],
     PINNED["spirv-cross"],
-    "dxc linux_dxc_2026_07_29 (v1.9.2607, libdxcompiler 1.9.0.1, 0d3ee6b5)",
-    "dxc sha256:55665c87824051ed4774ff3280a79ccbbb7d39243b9736ca5e98222134112d54",
+    f"dxc Vulkan SDK {SDK} ({PINNED['dxc']})",
 )
 
 
@@ -136,6 +140,26 @@ def dxc_flags(script):
     return None
 
 
+def release_pins(script):
+    """The PINNED dictionary a Maul RHI shader_tools.py assigns, read from
+    its source without running it; None when it assigns no dictionary of
+    strings."""
+    with open(script, encoding="utf-8") as file:
+        tree = ast.parse(file.read())
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and
+                isinstance(node.targets[0], ast.Name) and node.targets[0].id == "PINNED"):
+            try:
+                pins = ast.literal_eval(node.value)
+            except ValueError:
+                return None
+            if isinstance(pins, dict) and all(isinstance(key, str) and isinstance(value, str)
+                                              for key, value in pins.items()):
+                return pins
+            return None
+    return None
+
+
 def input_hash(root, path):
     """The SHA-256 of a file's bytes as Git stores them: LF line ends."""
     with open(os.path.join(root, path), "rb") as file:
@@ -160,17 +184,27 @@ def output(*command, env=None):
     return result.stdout + result.stderr if result.returncode == 0 else ""
 
 
+def spirv_cross_identity(cross):
+    """spirv-cross as PINNED names it, from what its --revision printed:
+    the Git revision its build names, without the time it was built; the
+    pin when that revision describes the pin's commit."""
+    found = re.fullmatch(r"Git commit: (\S+) Timestamp: \S+", cross)
+    if found is not None:
+        cross = found.group(1)
+    described = re.fullmatch(r"\S+-\d+-g([0-9a-f]{7,40})", cross)
+    if described is not None and SPIRV_CROSS_COMMIT.startswith(described.group(1)):
+        return PINNED["spirv-cross"]
+    return f"spirv-cross {cross}" if cross else "spirv-cross: not found"
+
+
 def tool_identities():
-    """The installed tools, as PINNED names them. spirv-cross built by a
-    distribution reports no version of its own; its package's is read."""
+    """The installed tools, as PINNED names them."""
     glslang = output("glslangValidator", "--version").split("\n")[0].rsplit(":", 1)[-1]
     tools = " ".join(output("spirv-link", "--version").split()[:2])
-    cross = output("spirv-cross", "--revision").strip()
-    if cross in ("", "(Debian package)"):
-        cross = output("dpkg-query", "-W", "-f=${Version}", "spirv-cross").rsplit("-", 1)[0]
+    cross = spirv_cross_identity(output("spirv-cross", "--revision").strip())
     dxc = re.search(r"\((\d+)-(\w+)\)\(([\d.]+)\)", output("dxc", "--version"))
     return {"glslang": f"glslang {glslang.strip()}", "SPIRV-Tools": tools,
-            "spirv-cross": f"spirv-cross {cross}",
+            "spirv-cross": cross,
             "dxc": f"libdxcompiler {dxc.group(3)}, {dxc.group(2)}" if dxc else "dxc: not found"}
 
 
@@ -504,7 +538,7 @@ def self_test():
         if not any("bytes" in problem for problem in problems(work)):
             failures.append("a changed container byte passes")
         copy()
-        edit(CONTAINER, lambda data: data.replace(b"spirv-cross 2021", b"spirv-cross 2022", 1))
+        edit(CONTAINER, lambda data: data.replace(b"spirv-cross vulkan", b"spirv-cross other", 1))
         if not any("pinned tools" in problem for problem in problems(work)):
             failures.append("a container stamped by other tools passes")
         copy()
@@ -541,6 +575,22 @@ def self_test_generation(work):
             failures.append(f"DXC_FLAGS read from {source.strip()!r} as {dxc_flags(script)!r}")
     if not unpinned({**PINNED, "spirv-cross": "spirv-cross 2022.01.01"}):
         failures.append("another spirv-cross is taken")
+    for revision, expected in (
+            ("Git commit: vulkan-sdk-1.4.341.0 Timestamp: 2026-04-21T14:54:36",
+             PINNED["spirv-cross"]),
+            ("vulkan-sdk-1.4.335.0-28-ga0fba56c", PINNED["spirv-cross"]),
+            ("vulkan-sdk-1.4.335.0-28-gb0fba56c", "spirv-cross vulkan-sdk-1.4.335.0-28-gb0fba56c"),
+            ("", "spirv-cross: not found")):
+        if spirv_cross_identity(revision) != expected:
+            failures.append(f"spirv-cross {revision!r} reads as {spirv_cross_identity(revision)!r}")
+    for source, expected in (
+            (f"PINNED = {PINNED!r}\n", PINNED),
+            ("PINNED = pins()\n", None),
+            ("PINS = {}\n", None)):
+        with open(script, "w", encoding="utf-8") as file:
+            file.write(source)
+        if release_pins(script) != expected:
+            failures.append(f"PINNED read from {source.strip()!r} as {release_pins(script)!r}")
     tree = os.path.join(work, "maul-rhi")
     os.makedirs(os.path.join(tree, "tools"))
     git = ["git", "-C", tree, "-c", "user.name=self-test", "-c", "user.email=self-test@localhost"]
@@ -852,9 +902,13 @@ def main():
         # A Maul RHI release that moved its tools fails here, before
         # anything is compiled.
         tools = os.path.join(release, "tools")
-        for script in ("mrhi_dxil.py", "mrhi_msl.py", "mrhi_container.py"):
+        for script in ("mrhi_dxil.py", "mrhi_msl.py", "mrhi_container.py", "shader_tools.py"):
             if not os.path.isfile(os.path.join(tools, script)):
                 sys.exit(f"gen_rhi_shaders: no {script} in {tree}/tools")
+        pins = release_pins(os.path.join(tools, "shader_tools.py"))
+        if pins != PINNED:
+            sys.exit(f"gen_rhi_shaders: {tree}/tools/shader_tools.py pins {pins}, this "
+                     f"script {PINNED}: move PINNED with the release")
         flags = dxc_flags(os.path.join(tools, "mrhi_dxil.py"))
         if flags != DXC_FLAGS:
             sys.exit(f"gen_rhi_shaders: {tree}/tools/mrhi_dxil.py compiles with DXC flags "
