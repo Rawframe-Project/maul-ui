@@ -99,6 +99,11 @@ static muiDimension Length(float offset)
     return (muiDimension){0.0f, offset, mui_dimensionValue};
 }
 
+static bool RectIs(muiRect rect, float x, float y, float width, float height)
+{
+    return rect.x == x && rect.y == y && rect.width == width && rect.height == height;
+}
+
 static muiLayoutInput Input(Host* host)
 {
     return (muiLayoutInput){400.0f, 300.0f, Measure, host, 0, NULL, {0, 0, 0, 0}};
@@ -362,6 +367,50 @@ static void TestNewSpaceRelaysAnUnchangedTree(void)
     muiDestroyContext(context);
 }
 
+// A root laid out again unchanged in the same space keeps its rectangles
+// without being sized; laid out in another tree meanwhile, it is laid out
+// again in its own.
+static void TestRootLaidOutElsewhereIsLaidOutAgain(void)
+{
+    muiContext* context = MakeContext();
+    Host host = {.context = context};
+    muiLayoutStyle half = muiDefaultLayoutStyle();
+    half.sizing.width = (muiDimension){0.5f, 0.0f, mui_dimensionValue};
+    half.sizing.height = (muiDimension){0.5f, 0.0f, mui_dimensionValue};
+    muiNodeId node = MakeNode(context, &half);
+    muiLayoutInput input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, node, &input) == mui_success &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 200.0f, 150.0f),
+          "half the space");
+    muiWorkCounts before = muiContext_GetWorkCounts(context);
+    CHECK(muiNode_ComputeLayout(context, node, &input) == mui_success &&
+              muiContext_GetWorkCounts(context).sizeCount == before.sizeCount &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 200.0f, 150.0f),
+          "the same space: the same rectangle, no work");
+    input.availableHeight = 100.0f;
+    CHECK(muiNode_ComputeLayout(context, node, &input) == mui_success &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 200.0f, 50.0f),
+          "another height alone: laid out again");
+    muiLayoutStyle box = muiDefaultLayoutStyle();
+    box.sizing.width = Length(300.0f);
+    box.sizing.height = Length(60.0f);
+    muiNodeId parent = MakeNode(context, &box);
+    CHECK(muiNode_InsertChild(context, parent, node, s_null) == mui_success &&
+              muiNode_ComputeLayout(context, parent, &input) == mui_success &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 150.0f, 30.0f),
+          "half its parent");
+    CHECK(muiNode_Detach(context, node) == mui_success &&
+              muiNode_ComputeLayout(context, node, &input) == mui_success &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 200.0f, 50.0f),
+          "a root again: half the space");
+    // Another root laid out between two layouts of one.
+    CHECK(muiNode_ComputeLayout(context, parent, &input) == mui_success &&
+              muiNode_ComputeLayout(context, node, &input) == mui_success &&
+              RectIs(muiNode_GetRect(context, node), 0.0f, 0.0f, 200.0f, 50.0f),
+          "another root between: the same rectangle");
+    muiDestroyContext(context);
+}
+
 static void TestScaledLimitFollowsTheParent(void)
 {
     muiContext* context = MakeContext();
@@ -578,11 +627,6 @@ static void TestDirectionChangeReachesInheritingDescendants(void)
     CHECK(muiNode_GetRect(context, inner).x == 100.0f, "inner at the right of root");
     CHECK(muiNode_GetRect(context, first).x == 70.0f, "and its child at its right, inherited");
     muiDestroyContext(context);
-}
-
-static bool RectIs(muiRect rect, float x, float y, float width, float height)
-{
-    return rect.x == x && rect.y == y && rect.width == width && rect.height == height;
 }
 
 // The safe area: a node pads by the inset of each edge it names, on the
@@ -864,6 +908,7 @@ int main(void)
     TestBaselineItemFittedToItsLineFromItsLineLeft();
     TestStyleChangeRelaysTheParent();
     TestNewSpaceRelaysAnUnchangedTree();
+    TestRootLaidOutElsewhereIsLaidOutAgain();
     TestScaledLimitFollowsTheParent();
     TestShrunkTextIsNotTakenFromItsMinContentSize();
     TestTextFollowsTheSpaceBothWays();
