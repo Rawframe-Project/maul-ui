@@ -12,15 +12,35 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.11](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.10...v1.3.11) (2026-12-04)
 
-
-### Fixed
-
-* **window:** take Maul Window 0.17.0 ([#518](https://github.com/Rawframe-Project/maul-ui/issues/518)) ([e3133de](https://github.com/Rawframe-Project/maul-ui/commit/e3133de7f30af8915fb88e16ac5da3d36f6a0f72))
-
+This release moves the window glue to Maul Window 0.17.0 and makes a
+layout with nothing to do cheaper. The API and the ABI are those of
+1.3.10, and so are layouts, styles, draw lists, line breaks, shaped
+text, glyph images, motion curves and the accessibility tree built from
+a context. A program that also calls Maul Window itself can use what
+0.17.0 adds, as below.
 
 ### Changed
 
-* **layout:** keep a static root's size without solving it ([#516](https://github.com/Rawframe-Project/maul-ui/issues/516)) ([15da579](https://github.com/Rawframe-Project/maul-ui/commit/15da579f3c0d58ec195f05c42f07eb1969f46bb3)), closes [#495](https://github.com/Rawframe-Project/maul-ui/issues/495)
+- Layout: a root laid out again in the space it last took, with nothing
+  below it changed, keeps its size without being solved, and styling
+  and popup placement return at once when there is nothing for them to
+  do. Such a layout takes 513 instructions in the comparison's scenes
+  (1,024 in 1.3.10), and a dashboard frame with nothing changed 664
+  (1,247)
+  ([#516](https://github.com/Rawframe-Project/maul-ui/pull/516)).
+
+### Fixed
+
+- The window glue (`maul-ui-window`) builds with Maul Window 0.17.0,
+  which adds borderless fullscreen on a chosen monitor
+  (`mwinWindow_RequestFullscreen`), the system's time zone
+  (`mwinContext_GetTimeZone` and `mwin_eventTimeZoneChanged`) and a
+  phone's or tablet's motion sensors, and makes Linux frames cheaper.
+  The glue passes the time zone event to the program, as it passes
+  every record it does not feed to the context; nothing it does with a
+  record changes. Maul Window 0.17.0 is built on Maul Unicode 1.3.1, as
+  0.16.1 was
+  ([#518](https://github.com/Rawframe-Project/maul-ui/pull/518)).
 
 ## [1.3.10](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.9...v1.3.10) (2026-12-04)
 
