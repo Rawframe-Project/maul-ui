@@ -10,6 +10,19 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.10](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.9...v1.3.10) (2026-12-04)
+
+
+### Fixed
+
+* **input:** keep a range's value in its limits when a step rounds away ([#508](https://github.com/Rawframe-Project/maul-ui/issues/508)) ([de1dd25](https://github.com/Rawframe-Project/maul-ui/commit/de1dd25cb0cd9c9fb4654a36a2e70c0623245e5f)), closes [#507](https://github.com/Rawframe-Project/maul-ui/issues/507)
+
+
+### Changed
+
+* **layout:** answer a held content height from an open height's entry ([#513](https://github.com/Rawframe-Project/maul-ui/issues/513)) ([1717421](https://github.com/Rawframe-Project/maul-ui/commit/1717421d1cdf55899e601fa5b8d6e1ca7a58b2a2))
+* **layout:** lay out no stretched item for a line's known cross size ([#511](https://github.com/Rawframe-Project/maul-ui/issues/511)) ([ecd7038](https://github.com/Rawframe-Project/maul-ui/commit/ecd703883e3e99debdd13ca16b7ca4d5f53301ab))
+
 ## [1.3.9](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.8...v1.3.9) (2026-11-29)
 
 This release makes text faster to lay out and to edit, and moves the
