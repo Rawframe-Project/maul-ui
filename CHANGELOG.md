@@ -10,6 +10,18 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.11](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.10...v1.3.11) (2026-12-04)
+
+
+### Fixed
+
+* **window:** take Maul Window 0.17.0 ([#518](https://github.com/Rawframe-Project/maul-ui/issues/518)) ([e3133de](https://github.com/Rawframe-Project/maul-ui/commit/e3133de7f30af8915fb88e16ac5da3d36f6a0f72))
+
+
+### Changed
+
+* **layout:** keep a static root's size without solving it ([#516](https://github.com/Rawframe-Project/maul-ui/issues/516)) ([15da579](https://github.com/Rawframe-Project/maul-ui/commit/15da579f3c0d58ec195f05c42f07eb1969f46bb3)), closes [#495](https://github.com/Rawframe-Project/maul-ui/issues/495)
+
 ## [1.3.10](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.9...v1.3.10) (2026-12-04)
 
 This release lays out flex containers with less work and keeps a
