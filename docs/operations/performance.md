@@ -98,8 +98,6 @@ A dashboard's ratio is over Dear ImGui's frame, the fastest rival's for every st
 
 In the deep scene nothing below the root depends on its width, so a resize lays out the root alone; Yoga visits more of the tree to learn that. One box's width in a wrapping row breaks its lines again, so the wrap scene's edit is a whole layout in both libraries.
 
-The layout and dashboard rows are measured with a stretched item in a single line of an exact cross size not laid out for its hypothetical cross size, which nothing reads (#493's first step). Before it, on the same machine, the list built in 41.7 M and edited a label in 1.91 M, as every row was first asked its fit-content width, and the dashboard built in 55.3 M and changed in 6.12 M; the deep and wrap scenes take no such step and do some 1 % more for the check.
-
 ## Targets
 
 Maul UI aims to be no slower than the fastest rival doing the same work on the same machine, counted in instructions, which do not move with the machine's load.
