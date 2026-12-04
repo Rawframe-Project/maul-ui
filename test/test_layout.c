@@ -308,7 +308,7 @@ static void TestLooseRowLabelIsMeasuredOnce(void)
           "insert the column");
     input = Input(&host);
     CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout the column");
-    CHECK(muiContext_GetWorkCounts(context).sizeCount == 8, "the column sized once a query");
+    CHECK(muiContext_GetWorkCounts(context).sizeCount == 7, "the column sized once a query");
     muiDestroyContext(context);
 }
 

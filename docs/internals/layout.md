@@ -79,6 +79,8 @@ Host content is measured by the measure function the layout input names, called 
 - a max-content result that fits;
 - a smaller space the result still fits.
 
+An exact height held indefinite, as a column of open height gives its items (CSS Flexbox section 9.8), is answered by an entry asked an open height when the node's height is its content's: the flag changes only what percentages, ratios and the node's own limits read, which keep it from being so. A column's item asked its hypothetical cross size at its flexed height thus finds the answer its base left.
+
 A query with both sizes exact needs no computation, and host content is never measured for one. This includes the final placement: a host lays its content out at the node's rectangle.
 
 A run is bounded by the change ([layout_bound.c](../../src/layout_bound.c)). A parent reads of a child only its answers to the sizing queries it asked, each kept in the child's cache, and its baseline where one is aligned by. A node whose layout was requested is solved again under the queries its cache held. When every answer holds and no baseline is read through it, it is laid out alone at its last size and its parent is left as it is. When one does not, its parent is cleared and checked the same way, up to the root, which the whole solve then takes. A node whose subtree is unchanged and whose size is the same keeps its children's rectangles without visiting them.
