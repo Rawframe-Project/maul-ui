@@ -1149,6 +1149,49 @@ static void TestKeptComposition(void)
 
 // A password is laid out, hit and read as a bullet per cluster; it moves
 // and double-clicks as one word, and takes no composition.
+// The ids of the first two glyphs painted.
+static bool FirstGlyphs(Scene* scene, uint32_t ids[2])
+{
+    const muiDrawInput input = {1, 1.0f, muiPaintText, &scene->host};
+    muiDrawList list = {0};
+    if (muiNode_BuildDrawList(scene->context, scene->node, &input) != mui_success ||
+        muiContext_GetDrawList(scene->context, &list) != mui_success || list.glyphCount < 2)
+    {
+        return false;
+    }
+    ids[0] = list.glyphs[0].id;
+    ids[1] = list.glyphs[1].id;
+    return true;
+}
+
+// A field laid out and painted as its text, then made a password and its
+// node marked changed, is painted as bullets; made a field again, or
+// taken out of editing, as its text.
+static void TestPasswordLater(void)
+{
+    Scene scene = MakeScene("ab", 0);
+    Layout(&scene);
+    uint32_t ids[2] = {0, 0};
+    CHECK(FirstGlyphs(&scene, ids) && ids[0] != ids[1], "a and b");
+    muiTextEditRules rules = muiDefaultTextEditRules();
+    rules.flags = mui_editPassword;
+    CHECK(muiTextBlock_SetEditing(scene.service, scene.block, &rules) == mui_success, "a password");
+    Layout(&scene);
+    CHECK(FirstGlyphs(&scene, ids) && ids[0] == ids[1], "two bullets");
+    rules.flags = 0;
+    CHECK(muiTextBlock_SetEditing(scene.service, scene.block, &rules) == mui_success,
+          "a field again");
+    Layout(&scene);
+    CHECK(FirstGlyphs(&scene, ids) && ids[0] != ids[1], "a and b again");
+    rules.flags = mui_editPassword;
+    CHECK(muiTextBlock_SetEditing(scene.service, scene.block, &rules) == mui_success &&
+              muiTextBlock_ClearEditing(scene.service, scene.block) == mui_success,
+          "a password, then not editing");
+    Layout(&scene);
+    CHECK(FirstGlyphs(&scene, ids) && ids[0] != ids[1], "a and b, not editing");
+    FreeScene(&scene);
+}
+
 static void TestPassword(void)
 {
     // a, b, a space, c, and e with a combining acute: five clusters.
@@ -1566,6 +1609,7 @@ int main(void)
     TestComposition();
     TestKeptComposition();
     TestPassword();
+    TestPasswordLater();
     TestScroll();
     TestAccessRequests();
     TestStaleAccessOffsets();
