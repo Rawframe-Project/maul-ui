@@ -376,6 +376,36 @@ static void TestMeasuredRowIsPlacedAsItsMeasureSizedIt(void)
     muiDestroyContext(context);
 }
 
+static void TestEmptyLeafMinimumIsNotAsked(void)
+{
+    // A box of a definite width, its minimum automatic, has a content-based
+    // minimum; empty, that is its padding, which needs no sizing of it:
+    // the root and the box are each sized once, to be placed.
+    muiContext* context = MakeContext();
+    Host host = {.context = context};
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(100.0f);
+    style.sizing.height = Length(50.0f);
+    muiNodeId root = MakeNode(context, &style);
+    style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(80.0f);
+    style.padding = (muiEdges){10.0f, 10.0f, 0.0f, 0.0f};
+    muiNodeId box = MakeNode(context, &style);
+    style.padding = (muiEdges){0.0f, 0.0f, 0.0f, 0.0f};
+    style.sizing.width = Length(60.0f);
+    muiNodeId other = MakeNode(context, &style);
+    CHECK(muiNode_InsertChild(context, root, box, s_null) == mui_success &&
+              muiNode_InsertChild(context, root, other, s_null) == mui_success,
+          "insert");
+    muiLayoutInput input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout");
+    CHECK(muiContext_GetWorkCounts(context).sizeCount == 3, "each node sized once");
+    CHECK(RectIs(muiNode_GetRect(context, box), 0.0f, 0.0f, 60.0f, 50.0f) &&
+              RectIs(muiNode_GetRect(context, other), 60.0f, 0.0f, 40.0f, 50.0f),
+          "the boxes shrunk by their inner sizes");
+    muiDestroyContext(context);
+}
+
 static void TestStyleChangeRelaysTheParent(void)
 {
     muiContext* context = MakeContext();
@@ -966,6 +996,7 @@ int main(void)
     TestEarlyStretchLaysOutAgainWhenLate();
     TestBaselineItemFittedToItsLineFromItsLineLeft();
     TestMeasuredRowIsPlacedAsItsMeasureSizedIt();
+    TestEmptyLeafMinimumIsNotAsked();
     TestStyleChangeRelaysTheParent();
     TestNewSpaceRelaysAnUnchangedTree();
     TestRootLaidOutElsewhereIsLaidOutAgain();
