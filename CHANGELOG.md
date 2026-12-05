@@ -12,12 +12,31 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.13](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.12...v1.3.13) (2026-12-05)
 
+This release makes building a tree and laying it out for the first time
+cheaper. The API and the ABI are those of 1.3.12, and so are layouts,
+styles, draw lists, line breaks, shaped text, glyph images, motion
+curves and the accessibility tree built from a context. Building and
+laying out the comparison's list takes 21.4 M instructions (28.4 M in
+1.3.12), its deep tree 18.9 M (21.0 M), its wrapping row 7.24 M
+(8.57 M), the dashboard 28.7 M (40.9 M), and a dashboard frame with 50
+rows changed 2.62 M (4.17 M).
 
 ### Changed
 
-* **layout:** defer a sized item's minimum until its line shrinks ([#525](https://github.com/Rawframe-Project/maul-ui/issues/525)) ([df0b867](https://github.com/Rawframe-Project/maul-ui/commit/df0b8676a374faf47544edf23ffa993ca574d296))
-* **layout:** place a measured row's items without sizing them again ([#522](https://github.com/Rawframe-Project/maul-ui/issues/522)) ([e60d62a](https://github.com/Rawframe-Project/maul-ui/commit/e60d62ac7ff511daf4502793eda8807c1e63da4d))
-* **layout:** skip sizing empty leaves for their minimum, inline checks ([#524](https://github.com/Rawframe-Project/maul-ui/issues/524)) ([16c9519](https://github.com/Rawframe-Project/maul-ui/commit/16c95198f58a128d4a2444b91f517e6b8e778be1))
+- Layout: a single-line row's final pass places its items as the
+  measure just before it sized them, at the same width and height,
+  instead of sizing them again. It relies on what `muiMeasureFunction`
+  already requires: content that fits within a size measures the same
+  within any smaller one it still fits
+  ([#522](https://github.com/Rawframe-Project/maul-ui/pull/522)).
+- Layout: an item with no children and no host content takes its
+  padding and border as its automatic minimum without being sized for
+  it, and a node's layout values are checked in a loop that inlines the
+  check ([#524](https://github.com/Rawframe-Project/maul-ui/pull/524)).
+- Layout: the automatic minimum of an item of a definite size is
+  computed only when its line shrinks, as for an item sized by its
+  content, since that size caps it
+  ([#525](https://github.com/Rawframe-Project/maul-ui/pull/525)).
 
 ## [1.3.12](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.11...v1.3.12) (2026-12-04)
 
