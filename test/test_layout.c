@@ -406,6 +406,49 @@ static void TestEmptyLeafMinimumIsNotAsked(void)
     muiDestroyContext(context);
 }
 
+static void TestSizedItemMinimumIsNotAsked(void)
+{
+    // Boxes of a definite width, their minimums automatic, in a row they
+    // fit: their content-based minimums, at most their widths, change
+    // nothing unless the row shrinks them, so no box is sized for one.
+    muiContext* context = MakeContext();
+    Host host = {.context = context};
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(100.0f);
+    style.sizing.height = Length(50.0f);
+    muiNodeId root = MakeNode(context, &style);
+    style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(40.0f);
+    muiNodeId boxes[2] = {MakeNode(context, &style), MakeNode(context, &style)};
+    style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(10.0f);
+    for (int i = 0; i < 2; i++)
+    {
+        CHECK(muiNode_InsertChild(context, root, boxes[i], s_null) == mui_success &&
+                  muiNode_InsertChild(context, boxes[i], MakeNode(context, &style), s_null) ==
+                      mui_success,
+              "insert");
+    }
+    muiLayoutInput input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout");
+    CHECK(muiContext_GetWorkCounts(context).sizeCount == 5, "each node sized once");
+    CHECK(RectIs(muiNode_GetRect(context, boxes[0]), 0.0f, 0.0f, 40.0f, 50.0f) &&
+              RectIs(muiNode_GetRect(context, boxes[1]), 40.0f, 0.0f, 40.0f, 50.0f),
+          "the boxes at their widths");
+    // Shrunk, a box keeps its minimum, its child's width.
+    style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(15.0f);
+    style.sizing.height = Length(50.0f);
+    CHECK(muiNode_SetLayoutValues(context, root, &style, MUI_PROPERTY_BIT(mui_propertyWidth)) ==
+              mui_success,
+          "narrow");
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout narrow");
+    CHECK(RectIs(muiNode_GetRect(context, boxes[0]), 0.0f, 0.0f, 10.0f, 50.0f) &&
+              RectIs(muiNode_GetRect(context, boxes[1]), 10.0f, 0.0f, 10.0f, 50.0f),
+          "the boxes at their minimums");
+    muiDestroyContext(context);
+}
+
 static void TestStyleChangeRelaysTheParent(void)
 {
     muiContext* context = MakeContext();
@@ -997,6 +1040,7 @@ int main(void)
     TestBaselineItemFittedToItsLineFromItsLineLeft();
     TestMeasuredRowIsPlacedAsItsMeasureSizedIt();
     TestEmptyLeafMinimumIsNotAsked();
+    TestSizedItemMinimumIsNotAsked();
     TestStyleChangeRelaysTheParent();
     TestNewSpaceRelaysAnUnchangedTree();
     TestRootLaidOutElsewhereIsLaidOutAgain();
