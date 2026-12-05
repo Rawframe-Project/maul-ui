@@ -10,6 +10,34 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.13](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.12...v1.3.13) (2026-12-05)
+
+This release makes building a tree and laying it out for the first time
+cheaper. The API and the ABI are those of 1.3.12, and so are layouts,
+styles, draw lists, line breaks, shaped text, glyph images, motion
+curves and the accessibility tree built from a context. Building and
+laying out the comparison's list takes 21.4 M instructions (28.4 M in
+1.3.12), its deep tree 18.9 M (21.0 M), its wrapping row 7.24 M
+(8.57 M), the dashboard 28.7 M (40.9 M), and a dashboard frame with 50
+rows changed 2.62 M (4.17 M).
+
+### Changed
+
+- Layout: a single-line row's final pass places its items as the
+  measure just before it sized them, at the same width and height,
+  instead of sizing them again. It relies on what `muiMeasureFunction`
+  already requires: content that fits within a size measures the same
+  within any smaller one it still fits
+  ([#522](https://github.com/Rawframe-Project/maul-ui/pull/522)).
+- Layout: an item with no children and no host content takes its
+  padding and border as its automatic minimum without being sized for
+  it, and a node's layout values are checked in a loop that inlines the
+  check ([#524](https://github.com/Rawframe-Project/maul-ui/pull/524)).
+- Layout: the automatic minimum of an item of a definite size is
+  computed only when its line shrinks, as for an item sized by its
+  content, since that size caps it
+  ([#525](https://github.com/Rawframe-Project/maul-ui/pull/525)).
+
 ## [1.3.12](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.11...v1.3.12) (2026-12-04)
 
 This release makes building a tree cheaper and moves the reference
