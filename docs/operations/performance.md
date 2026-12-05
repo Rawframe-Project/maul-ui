@@ -61,9 +61,9 @@ Recorded on an AMD Ryzen 9 9950X, Ubuntu 24.04 under WSL 2, clang 20, Release, w
 
 | Scene, step | Maul UI | Yoga | Clay, a frame | Ratio |
 |---|---|---|---|---|
-| list, build | 1,239 us, 28.4 M | 2,643 us, 71.6 M | 366 us, 7.16 M | 3.97 |
+| list, build | 1,025 us, 23.1 M | 2,643 us, 71.6 M | 366 us, 7.16 M | 3.22 |
 | list, resize | 344 us, 9.98 M | 1,062 us, 28.4 M | 366 us, 7.16 M | 1.39 |
-| list, edit | 6.20 us, 33.4 k | 158 us, 4.90 M | 366 us, 7.16 M | 0.007 |
+| list, edit | 5.29 us, 28.1 k | 158 us, 4.90 M | 366 us, 7.16 M | 0.006 |
 | list, static | 0.027 us, 513 | 0.022 us, 617 | 366 us, 7.16 M | 0.83 |
 | deep, build | 853 us, 21.0 M | 9,069 us, 241 M | 223 us, 4.67 M | 4.49 |
 | deep, resize | 0.348 us, 7,612 | 9.02 us, 184 k | 223 us, 4.67 M | 0.04 |
@@ -104,9 +104,9 @@ Maul UI aims to be no slower than the fastest rival doing the same work on the s
 
 | Target | Met | Issue |
 |---|---|---|
-| Building a tree and laying it out no slower than a Clay frame of it | No (3.97, 4.49) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
+| Building a tree and laying it out no slower than a Clay frame of it | No (3.22, 4.49) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
 | Laying a whole tree out again no slower than a Clay frame | No (1.39) | [#494](https://github.com/Rawframe-Project/maul-ui/issues/494) |
-| An edit no slower than Yoga's or a Clay frame | Yes (0.007, 0.01, 0.25) | |
+| An edit no slower than Yoga's or a Clay frame | Yes (0.006, 0.01, 0.25) | |
 | A static layout no slower than Yoga's | Yes (0.83, 0.84, 0.83) | |
 | Building and laying out a wrapping row no slower than Yoga | Yes (0.26, 0.24) | |
 | New text laid out at no more than twice `hb_shape` on the same paragraph | Arabic only (2.12, 1.65, 7.39) | [#497](https://github.com/Rawframe-Project/maul-ui/issues/497) |
