@@ -217,12 +217,19 @@ float muiFlexMinContribution(const muiFlexFrame* frame, uint32_t child)
 // items' heights at the widths they take, against which percentages
 // inside them resolve (as Chrome): an item whose width is not definite is
 // measured at that width first. Its min-content width is its widest
-// item's, whatever its lines.
+// item's, whatever its lines. Refits says whether FittedCross measures
+// the item at that width.
+MUI_NODISCARD static bool Refits(const muiFlexFrame* frame, const muiAxisSizing* cross,
+                                 muiMeasureAxis constraint)
+{
+    return !frame->row && frame->multiLine && !cross->definite &&
+           constraint.mode == mui_measureMaxContent;
+}
+
 static muiMeasureAxis FittedCross(const muiFlexFrame* frame, uint32_t child,
                                   const muiAxisSizing* cross, muiMeasureAxis constraint)
 {
-    if (frame->row || !frame->multiLine || cross->definite ||
-        constraint.mode != mui_measureMaxContent)
+    if (!Refits(frame, cross, constraint))
     {
         return constraint;
     }
@@ -267,6 +274,7 @@ float muiFlexPrepareItem(const muiFlexFrame* frame, uint32_t child, float* alone
     const muiEdges padding = muiFlexChildPadding(frame, style);
     float boxMain = muiBoxSum(&padding, style, frame->row);
     muiMeasureAxis crossConstraint = muiFlexCrossConstraint(frame, style, &cross, true);
+    bool refitted = Refits(frame, &cross, crossConstraint);
     crossConstraint = FittedCross(frame, child, &cross, crossConstraint);
     muiEdges margins = muiMarginsOf(style, frame->rtl);
     *item = (muiFlexItemState){
@@ -296,11 +304,14 @@ float muiFlexPrepareItem(const muiFlexFrame* frame, uint32_t child, float* alone
     item->base = fmaxf(base, boxMain);
     item->innerBase = item->base - boxMain;
     float minimum = main.minimum;
-    if (main.minimumAuto && fromContent && style->sizing.aspectRatio <= 0.0f)
+    if (main.minimumAuto && (fromContent || (!basisGiven && !refitted)) &&
+        style->sizing.aspectRatio <= 0.0f)
     {
-        // A base from content is never below its automatic minimum, which
-        // therefore only matters if the line shrinks; one through an
-        // aspect ratio may be.
+        // A base from content is never below its automatic minimum, nor is
+        // one from a definite size, which caps it (section 4.5): it
+        // therefore only matters if the line shrinks, which asks it at the
+        // cross constraint before FittedCross (one refitted is asked now).
+        // One through an aspect ratio may be below.
         item->minimumPending = true;
         minimum = 0.0f;
     }
@@ -392,8 +403,8 @@ void muiFlexResolvePendingMinimums(const muiFlexFrame* frame, uint32_t first, ui
         const muiEdges padding = muiFlexChildPadding(frame, style);
         item->minMain = fmaxf(minimum, muiBoxSum(&padding, style, frame->row));
         item->minimumPending = false;
-        // A content-based base is never below the minimum, so the
-        // hypothetical size stands.
+        // A base from content or a definite size is never below the
+        // minimum, so the hypothetical size stands.
     }
 }
 
