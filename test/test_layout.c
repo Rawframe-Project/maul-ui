@@ -376,6 +376,32 @@ static void TestMeasuredRowIsPlacedAsItsMeasureSizedIt(void)
     muiDestroyContext(context);
 }
 
+static void TestMeasuredRowKeepsAFixedHeightItem(void)
+{
+    // A box of a fixed height sizes the same in the row's measure and its
+    // final pass, which places the row's items as the measure sized them
+    // though the box holds a child scaled to it: where sizing them again
+    // would, and the label asked once.
+    muiContext* context = MakeContext();
+    Host host = {.context = context, .content = {30.0f, 12.0f}};
+    muiNodeId label = s_null;
+    muiNodeId box = s_null;
+    muiNodeId root = RowOfLabel(context, mui_alignCenter, &label, &box);
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    style.sizing.width = (muiDimension){0.5f, 0.0f, mui_dimensionValue};
+    muiNodeId fill = MakeNode(context, &style);
+    CHECK(muiNode_InsertChild(context, box, fill, s_null) == mui_success, "insert the fill");
+    muiLayoutInput input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout");
+    CHECK(RectIs(muiNode_GetRect(context, label), 0.0f, 14.0f, 30.0f, 12.0f), "the label centered");
+    CHECK(RectIs(muiNode_GetRect(context, box), 35.0f, 0.0f, 20.0f, 40.0f),
+          "the box after the gap");
+    CHECK(RectIs(muiNode_GetRect(context, fill), 0.0f, 0.0f, 10.0f, 40.0f),
+          "the fill half the box, stretched to its height");
+    CHECK(host.measured == 1 && host.exactHeight == 0, "the label asked once, its height open");
+    muiDestroyContext(context);
+}
+
 static void TestEmptyLeafMinimumIsNotAsked(void)
 {
     // A box of a definite width, its minimum automatic, has a content-based
@@ -1039,6 +1065,7 @@ int main(void)
     TestEarlyStretchLaysOutAgainWhenLate();
     TestBaselineItemFittedToItsLineFromItsLineLeft();
     TestMeasuredRowIsPlacedAsItsMeasureSizedIt();
+    TestMeasuredRowKeepsAFixedHeightItem();
     TestEmptyLeafMinimumIsNotAsked();
     TestSizedItemMinimumIsNotAsked();
     TestStyleChangeRelaysTheParent();
