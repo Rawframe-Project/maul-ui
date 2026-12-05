@@ -61,17 +61,17 @@ Recorded on an AMD Ryzen 9 9950X, Ubuntu 24.04 under WSL 2, clang 20, Release, w
 
 | Scene, step | Maul UI | Yoga | Clay, a frame | Ratio |
 |---|---|---|---|---|
-| list, build | 1,025 us, 23.1 M | 2,643 us, 71.6 M | 366 us, 7.16 M | 3.22 |
-| list, resize | 344 us, 9.98 M | 1,062 us, 28.4 M | 366 us, 7.16 M | 1.39 |
-| list, edit | 5.29 us, 28.1 k | 158 us, 4.90 M | 366 us, 7.16 M | 0.006 |
+| list, build | 1,436 us, 21.6 M | 2,643 us, 71.6 M | 366 us, 7.16 M | 3.02 |
+| list, resize | 461 us, 9.75 M | 1,062 us, 28.4 M | 366 us, 7.16 M | 1.36 |
+| list, edit | 5.75 us, 27.9 k | 158 us, 4.90 M | 366 us, 7.16 M | 0.006 |
 | list, static | 0.027 us, 513 | 0.022 us, 617 | 366 us, 7.16 M | 0.83 |
-| deep, build | 853 us, 21.0 M | 9,069 us, 241 M | 223 us, 4.67 M | 4.49 |
+| deep, build | 1,030 us, 19.4 M | 9,069 us, 241 M | 223 us, 4.67 M | 4.16 |
 | deep, resize | 0.348 us, 7,612 | 9.02 us, 184 k | 223 us, 4.67 M | 0.04 |
-| deep, edit | 1.33 us, 28.9 k | 113 us, 2.86 M | 223 us, 4.67 M | 0.01 |
+| deep, edit | 1.39 us, 27.8 k | 113 us, 2.86 M | 223 us, 4.67 M | 0.01 |
 | deep, static | 0.025 us, 513 | 0.022 us, 612 | 223 us, 4.67 M | 0.84 |
-| wrap, build | 354 us, 8.57 M | 774 us, 33.4 M | | 0.26 |
-| wrap, resize | 128 us, 3.56 M | 466 us, 14.5 M | | 0.24 |
-| wrap, edit | 128 us, 3.56 M | 449 us, 14.4 M | | 0.25 |
+| wrap, build | 398 us, 7.50 M | 774 us, 33.4 M | | 0.22 |
+| wrap, resize | 143 us, 3.32 M | 466 us, 14.5 M | | 0.23 |
+| wrap, edit | 144 us, 3.32 M | 449 us, 14.4 M | | 0.23 |
 | wrap, static | 0.024 us, 513 | 0.024 us, 617 | | 0.83 |
 
 | Paragraph, step | Maul UI | `hb_shape` | Ratio |
@@ -90,9 +90,9 @@ An edit's ratio is over `hb_shape` of the whole paragraph, since HarfBuzz alone 
 
 | Dashboard, step | Maul UI | RmlUi | Clay, a frame | Dear ImGui, a frame | Ratio |
 |---|---|---|---|---|---|
-| build | 2.13 ms, 40.9 M | 36.6 ms, 567.7 M | 211 us, 3.37 M | 77.5 us, 1.86 M | 22.0 |
+| build | 3.01 ms, 40.5 M | 36.6 ms, 567.7 M | 211 us, 3.37 M | 77.5 us, 1.86 M | 21.8 |
 | static | 0.036 us, 664 | 247 us, 4.08 M | 211 us, 3.37 M | 77.5 us, 1.86 M | 0.0004 |
-| change | 177 us, 4.17 M | 24.7 ms, 379.6 M | 211 us, 3.37 M | 77.5 us, 1.86 M | 2.24 |
+| change | 409 us, 4.14 M | 24.7 ms, 379.6 M | 211 us, 3.37 M | 77.5 us, 1.86 M | 2.22 |
 
 A dashboard's ratio is over Dear ImGui's frame, the fastest rival's for every step. A static frame costs Maul UI a constant 664 instructions, its root's size kept without solving it; RmlUi renders its whole document again. In a changed frame, Maul UI's text is cheap (0.53 M measuring the 50 values, 0.18 M setting them) and laying the panels they reach out again is most of it (3.33 M).
 
@@ -104,15 +104,15 @@ Maul UI aims to be no slower than the fastest rival doing the same work on the s
 
 | Target | Met | Issue |
 |---|---|---|
-| Building a tree and laying it out no slower than a Clay frame of it | No (3.22, 4.49) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
-| Laying a whole tree out again no slower than a Clay frame | No (1.39) | [#494](https://github.com/Rawframe-Project/maul-ui/issues/494) |
-| An edit no slower than Yoga's or a Clay frame | Yes (0.006, 0.01, 0.25) | |
+| Building a tree and laying it out no slower than a Clay frame of it | No (3.02, 4.16) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
+| Laying a whole tree out again no slower than a Clay frame | No (1.36) | [#494](https://github.com/Rawframe-Project/maul-ui/issues/494) |
+| An edit no slower than Yoga's or a Clay frame | Yes (0.006, 0.01, 0.23) | |
 | A static layout no slower than Yoga's | Yes (0.83, 0.84, 0.83) | |
-| Building and laying out a wrapping row no slower than Yoga | Yes (0.26, 0.24) | |
+| Building and laying out a wrapping row no slower than Yoga | Yes (0.22, 0.23) | |
 | New text laid out at no more than twice `hb_shape` on the same paragraph | Arabic only (2.12, 1.65, 7.39) | [#497](https://github.com/Rawframe-Project/maul-ui/issues/497) |
 | A typed letter under a tenth of laying the paragraph out from new text | No (0.64, 0.46, 0.39) | [#498](https://github.com/Rawframe-Project/maul-ui/issues/498) |
 | A static frame of the dashboard no slower than Dear ImGui's frame | Yes (0.0004) | |
-| A frame with 50 rows changed no slower than Dear ImGui's frame | No (2.24) | [#502](https://github.com/Rawframe-Project/maul-ui/issues/502) |
-| Building the dashboard and its first frame no slower than Dear ImGui's frame | No (22.0) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
+| A frame with 50 rows changed no slower than Dear ImGui's frame | No (2.22) | [#502](https://github.com/Rawframe-Project/maul-ui/issues/502) |
+| Building the dashboard and its first frame no slower than Dear ImGui's frame | No (21.8) | [#493](https://github.com/Rawframe-Project/maul-ui/issues/493) |
 
 When a change moves a row, run `tools/compare/run.sh` for its cases, quote both runs in the pull request, and record the row here.

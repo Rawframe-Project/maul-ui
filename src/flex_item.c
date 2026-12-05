@@ -138,14 +138,27 @@ float muiFlexAutomaticMinimum(const muiFlexFrame* frame, uint32_t child, const m
     // its height is automatic (as Chrome and Firefox).
     const muiLayoutStyle* own = &frame->solver->nodes[child - 1].style;
     float ratio = own->sizing.aspectRatio;
-    muiSizingInput probe =
-        muiFlexChildInput(frame, (muiMeasureAxis){0.0f, mui_measureMinContent}, cross);
-    probe.contentOnly = ratio > 0.0f && frame->row;
-    probe.parentHeight = OneLineMinimum(frame, own) ? -1.0f : probe.parentHeight;
-    probe.ratioLines = ratio > 0.0f && !frame->row && own->container.wrap != mui_wrapNone &&
-                       (own->container.direction == mui_flexColumn ||
-                        own->container.direction == mui_flexColumnReverse);
-    float content = muiFlexMainOf(frame, frame->solver->solve(frame->solver, child, &probe, false));
+    float content = 0.0f;
+    if (ratio <= 0.0f && own->content != mui_contentHost &&
+        muiTreeAt(frame->solver->tree, child)->links.firstChild == 0)
+    {
+        // An empty leaf's min-content size is its padding and border within
+        // its limits, as the solver sizes a leaf (src/solve.c): not asked.
+        const muiEdges padding = muiFlexChildPadding(frame, own);
+        float box = muiBoxSum(&padding, own, frame->row);
+        content = muiClampSize(0.0f + box, main->minimum, main->maximum, box);
+    }
+    else
+    {
+        muiSizingInput probe =
+            muiFlexChildInput(frame, (muiMeasureAxis){0.0f, mui_measureMinContent}, cross);
+        probe.contentOnly = ratio > 0.0f && frame->row;
+        probe.parentHeight = OneLineMinimum(frame, own) ? -1.0f : probe.parentHeight;
+        probe.ratioLines = ratio > 0.0f && !frame->row && own->container.wrap != mui_wrapNone &&
+                           (own->container.direction == mui_flexColumn ||
+                            own->container.direction == mui_flexColumnReverse);
+        content = muiFlexMainOf(frame, frame->solver->solve(frame->solver, child, &probe, false));
+    }
     bool loose = LooseMinimum(frame, child, cross);
     if (ratio > 0.0f && cross.mode == mui_measureExact && !loose)
     {
