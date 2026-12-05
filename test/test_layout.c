@@ -23,6 +23,7 @@ typedef struct Host
     muiSize content;
     int measured;
     int decided;
+    int exactHeight;
     bool tryEdit;
     muiResult editStatus;
 } Host;
@@ -34,6 +35,7 @@ static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasur
     Host* host = user;
     host->measured++;
     host->decided += width.mode == mui_measureExact && height.mode == mui_measureExact;
+    host->exactHeight += height.mode == mui_measureExact;
     if (host->tryEdit)
     {
         muiLayoutStyle style = muiDefaultLayoutStyle();
@@ -314,6 +316,63 @@ static void TestLooseRowLabelIsMeasuredOnce(void)
     input = Input(&host);
     CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout the column");
     CHECK(muiContext_GetWorkCounts(context).sizeCount == 7, "the column sized once a query");
+    muiDestroyContext(context);
+}
+
+// A column of definite height holding a row of a label and a box 40
+// high, the row's items aligned as given.
+static muiNodeId RowOfLabel(muiContext* context, muiAlign align, muiNodeId* label, muiNodeId* box)
+{
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    style.container.direction = mui_flexColumn;
+    style.sizing.width = Length(200.0f);
+    style.sizing.height = Length(200.0f);
+    muiNodeId root = MakeNode(context, &style);
+    style = muiDefaultLayoutStyle();
+    style.container.alignItems = align;
+    style.container.columnGap = 5.0f;
+    muiNodeId row = MakeNode(context, &style);
+    style = muiDefaultLayoutStyle();
+    style.content = mui_contentHost;
+    *label = MakeNode(context, &style);
+    style = muiDefaultLayoutStyle();
+    style.sizing.width = Length(20.0f);
+    style.sizing.height = Length(40.0f);
+    *box = MakeNode(context, &style);
+    CHECK(muiNode_InsertChild(context, root, row, s_null) == mui_success &&
+              muiNode_InsertChild(context, row, *label, s_null) == mui_success &&
+              muiNode_InsertChild(context, row, *box, s_null) == mui_success,
+          "insert");
+    return root;
+}
+
+static void TestMeasuredRowIsPlacedAsItsMeasureSizedIt(void)
+{
+    // A row sized for its content's height is placed at that height with
+    // the items its measure sized: the label, centered, is where it would
+    // be had they been sized again.
+    muiContext* context = MakeContext();
+    Host host = {.context = context, .content = {30.0f, 12.0f}};
+    muiNodeId label = s_null;
+    muiNodeId box = s_null;
+    muiNodeId root = RowOfLabel(context, mui_alignCenter, &label, &box);
+    muiLayoutInput input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout");
+    CHECK(RectIs(muiNode_GetRect(context, label), 0.0f, 14.0f, 30.0f, 12.0f), "the label centered");
+    CHECK(RectIs(muiNode_GetRect(context, box), 35.0f, 0.0f, 20.0f, 40.0f),
+          "the box after the gap");
+    CHECK(host.measured == 1 && host.exactHeight == 0, "the label asked once, its height open");
+    muiDestroyContext(context);
+
+    // Stretched, the label takes the line's height, at which the final
+    // pass asks it again: its measure, at an open height, does not serve.
+    context = MakeContext();
+    host = (Host){.context = context, .content = {30.0f, 12.0f}};
+    root = RowOfLabel(context, mui_alignStretch, &label, &box);
+    input = Input(&host);
+    CHECK(muiNode_ComputeLayout(context, root, &input) == mui_success, "layout stretched");
+    CHECK(RectIs(muiNode_GetRect(context, label), 0.0f, 0.0f, 30.0f, 40.0f), "the label stretched");
+    CHECK(host.exactHeight == 1, "the label asked at its line's height");
     muiDestroyContext(context);
 }
 
@@ -906,6 +965,7 @@ int main(void)
     TestLooseRowLabelIsMeasuredOnce();
     TestEarlyStretchLaysOutAgainWhenLate();
     TestBaselineItemFittedToItsLineFromItsLineLeft();
+    TestMeasuredRowIsPlacedAsItsMeasureSizedIt();
     TestStyleChangeRelaysTheParent();
     TestNewSpaceRelaysAnUnchangedTree();
     TestRootLaidOutElsewhereIsLaidOutAgain();
