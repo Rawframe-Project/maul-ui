@@ -4,7 +4,7 @@
   "description": "Guidepup, which walk.mjs drives the screen readers with, and puppeteer for the walks in Chrome, installed with npm ci.",
   "dependencies": {
     "@guidepup/guidepup": "0.40.0",
-    "@guidepup/setup": "0.29.3",
-    "puppeteer": "25.17.0"
+    "@guidepup/setup": "0.30.0",
+    "puppeteer": "26.0.0"
   }
 }
