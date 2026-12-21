@@ -13,6 +13,7 @@
 #include "maul-ui/style.h"
 
 #include <math.h>
+#include <string.h>
 
 static const muiNodeId s_nullNode = {0, 0};
 static const muiStyleId s_nullStyle = {0, 0};
@@ -613,6 +614,85 @@ static void TestEveryKindOfValueIsChecked(void)
     muiDestroyContext(context);
 }
 
+// A layout style whose every word is a valid value unlike the default's.
+static muiLayoutStyle EveryFieldSet(void)
+{
+    const muiDimension size = {0.25f, 7.0f, mui_dimensionValue};
+    const muiEdges edges = {1.0f, 2.0f, 3.0f, 4.0f};
+    return (muiLayoutStyle){
+        .sizing = {size, size, size, size, size, size, 2.0f},
+        .container = {mui_flexColumn, mui_wrapWrap, mui_justifyCenter, mui_alignCenter,
+                      mui_alignContentCenter, 5.0f, 6.0f},
+        .item = {3.0f, 4.0f, size, mui_alignEnd},
+        .margin = {-1.0f, -2.0f, -3.0f, -4.0f},
+        .marginAuto = mui_edgeTop,
+        .border = edges,
+        .padding = edges,
+        .placement = {mui_positionAbsolute, {size, size, size, size}, 0.5f, 1.0f},
+        .textDirection = mui_inlineRightToLeft,
+        .content = mui_contentHost,
+        .scrollAxes = mui_scrollBoth,
+        .safeArea = mui_edgeEnd,
+    };
+}
+
+static void TestEachLayoutPropertyIsCheckedAndWrittenAlone(void)
+{
+    // All bits set is no value of any layout property: a NaN, or an
+    // enumerator past every other.
+    enum
+    {
+        WORDS = sizeof(muiLayoutStyle) / sizeof(uint32_t)
+    };
+    static_assert(sizeof(muiLayoutStyle) == WORDS * sizeof(uint32_t), "words alone");
+    uint32_t garbage[WORDS];
+    memset(garbage, 0xFF, sizeof garbage);
+    muiLayoutStyle bad;
+    memcpy(&bad, garbage, sizeof bad);
+    const muiLayoutStyle full = EveryFieldSet();
+    uint32_t wanted[WORDS];
+    memcpy(wanted, &full, sizeof wanted);
+    muiContext* context = MakeContext();
+    muiNodeId node = MakeNode(context);
+    muiNodeId other = MakeNode(context);
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    uint32_t before[WORDS];
+    memcpy(before, &style, sizeof before);
+    for (int property = 0; property <= mui_propertySafeArea; property++)
+    {
+        muiPropertyMask mask = MUI_PROPERTY_BIT(property);
+        CHECK(muiNode_SetLayoutValues(context, node, &bad, mask) == mui_errorInvalid, "refused");
+        CHECK(muiNode_SetLayoutValues(context, node, &full, mask) == mui_success, "written");
+        CHECK(muiNode_GetLayoutStyle(context, node, &style) == mui_success, "read");
+        uint32_t after[WORDS];
+        memcpy(after, &style, sizeof after);
+        // Its own words, one or a dimension's three, and no other.
+        uint32_t mixed[WORDS];
+        memcpy(mixed, garbage, sizeof mixed);
+        uint32_t changed = 0;
+        for (uint32_t i = 0; i < WORDS; i++)
+        {
+            if (after[i] != before[i])
+            {
+                CHECK(after[i] == wanted[i], "its value");
+                mixed[i] = wanted[i];
+                changed++;
+            }
+        }
+        CHECK(changed == 1 || changed == 3, "its words alone");
+        muiLayoutStyle one;
+        memcpy(&one, mixed, sizeof one);
+        CHECK(muiNode_SetLayoutValues(context, other, &one, mask) == mui_success,
+              "the properties the mask leaves out are not read");
+        memcpy(before, after, sizeof before);
+    }
+    CHECK(memcmp(before, wanted, sizeof before) == 0, "every property written");
+    CHECK(muiNode_GetLayoutStyle(context, other, &style) == mui_success &&
+              memcmp(&style, wanted, sizeof wanted) == 0,
+          "and on the other node, from its own words");
+    muiDestroyContext(context);
+}
+
 static void TestOnlyChangedValuesLayOutAgain(void)
 {
     muiContext* context = MakeContext();
@@ -680,6 +760,7 @@ int main(void)
     TestDirectValuesSurviveAClassWrite();
     TestClassValuesReachLayout();
     TestEveryKindOfValueIsChecked();
+    TestEachLayoutPropertyIsCheckedAndWrittenAlone();
     TestOnlyChangedValuesLayOutAgain();
     TestStyleEditsAreRefusedWhileMeasuring();
     return s_failures == 0 ? 0 : 1;

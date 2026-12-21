@@ -12,6 +12,7 @@ token_store: invariant pool
 theme_store: invariant pool token_store
 draw_store:
 property: color invariant property_bits outline
+property_defaults: property
 condition: property_bits
 motion_math:
 color: motion_math
