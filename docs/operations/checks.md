@@ -13,15 +13,16 @@ What verifies a change, locally and in CI, and the time each may take.
 
 ## Locally
 
-`tools/check.sh` runs the Linux checks in three tiers; each includes the one before it. Its builds are the CI cells' presets from `CMakePresets.json`, in `out/<preset>`, and the other trees go to `out/check-*`, each with its log beside it.
+`tools/check.sh` runs the Linux checks in four tiers; each includes the one before it. Its builds are the CI cells' presets from `CMakePresets.json`, in `out/<preset>`, and the other trees go to `out/check-*`, each with its log beside it.
 
 | Tier | Runs | Budget |
 |---|---|---|
-| `changed` | The source, module, length, API documentation, snippet, text header, litmus, float environment, nodiscard and test hygiene rules, the shader container's stamp, the organization's documentation check, `clang-format` on the changed C and Objective-C files, clang-tidy in a Release and a Debug build on the changed C sources of the core, the renderer and the glue that the `pr` tier checks (all of them when a header of `src/`, `include/`, `rhi/` or `window/` changed), and the tests whose labels the changed files reach, integration tests left out: the core's in `linux-clang-20-asan`, the renderer's and the glue's in `linux-parts`. | under 2 minutes |
+| `quick` | The source, module, length, API documentation, snippet, text header, litmus, float environment, nodiscard and test hygiene rules, the shader container's stamp, the organization's documentation check, and `clang-format` on the changed C and Objective-C files. It builds nothing. | under 1 minute |
+| `changed` | Also clang-tidy in a Release and a Debug build on the changed C sources of the core, the renderer and the glue that the `pr` tier checks (all of them when a header of `src/`, `include/`, `rhi/` or `window/` changed), and the tests whose labels the changed files reach, integration tests left out: the core's in `linux-clang-20-asan`, the renderer's and the glue's in `linux-parts`. | under 2 minutes |
 | `pr` | Every rule on every file, the layout fixture tables against the corpus, that the documentation site builds, clang-tidy over the core's, the renderer's and the glue's sources in a Release and a Debug build, the whole `linux-clang-20-asan` and `linux-parts` suites, and 10 seconds of fuzzing per target. | under 10 minutes |
 | `full` | Also the other Linux presets (ThreadSanitizer, shared, the core alone, the parts without text and with GCC, Clang and GCC Release) and 60 seconds per fuzz target. | under 20 minutes |
 
-Run `changed` before every push. In the workspace, run `pr` and `full` through the workspace's heavy-job wrapper. The macOS, iOS, Android, Windows and web cells run in CI; [Test environments](test-environments.md) says how to run each by hand.
+The pre-push hook (`tools/hooks/pre-push`) runs `quick`. Before a push, build what changed and run the tests it reaches, as `changed` does; CI builds and tests every push on every platform, and nothing merges until it is green. In the workspace, run `pr` and `full` through the workspace's heavy-job wrapper. The macOS, iOS, Android, Windows and web cells run in CI; [Test environments](test-environments.md) says how to run each by hand.
 
 The sanitizer presets build with assertions on at `-O1`, as the sanitizers advise: the seeded simulations and measurements below run several times faster than at `-O0`, and nothing is compiled out.
 
