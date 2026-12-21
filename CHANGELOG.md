@@ -10,6 +10,13 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.14](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.13...v1.3.14) (2026-12-21)
+
+
+### Changed
+
+* **layout:** keep a measured row with fixed-height boxes framed ([#526](https://github.com/Rawframe-Project/maul-ui/issues/526)) ([5802189](https://github.com/Rawframe-Project/maul-ui/commit/58021891111db2909493b8efee9ca9d77d8f418c))
+
 ## [1.3.13](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.12...v1.3.13) (2026-12-05)
 
 This release makes building a tree and laying it out for the first time
