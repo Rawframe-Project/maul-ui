@@ -12,10 +12,22 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.14](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.13...v1.3.14) (2026-12-21)
 
+This release makes laying out rows that hold boxes of a given height
+cheaper. The API and the ABI are those of 1.3.13, and so are layouts,
+styles, draw lists, line breaks, shaped text, glyph images, motion
+curves and the accessibility tree built from a context.
 
 ### Changed
 
-* **layout:** keep a measured row with fixed-height boxes framed ([#526](https://github.com/Rawframe-Project/maul-ui/issues/526)) ([5802189](https://github.com/Rawframe-Project/maul-ui/commit/58021891111db2909493b8efee9ca9d77d8f418c))
+- Layout: a single-line row whose items include a box with children is
+  placed as its measure sized it, instead of being sized again, when
+  the box's height is a length with no limits or aspect ratio, even if
+  what is inside the box is sized as a percentage of it. In 1.3.13 only
+  a row whose items all had no children was. Building the comparison's
+  dashboard, whose rows each hold a bar with a fill, takes 26.6 M
+  instructions (28.7 M in 1.3.13), and a frame with 50 of its rows
+  changed 2.31 M (2.62 M)
+  ([#526](https://github.com/Rawframe-Project/maul-ui/pull/526)).
 
 ## [1.3.13](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.12...v1.3.13) (2026-12-05)
 
