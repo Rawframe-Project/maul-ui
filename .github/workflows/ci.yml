@@ -690,6 +690,12 @@ jobs:
           cmake -B out/walk $CONFIGURE -DCMAKE_BUILD_TYPE=Release -DMAUL_UI_RHI=ON \
             -DMAUL_UI_WINDOW=ON -DMAUL_UI_BUILD_TESTS=OFF
           cmake --build out/walk --config Release -j 4 --target sample_controls sample_text
+      # Guidepup needs Node 24 from 0.41 and its setup from 0.30, and
+      # the runners may come with an older one. Nothing is cached.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
       - name: Set up the screen reader
         env:
           READER: ${{ matrix.reader }}
@@ -747,6 +753,12 @@ jobs:
           emcmake cmake -B out/web -G Ninja -DCMAKE_BUILD_TYPE=Release -DMAUL_UI_RHI=ON \
             -DMAUL_UI_WINDOW=ON -DMAUL_UI_BUILD_TESTS=OFF
           cmake --build out/web -j 4 --target sample_controls sample_text
+      # Guidepup needs Node 24 from 0.41 and its setup from 0.30, and
+      # the runners may come with an older one. Nothing is cached.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
       - name: Set up the screen reader and the browser
         # Guidepup and puppeteer as tools/screen_reader's lockfile pins them.
         run: |
