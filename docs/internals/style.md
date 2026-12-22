@@ -17,7 +17,7 @@ A UI's values come from many places at once: a widget kind's look, the classes a
 
 Property ids come in groups of 64, one per values struct: layout from 0, visual from 64, text from 128 and interaction from 192. A public mask is one group's 64 bits (`MUI_PROPERTY_BIT` takes the id modulo 64), so each values call keeps a C caller's `|`-ed masks. The calls that span groups (resets, transitions) name a group. Inside the library a set of properties is a word per group. A single 64-bit mask would have run out at the text properties, and UIs built like CSS keep adding properties.
 
-One table gives each property's place, kind and allowed values ([property.c](../../src/property.c)), so checking, applying and comparing a set are one loop over its bits. A refused write changes nothing.
+One table gives each property's place, kind and allowed values ([property.c](../../src/property.c)), so checking, applying and comparing a set are one loop over its bits. Layout properties, which most writes are, are checked in a loop for each of their usual kinds and copied in two, dimensions and words, without asking each property its kind; the bits of a kind come from the same rows. A refused write changes nothing.
 
 ## Layers
 
