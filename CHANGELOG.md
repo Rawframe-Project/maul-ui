@@ -12,10 +12,22 @@ release could change the API, the ABI and every data format.
 
 ## [1.3.15](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.14...v1.3.15) (2026-12-22)
 
+This release makes writing layout properties cheaper, and with it
+building a tree. The API and the ABI are those of 1.3.14, and so are
+layouts, styles, draw lists, line breaks, shaped text, glyph images,
+motion curves and the accessibility tree built from a context.
 
 ### Changed
 
-* **style:** check and copy layout properties in a loop for each kind ([#535](https://github.com/Rawframe-Project/maul-ui/issues/535)) ([ee70f21](https://github.com/Rawframe-Project/maul-ui/commit/ee70f2198348a6411536eeefaf5c08736fff6abb))
+- Style: `muiNode_SetLayoutValues` checks and copies the properties of a
+  write in one loop for each kind of value, instead of looking up the
+  kind of each property, and an item whose width and height are both
+  settled is sized without resolving its limits first. Which values are
+  accepted or refused does not change. Building and laying out the
+  comparison's list takes 20.2 M instructions (21.3 M in 1.3.14), its
+  deep tree 18.0 M (18.7 M), its wrapping row 6.71 M (7.21 M) and the
+  dashboard 26.4 M (26.6 M)
+  ([#535](https://github.com/Rawframe-Project/maul-ui/pull/535)).
 
 ## [1.3.14](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.13...v1.3.14) (2026-12-21)
 
