@@ -10,6 +10,13 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.3.15](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.14...v1.3.15) (2026-12-22)
+
+
+### Changed
+
+* **style:** check and copy layout properties in a loop for each kind ([#535](https://github.com/Rawframe-Project/maul-ui/issues/535)) ([ee70f21](https://github.com/Rawframe-Project/maul-ui/commit/ee70f2198348a6411536eeefaf5c08736fff6abb))
+
 ## [1.3.14](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.13...v1.3.14) (2026-12-21)
 
 This release makes laying out rows that hold boxes of a given height
