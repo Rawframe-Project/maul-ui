@@ -5,6 +5,6 @@
   "dependencies": {
     "@guidepup/guidepup": "0.41.0",
     "@guidepup/setup": "0.30.0",
-    "puppeteer": "26.1.0"
+    "puppeteer": "26.3.0"
   }
 }
