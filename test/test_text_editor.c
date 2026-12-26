@@ -1018,6 +1018,46 @@ static void TestDragAndEmpty(void)
     FreeScene(&scene);
 }
 
+// The node's height in a column, laid out anew, and its text's baseline.
+static float HeightOf(Scene* scene, float* baselineOut)
+{
+    Layout(scene);
+    muiSize size = muiMeasureText(&scene->host, scene->node, muiTextBlock_GetKey(scene->block),
+                                  (muiMeasureAxis){1000.0f, mui_measureAtMost},
+                                  (muiMeasureAxis){1000.0f, mui_measureAtMost});
+    *baselineOut = muiMeasureTextBaseline(
+        &scene->host, scene->node, muiTextBlock_GetKey(scene->block), size.width, size.height);
+    CHECK(muiNode_GetRect(scene->context, scene->node).height == size.height, "as measured");
+    return size.height;
+}
+
+// An empty field is as tall as a line, with its baseline, so that its
+// caret has room and the first letter typed moves nothing; empty text that
+// is not a field has neither (as browsers' inputs and editable elements,
+// and their empty blocks).
+static void TestEmptyHeight(void)
+{
+    static const muiTextEditFlags s_flags[] = {0, mui_editMultiline, mui_editPassword};
+    for (size_t i = 0; i < sizeof s_flags / sizeof s_flags[0]; i++)
+    {
+        Scene scene = MakeScene("", s_flags[i]);
+        float baseline = 0.0f;
+        muiTextCaret caret = {0};
+        CHECK(HeightOf(&scene, &baseline) == 10.0f && baseline == 8.0f, "a line's height");
+        CHECK(muiNode_GetTextCaret(&scene.host, scene.node, 1000.0f, (muiTextPosition){0, 0},
+                                   &caret) == mui_success &&
+                  caret.y == 0.0f && caret.height == 10.0f,
+              "the caret fills it");
+        Type(&scene, "a");
+        CHECK(HeightOf(&scene, &baseline) == 10.0f && baseline == 8.0f, "the same with a letter");
+        CHECK(muiTextBlock_SetText(scene.service, scene.block, "", 0) == mui_success &&
+                  muiTextBlock_ClearEditing(scene.service, scene.block) == mui_success &&
+                  HeightOf(&scene, &baseline) == 0.0f && isnan(baseline),
+              "none when it is no field");
+        FreeScene(&scene);
+    }
+}
+
 // A password copies and cuts nothing; typed text types, control
 // characters are the keys'; the pointer through events.
 static void TestEvents(void)
@@ -1602,6 +1642,7 @@ int main(void)
     TestPcLines();
     TestMacLines();
     TestDragAndEmpty();
+    TestEmptyHeight();
     TestPasswordWithoutMemory();
     TestEditingEdges();
     TestTypingWithoutMemory();
