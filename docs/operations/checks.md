@@ -57,7 +57,7 @@ No test is quarantined now.
 
 | Job | What it guards |
 |---|---|
-| `changes` | Whether a pull request changes anything beyond documentation; when it does not, the build jobs are skipped. |
+| `changes` | Whether a pull request changes anything beyond documentation; when it does not, the build jobs are skipped. A release pull request that adds only its notes and version lines skips them too ([Release](release.md#steps)). |
 | `docs` | The organization's documentation check, run from the pinned commit of `.github`, over the whole repository. |
 | `zizmor` | The workflows: injection, persisted credentials, permissions, unpinned actions. |
 | `checks` | `clang-format`, the family's rules (the float environment and nodiscard rules among them), the text header list, the litmus check, test hygiene and the labels of `linux-clang-20-asan`'s and `linux-parts`' tests, the layout fixture tables, the shader container's stamp, that the documentation site builds, and clang-tidy in a Release build, where the assertions compile out, and a Debug build, with them live, its findings in the library's own headers kept by the header filter `tools/tidy_filter.sh` prints. It runs on documentation changes too. |
