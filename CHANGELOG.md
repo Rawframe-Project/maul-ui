@@ -14,30 +14,33 @@ release could change the API, the ABI and every data format.
 
 This release gives an empty text field the height of a line, as browsers
 do, which can move a layout that holds one, and frames that lay out new
-text no longer allocate. No function or type changes, but as a minor
-release it has an ABI version of its own: a program is built again with
-its headers. Other layouts, and styles, line breaks, shaped text, glyph
-images and motion curves, are those of 1.3.15.
+text no longer take memory from the program's allocators. No function or
+type changes, but as a minor release it has an ABI version of its own: a
+program is built again with its headers. But for empty fields, layouts,
+draw lists and the accessibility tree built from a context are those of
+1.3.15, and so are styles, line breaks, shaped text, glyph images and
+motion curves.
 
 ### Changed
 
-- Editing: an empty block that is being edited (`muiTextBlock_SetEditing`)
-  measures the height of a line, where it was 0 by 0, and has that line's
-  baseline. A field whose height comes from its content no longer grows
+- Editing: an empty block opted into editing
+  (`muiTextBlock_SetEditing`), a read-only one too, measures the height
+  of a line, where it was 0 by 0, and has that line's baseline. A field whose height comes from its content no longer grows
   at the first letter, and what follows it while it is empty moves down
   by a line. In a row aligned by baselines, an empty field of any height
   lines up by its text's baseline and no longer by its bottom edge.
   Elsewhere a field with a height of its own, or stretched by its row,
-  does not move. Its width is still 0, and empty text that is not being
-  edited still takes no room. A program that opts an empty block into
+  does not move. Its width is still 0, and empty text that is not a
+  field still takes no room. A program that opts an empty block into
   editing or out of it now marks its nodes' content changed
   ([#542](https://github.com/Rawframe-Project/maul-ui/pull/542)).
 
 ### Fixed
 
-- Text: a frame that lays out a new text allocates nothing once the
-  service and the block have held one as long, as the documentation
-  says. Each such frame allocated new buffers for the text's items and
+- Text: a frame that lays out a new text takes no memory from the
+  service's allocator once the service and the block have held one as
+  long, as the documentation says; HarfBuzz still allocates from the C
+  library, as before. Each such frame allocated new buffers for the text's items and
   glyphs, for a password's bullets after every edit, and, with
   accessibility on, for an edited paragraph's words. Setting or editing
   a text still allocates in that call. A block now keeps the room of the
