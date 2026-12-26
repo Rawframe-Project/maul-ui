@@ -6,10 +6,14 @@
 // then frame after frame of pointer moves, presses and wheel scrolling,
 // focus moving, a hover's transition running, an editing field's caret
 // moving, layout and painting; neither allocator counts an allocation more
-// after the warm-up.
+// after the warm-up. Then a label's text is set anew and a letter typed or
+// erased in a field and in a password before each frame: setting a text
+// allocates in its own call, the frame that lays it out nothing, nor the
+// accessibility update that reads it.
 
 #include "test_harness.h"
 
+#include "maul-ui/access.h"
 #include "maul-ui/context.h"
 #include "maul-ui/draw.h"
 #include "maul-ui/event.h"
@@ -84,7 +88,12 @@ typedef struct Scene
     muiTextService* service;
     muiTextHost host;
     muiNodeId root;
+    muiNodeId label;
+    muiTextBlockId labelBlock;
     muiNodeId field;
+    muiTextBlockId fieldBlock;
+    muiNodeId password;
+    muiTextBlockId passwordBlock;
     muiNodeId scroller;
     uint64_t timeNs;
 } Scene;
@@ -178,10 +187,15 @@ static void MakeScene(Scene* scene)
     CHECK(muiNode_SetLayoutValues(context, scene->root, &layout, column) == mui_success,
           "a column");
     muiTextBlockId block = {0, 0};
-    (void)Label(scene, scene->root, "Settings, in a heading", &block);
-    scene->field = Label(scene, scene->root, "Name: Ada Lovelace", &block);
+    scene->label = Label(scene, scene->root, "Settings, in a heading", &scene->labelBlock);
+    scene->field = Label(scene, scene->root, "Name: Ada Lovelace", &scene->fieldBlock);
     muiTextEditRules edit = muiDefaultTextEditRules();
-    CHECK(muiTextBlock_SetEditing(scene->service, block, &edit) == mui_success, "editing");
+    CHECK(muiTextBlock_SetEditing(scene->service, scene->fieldBlock, &edit) == mui_success,
+          "editing");
+    scene->password = Label(scene, scene->root, "correct horse", &scene->passwordBlock);
+    edit.flags = mui_editPassword;
+    CHECK(muiTextBlock_SetEditing(scene->service, scene->passwordBlock, &edit) == mui_success,
+          "a password");
     layout.sizing.height = Length(150.0f);
     layout.scrollAxes = mui_scrollVertical;
     CHECK(muiNode_InsertChild(context, scene->root, scene->scroller, (muiNodeId){0, 0}) ==
@@ -257,6 +271,61 @@ static void Step(Scene* scene, uint32_t i)
     Frame(scene);
 }
 
+// Types a letter into a field at one frame and erases it at the next.
+static void Edit(Scene* scene, muiNodeId node, muiTextBlockId block, uint32_t i)
+{
+    bool changed = false;
+    muiResult edited =
+        i % 2 == 0 ? muiTextBlock_Type(scene->service, block, "x", 1, &changed)
+                   : muiTextBlock_Erase(scene->service, block, mui_deleteBackward, &changed);
+    CHECK(edited == mui_success && changed &&
+              muiNode_MarkContentChanged(scene->context, node) == mui_success,
+          "an edit");
+}
+
+// Sets the label's text and edits both fields, then runs a frame, with an
+// accessibility update when read: the allocations of both owners from the
+// frame on.
+static uint64_t ChangedFrame(Scene* scene, uint32_t i, bool read)
+{
+    static const char* const s_texts[] = {
+        "Score 1200",
+        "Score 1250, a new best of the week",
+        "Two lines\nof a longer score, 98,000",
+        "Score 7",
+    };
+    const char* text = s_texts[i % 4];
+    CHECK(muiTextBlock_SetText(scene->service, scene->labelBlock, text, strlen(text)) ==
+                  mui_success &&
+              muiNode_MarkContentChanged(scene->context, scene->label) == mui_success,
+          "a new text");
+    Edit(scene, scene->field, scene->fieldBlock, i);
+    Edit(scene, scene->password, scene->passwordBlock, i);
+    uint64_t before = scene->contextMemory.allocations + scene->textMemory.allocations;
+    Frame(scene);
+    muiAccessUpdate update;
+    CHECK(!read || muiNode_BuildAccessUpdate(scene->context, scene->root, &update) == mui_success,
+          "an update");
+    return scene->contextMemory.allocations + scene->textMemory.allocations - before;
+}
+
+// Frames of new text after as many to warm up; their allocations.
+static uint64_t ChangedFrames(Scene* scene, bool read)
+{
+    uint64_t allocated = 0;
+    for (uint32_t i = 0; i < 2 * FRAMES; i++)
+    {
+        uint64_t count = ChangedFrame(scene, i, read);
+        allocated += i < FRAMES ? 0 : count;
+    }
+    if (allocated != 0)
+    {
+        printf("%u frames of new text%s allocated %u times\n", (unsigned)FRAMES,
+               read ? ", read," : "", (unsigned)allocated);
+    }
+    return allocated;
+}
+
 int main(void)
 {
     Scene scene;
@@ -273,6 +342,12 @@ int main(void)
     }
     CHECK(scene.contextMemory.allocations == context.allocations, "the context allocates nothing");
     CHECK(scene.textMemory.allocations == text.allocations, "the text service allocates nothing");
+    CHECK(ChangedFrames(&scene, false) == 0, "a frame of new text allocates nothing");
+    CHECK(muiContext_SetAccessTextFunction(scene.context, muiReadAccessText, &scene.host) ==
+                  mui_success &&
+              muiNode_EnableAccess(scene.context, scene.root, true) == mui_success,
+          "read by assistive technology");
+    CHECK(ChangedFrames(&scene, true) == 0, "nor the update that reads it");
     muiDestroyContext(scene.context);
     muiDestroyTextService(scene.service);
     return s_failures == 0 ? 0 : 1;

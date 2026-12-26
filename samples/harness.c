@@ -77,6 +77,7 @@ int SampleOpen(Sample* sample)
     }
     mrhiDeviceDef deviceDef = mrhiDefaultDeviceDef();
     deviceDef.adapter = sample->adapter;
+    deviceDef.budgets.readbackBytes = SAMPLE_READBACK_BYTES;
     if (mrhiCreateDevice(sample->instance, &deviceDef, &sample->device, &request) != mrhi_success ||
         NextInstance(sample->instance, &record) != mrhi_success || record.outcome != mrhi_success)
     {

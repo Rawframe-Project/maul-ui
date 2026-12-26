@@ -373,20 +373,22 @@ static void TestKeptWords(void)
     }
     CHECK(same, "words kept through every edit as found afresh");
     FreeScene(&scene);
-    FailingAllocator failing = {0, 0};
-    scene = MakeScene(&failing);
-    node = AddText(&scene, s_nullNode, "ab cd\nef gh");
-    key = muiNode_GetHostKey(scene.context, node);
-    const muiTextBlockId failed = {(uint32_t)key, (uint32_t)(key >> 32)};
     const muiRect all = {0.0f, 0.0f, 1e6f, 1e6f};
     muiAccessContent content;
-    CHECK(muiReadAccessText(&scene.host, node, key, &all, &content) && content.marks.wordCount == 4,
-          "four words");
-    // Each allocation of a read after an edit fails in turn.
+    // Each allocation of the first read after an edit fails in turn, in a
+    // service of its own: a later one reads within the room kept.
     bool wordless = false;
     bool found = true;
     for (int failAt = 1; failAt <= 12; failAt++)
     {
+        FailingAllocator failing = {0, 0};
+        scene = MakeScene(&failing);
+        node = AddText(&scene, s_nullNode, "ab cd\nef gh");
+        key = muiNode_GetHostKey(scene.context, node);
+        const muiTextBlockId failed = {(uint32_t)key, (uint32_t)(key >> 32)};
+        CHECK(muiReadAccessText(&scene.host, node, key, &all, &content) &&
+                  content.marks.wordCount == 4,
+              "four words");
         CHECK(muiTextBlock_Replace(scene.service, failed, 2, 2, "x", 1) == mui_success &&
                   muiTextBlock_Replace(scene.service, failed, 2, 3, "", 0) == mui_success,
               "an edit");
@@ -396,9 +398,9 @@ static void TestKeptWords(void)
                                 content.marks.wordCount == 0);
         failing.failAt = 0;
         found = found && SameWords(&scene, node, key, "ab cd\nef gh", 11);
+        FreeScene(&scene);
     }
     CHECK(wordless && found, "no words when memory runs out, found whole the next time");
-    FreeScene(&scene);
     // A text read with no words keeps none, nor room for any: an edit
     // that leaves it without words, and one that adds one, follow.
     scene = MakeScene(NULL);

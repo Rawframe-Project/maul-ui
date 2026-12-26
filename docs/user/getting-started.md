@@ -26,6 +26,16 @@ cmake --build build
 cmake --install build --prefix <prefix>
 ```
 
+On Windows, choose Visual Studio's `clang-cl` toolset, and the configuration as you build:
+
+```sh
+cmake -B build -T ClangCL
+cmake --build build --config Release
+cmake --install build --config Release --prefix <prefix>
+```
+
+`ctest --test-dir build` runs the library's own tests, with `-C Release` on Windows.
+
 The install holds the headers, the library, a CMake package and a pkg-config file. A program takes the library as a package or as a subdirectory; both give the target `maul-ui::maul-ui`:
 
 ```cmake
