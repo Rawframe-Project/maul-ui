@@ -92,7 +92,7 @@ static muiResult ListFrame(muiContext* context, muiNodeId root, muiNodeId list,
 
 A list 300 units high holds a few dozen rows of its 10,000: those in its viewport and the overscan on each side. Scrolled to row 5,000, it holds the rows around that one. Items inserted, removed and moved (`muiNode_InsertVirtualItems`, `muiNode_RemoveVirtualItems`, `muiNode_MoveVirtualItem`) keep the rows bound to the items they show, and the scroll position steady: an item added above the viewport does not push what the user is reading.
 
-Items of unknown size start at the list's estimate and take their measured extent once they exist, and the scrollbar settles as more are measured. A list whose items have one fixed extent never measures them.
+Items of unknown size start at the list's estimate and take their measured extent once they exist, and the scrollbar settles as more are measured. A list whose items have one fixed extent never measures them. The context keeps an extent for every item of an estimated list, so its lists of them together hold at most `limits.virtualItems` items, 16,384 by default, and `muiNode_SetVirtualList` answers `mui_errorCapacity` past it. Raise the limit in the context's def for longer lists; lists of a fixed extent do not count.
 
 ## Popups
 
