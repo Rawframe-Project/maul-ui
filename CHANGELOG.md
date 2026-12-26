@@ -25,14 +25,15 @@ motion curves.
 
 - Editing: an empty block opted into editing
   (`muiTextBlock_SetEditing`), a read-only one too, measures the height
-  of a line, where it was 0 by 0, and has that line's baseline. A field whose height comes from its content no longer grows
-  at the first letter, and what follows it while it is empty moves down
-  by a line. In a row aligned by baselines, an empty field of any height
-  lines up by its text's baseline and no longer by its bottom edge.
-  Elsewhere a field with a height of its own, or stretched by its row,
-  does not move. Its width is still 0, and empty text that is not a
-  field still takes no room. A program that opts an empty block into
-  editing or out of it now marks its nodes' content changed
+  of a line, where it was 0 by 0, and has that line's baseline. A field
+  whose height comes from its content no longer grows at the first
+  letter, and what follows it while it is empty moves down by a line. In
+  a row aligned by baselines, an empty field of any height lines up by
+  its text's baseline and no longer by its bottom edge. Elsewhere a
+  field with a height of its own, or stretched by its row, does not
+  move. Its width is still 0, and empty text that is not a field still
+  takes no room. A program that opts an empty block into editing or out
+  of it now marks its nodes' content changed
   ([#542](https://github.com/Rawframe-Project/maul-ui/pull/542)).
 
 ### Fixed
@@ -40,11 +41,11 @@ motion curves.
 - Text: a frame that lays out a new text takes no memory from the
   service's allocator once the service and the block have held one as
   long, as the documentation says; HarfBuzz still allocates from the C
-  library, as before. Each such frame allocated new buffers for the text's items and
-  glyphs, for a password's bullets after every edit, and, with
-  accessibility on, for an edited paragraph's words. Setting or editing
-  a text still allocates in that call. A block now keeps the room of the
-  longest text it has had
+  library, as before. Each such frame allocated new buffers for the
+  text's items and glyphs, for a password's bullets after every edit,
+  and, with accessibility on, for an edited paragraph's words. Setting
+  or editing a text still allocates in that call. A block now keeps the
+  room of the longest text it has had
   ([#541](https://github.com/Rawframe-Project/maul-ui/pull/541)).
 
 ## [1.3.15](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.14...v1.3.15) (2026-12-22)
