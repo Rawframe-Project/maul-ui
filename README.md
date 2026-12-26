@@ -57,7 +57,7 @@ A screen that does not change costs next to nothing. The library starts no threa
 
 <img src="docs/media/one-list.webp" width="100%" alt="Three devices on a wall show the same lamp control: a flat screen in full color, a green character terminal, and a board of flip-dots. A slider moves, and the number, the bar and the buttons change on all three at once.">
 
-Maul UI never draws. It hands over plain data, and these three renderers read the same list in every frame: a GPU, a terminal of 30 by 22 characters, and a board of 84 by 112 discs that are either light or dark. The GPU one comes with the library as a reference; the other two were written for this clip, and each fits the list to the few characters or discs it has.
+Maul UI never draws. It hands over plain data, and these three renderers read the same list in every frame: a GPU, a terminal of 30 by 22 characters, and a board of 84 by 112 discs that are either light or dark. The GPU one comes with the library as a reference; the other two were written for this clip, and each fits the list to the few characters or discs it has. Blender drew the wall and the three devices around those pictures.
 
 So the interface fits the renderer you already have, and moves with you when you change it. The list has the same bytes on every platform, so a test can check a whole screen without opening a window.
 
@@ -106,8 +106,8 @@ Maul UI remembers its work. A frame in which nothing changed costs the same few 
 | Choose | If you need |
 |---|---|
 | Maul UI | An interface for players and customers: styled and animated, in left-to-right and right-to-left scripts, usable with a gamepad or a screen reader |
-| [Dear ImGui](https://github.com/ocornut/imgui) | Tools and debug windows in C++, quickly, with ready-made widgets and many backends. Its README says that right-to-left text, text shaping and accessibility are not supported |
-| [Clay](https://github.com/nicbarker/clay) | A small layout library: one header, no dependencies, the whole screen described anew each frame |
+| [Dear ImGui](https://github.com/ocornut/imgui/tree/v1.93.0) 1.93.0 | Tools and debug windows in C++, quickly, with ready-made widgets and many backends. [Its README](https://github.com/ocornut/imgui/blob/v1.93.0/docs/README.md) says that right-to-left text, text shaping and accessibility are not supported |
+| [Clay](https://github.com/nicbarker/clay/tree/v0.14) 0.14 | A small layout library: one header, no dependencies, the whole screen described anew each frame |
 
 Maul UI has no ready-made widgets. A button is a node with a style and a role, and the [samples](samples) show how to build the usual controls.
 
