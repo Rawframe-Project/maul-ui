@@ -133,6 +133,10 @@ static void Release(muiTextService* service)
     muiFreeBuffer(&service->allocator, &service->shapePoints);
     muiFreeBuffer(&service->allocator, &service->regionItems);
     muiFreeBuffer(&service->allocator, &service->regionGlyphs);
+    muiFreeBuffer(&service->allocator, &service->maskScratch.offsets);
+    muiFreeBuffer(&service->allocator, &service->maskScratch.mandatory);
+    muiFreeBuffer(&service->allocator, &service->maskScratch.runs);
+    muiFreeBuffer(&service->allocator, &service->accessRegion);
     muiFreeBuffer(&service->allocator, &service->lineItems);
     muiFreeBuffer(&service->allocator, &service->lineGlyphs);
     muiFreeBuffer(&service->allocator, &service->hitBoxes);
