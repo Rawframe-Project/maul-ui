@@ -1018,8 +1018,6 @@ static void TestDragAndEmpty(void)
     FreeScene(&scene);
 }
 
-// A password copies and cuts nothing; typed text types, control
-// characters are the keys'; the pointer through events.
 // The node's height in a column, laid out anew, and its text's baseline.
 static float HeightOf(Scene* scene, float* baselineOut)
 {
@@ -1035,8 +1033,8 @@ static float HeightOf(Scene* scene, float* baselineOut)
 
 // An empty field is as tall as a line, with its baseline, so that its
 // caret has room and the first letter typed moves nothing; empty text that
-// is not a field has neither (Chrome's inputs and editable elements, and
-// its empty blocks).
+// is not a field has neither (as browsers' inputs and editable elements,
+// and their empty blocks).
 static void TestEmptyHeight(void)
 {
     static const muiTextEditFlags s_flags[] = {0, mui_editMultiline, mui_editPassword};
@@ -1060,6 +1058,8 @@ static void TestEmptyHeight(void)
     }
 }
 
+// A password copies and cuts nothing; typed text types, control
+// characters are the keys'; the pointer through events.
 static void TestEvents(void)
 {
     Scene scene = MakeScene("pass", mui_editPassword);

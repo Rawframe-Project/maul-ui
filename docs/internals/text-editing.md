@@ -50,7 +50,7 @@ A block opted into editing with a field's rules (`muiTextBlock_SetEditing`, and 
 
 ## Keeping the caret in view
 
-An editing block's text scrolls in its content box: from where it was, just far enough that the caret shows on its line, a unit wide, then no further than the text reaches, so a shortened text comes back, as browsers' inputs and text areas do. The scroll folds into where lines start and the lines' tops, so painting, hits, carets, rectangles and vertical moves all work in points as drawn. Measuring and the first baseline stay unscrolled, since layout must not move with the caret. An empty editing block measures a line's height and has its baseline, as Chrome's inputs and editable elements do, where other empty text measures nothing and has none ([text_layout.c](../../src/text_layout.c)). A node that clips keeps the scrolled text inside its box.
+An editing block's text scrolls in its content box: from where it was, just far enough that the caret shows on its line, a unit wide, then no further than the text reaches, so a shortened text comes back, as browsers' inputs and text areas do. The scroll folds into where lines start and the lines' tops, so painting, hits, carets, rectangles and vertical moves all work in points as drawn. Measuring and the first baseline stay unscrolled, since layout must not move with the caret. An empty editing block measures a line's height and has its baseline, as the inputs and editable elements of Chrome and Firefox do, where other empty text measures nothing and has none ([text_layout.c](../../src/text_layout.c)). A node that clips keeps the scrolled text inside its box.
 
 ## Passwords
 
