@@ -10,6 +10,18 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.4.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.15...v1.4.0) (2026-12-26)
+
+
+### Added
+
+* **edit:** give an empty field the height of a line ([#542](https://github.com/Rawframe-Project/maul-ui/issues/542)) ([09b14e8](https://github.com/Rawframe-Project/maul-ui/commit/09b14e8ad857676d773c5dc088253625df6c5c33))
+
+
+### Fixed
+
+* **text:** allocate nothing in a frame that lays out new text ([#541](https://github.com/Rawframe-Project/maul-ui/issues/541)) ([1b24ddd](https://github.com/Rawframe-Project/maul-ui/commit/1b24dddd6d9022fa76e932782261207741688aaa))
+
 ## [1.3.15](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.14...v1.3.15) (2026-12-22)
 
 This release makes writing layout properties cheaper, and with it
