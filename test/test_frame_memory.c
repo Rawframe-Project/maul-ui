@@ -6,7 +6,9 @@
 // then frame after frame of pointer moves, presses and wheel scrolling,
 // focus moving, a hover's transition running, an editing field's caret
 // moving, layout and painting; neither allocator counts an allocation more
-// after the warm-up.
+// after the warm-up. Then a label's text is set anew and a letter typed or
+// erased before each frame: setting a text allocates in its own call, the
+// frame that lays it out nothing.
 
 #include "test_harness.h"
 
@@ -84,7 +86,10 @@ typedef struct Scene
     muiTextService* service;
     muiTextHost host;
     muiNodeId root;
+    muiNodeId label;
+    muiTextBlockId labelBlock;
     muiNodeId field;
+    muiTextBlockId fieldBlock;
     muiNodeId scroller;
     uint64_t timeNs;
 } Scene;
@@ -178,10 +183,11 @@ static void MakeScene(Scene* scene)
     CHECK(muiNode_SetLayoutValues(context, scene->root, &layout, column) == mui_success,
           "a column");
     muiTextBlockId block = {0, 0};
-    (void)Label(scene, scene->root, "Settings, in a heading", &block);
-    scene->field = Label(scene, scene->root, "Name: Ada Lovelace", &block);
+    scene->label = Label(scene, scene->root, "Settings, in a heading", &scene->labelBlock);
+    scene->field = Label(scene, scene->root, "Name: Ada Lovelace", &scene->fieldBlock);
     muiTextEditRules edit = muiDefaultTextEditRules();
-    CHECK(muiTextBlock_SetEditing(scene->service, block, &edit) == mui_success, "editing");
+    CHECK(muiTextBlock_SetEditing(scene->service, scene->fieldBlock, &edit) == mui_success,
+          "editing");
     layout.sizing.height = Length(150.0f);
     layout.scrollAxes = mui_scrollVertical;
     CHECK(muiNode_InsertChild(context, scene->root, scene->scroller, (muiNodeId){0, 0}) ==
@@ -257,6 +263,34 @@ static void Step(Scene* scene, uint32_t i)
     Frame(scene);
 }
 
+// Sets the label's text and types a letter into the field or erases it,
+// then runs a frame: the allocations the frame made, of both owners.
+static uint64_t ChangedFrame(Scene* scene, uint32_t i)
+{
+    static const char* const s_texts[] = {
+        "Score 1200",
+        "Score 1250, a new best of the week",
+        "Two lines\nof a longer score, 98,000",
+        "Score 7",
+    };
+    const char* text = s_texts[i % 4];
+    bool changed = false;
+    CHECK(muiTextBlock_SetText(scene->service, scene->labelBlock, text, strlen(text)) ==
+                  mui_success &&
+              muiNode_MarkContentChanged(scene->context, scene->label) == mui_success,
+          "a new text");
+    muiResult edited =
+        i % 2 == 0
+            ? muiTextBlock_Type(scene->service, scene->fieldBlock, "x", 1, &changed)
+            : muiTextBlock_Erase(scene->service, scene->fieldBlock, mui_deleteBackward, &changed);
+    CHECK(edited == mui_success && changed &&
+              muiNode_MarkContentChanged(scene->context, scene->field) == mui_success,
+          "an edit");
+    uint64_t before = scene->contextMemory.allocations + scene->textMemory.allocations;
+    Frame(scene);
+    return scene->contextMemory.allocations + scene->textMemory.allocations - before;
+}
+
 int main(void)
 {
     Scene scene;
@@ -273,6 +307,20 @@ int main(void)
     }
     CHECK(scene.contextMemory.allocations == context.allocations, "the context allocates nothing");
     CHECK(scene.textMemory.allocations == text.allocations, "the text service allocates nothing");
+    for (uint32_t i = 0; i < FRAMES; i++)
+    {
+        (void)ChangedFrame(&scene, i);
+    }
+    uint64_t allocated = 0;
+    for (uint32_t i = 0; i < FRAMES; i++)
+    {
+        allocated += ChangedFrame(&scene, i);
+    }
+    if (allocated != 0)
+    {
+        printf("%u frames of new text allocated %u times\n", (unsigned)FRAMES, (unsigned)allocated);
+    }
+    CHECK(allocated == 0, "a frame of new text allocates nothing");
     muiDestroyContext(scene.context);
     muiDestroyTextService(scene.service);
     return s_failures == 0 ? 0 : 1;

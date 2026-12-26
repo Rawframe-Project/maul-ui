@@ -55,6 +55,10 @@ struct muiTextService
     // The code points of an item being shaped and its context, and the
     // byte each starts at.
     muiBuffer shapePoints;
+    // Paragraphs shaped again after an edit, before they go in among the
+    // block's: their items and glyphs.
+    muiBuffer regionItems;
+    muiBuffer regionGlyphs;
     // A line shaped on its own: its items and glyphs.
     muiBuffer lineItems;
     muiBuffer lineGlyphs;
