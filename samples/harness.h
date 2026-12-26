@@ -28,6 +28,10 @@
 // The exit status of a sample skipped for want of an adapter.
 #define SAMPLE_SKIPPED 77
 
+// The largest frame read back, its rows rounded up to 256 bytes: 2,560 by
+// 1,600 pixels fit. Maul RHI's default, 1 MiB, holds 512 by 512.
+#define SAMPLE_READBACK_BYTES (16u << 20)
+
 typedef struct Sample
 {
     mrhiInstance* instance;
@@ -63,7 +67,8 @@ bool SampleTexture(Sample* sample, uint32_t width, uint32_t height, const uint8_
                    mrhiTextureId* textureOut);
 
 // Draws a list into a texture of a size, cleared to black, and reads it
-// back as RGBA8 sRGB bytes, width * height * 4 of them.
+// back as RGBA8 sRGB bytes, width * height * 4 of them. False for a frame
+// past SAMPLE_READBACK_BYTES, its rows rounded up to 256 bytes.
 bool SampleRender(Sample* sample, muiRhiRenderer* renderer, const muiDrawList* list, uint32_t width,
                   uint32_t height, uint8_t* pixels);
 

@@ -61,4 +61,16 @@ if(MAUL_UI_BUILD_TESTS)
     target_sources(test_surface_color PRIVATE surface_color.c)
     target_link_libraries(test_surface_color PRIVATE maul-ui-rhi maul-ui-window)
     target_include_directories(test_surface_color PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    # Frames of a window's size read back from a real device. The web's
+    # samples run in a page, which this needs no second one for.
+    if(NOT EMSCRIPTEN)
+        maul_add_test(sample_render)
+        target_sources(test_sample_render PRIVATE harness.c surface_color.c)
+        target_link_libraries(test_sample_render PRIVATE maul-ui-rhi maul-ui-window)
+        target_include_directories(test_sample_render PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        # hygiene: no GPU adapter locally; CI fails any skip
+        set_tests_properties(sample_render PROPERTIES SKIP_RETURN_CODE 77
+                             LABELS "sample_render;integration"
+                             FAIL_REGULAR_EXPRESSION "Validation Error")
+    endif()
 endif()
