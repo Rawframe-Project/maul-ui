@@ -1,59 +1,88 @@
-# Maul UI
+<h1 align="center">Maul UI</h1>
 
-An engine-agnostic retained UI core in C: layout, style, text, input, accessibility and a draw-command list.
+<p align="center"><b>The whole interface of your game or app, as a list of things to draw.</b><br>
+Layout, style, text, input and accessibility in C. You keep the window, the loop and the renderer.<br>
+Works in any engine. MIT.</p>
 
-[![CI](https://github.com/Rawframe-Project/maul-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Rawframe-Project/maul-ui/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/Rawframe-Project/maul-ui)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Rawframe-Project/maul-ui)](https://github.com/Rawframe-Project/maul-ui/releases)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Rawframe-Project/maul-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/Rawframe-Project/maul-ui)
+<p align="center">
+<a href="https://github.com/Rawframe-Project/maul-ui/actions/workflows/ci.yml"><img src="https://github.com/Rawframe-Project/maul-ui/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="https://github.com/Rawframe-Project/maul-ui/releases"><img src="https://img.shields.io/github/v/release/Rawframe-Project/maul-ui?color=ff7a1a" alt="Release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/Rawframe-Project/maul-ui?color=565d65" alt="License: MIT"></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/Rawframe-Project/maul-ui"><img src="https://api.scorecard.dev/projects/github.com/Rawframe-Project/maul-ui/badge" alt="OpenSSF Scorecard"></a>
+</p>
 
-A game, an engine or an application needs an interface that lays out like the web, looks the same on every machine, answers a mouse, a touch screen, a keyboard and a gamepad, and reads to a screen reader, without taking over its window, its renderer or its main loop. Maul UI is that interface's core. The program keeps its interface as a tree of nodes in a context, writes sizes, styles and content, and reads back rectangles and a list of draw commands for its own renderer.
+<p align="center"><img src="docs/media/hero.webp" width="100%" alt="Four interfaces, one after another. In a game's inventory, an axe is dragged into the weapon slot while the panel beside it compares the two weapons. In a chat, a message is typed and sent, among messages in English, Arabic, Japanese and Hindi. A settings page is worked by keys alone, and a preview follows. In a work app, a table of 12,480 orders is sorted, filtered and edited."></p>
 
-- **Layout:** CSS flexbox with wrapping, gaps, aspect ratios, absolute placement, baselines, right-to-left mirroring and safe areas, checked against Chrome on a corpus of over a thousand layouts.
-- **Style:** classes and node types with state variants, conditions on size and environment, design tokens and scoped themes, and transitions, timed or spring, in a fixed order of layers with no cascade to reason about.
-- **Text:** shaping, bidirectional text, font fallback, families and variable fonts, rich-text spans, and fields with selection, undo, input methods and passwords; glyph images as coverage, multi-channel distance fields and colour.
-- **Input:** hit testing through rounded clips and scrolling, hover and press, focus for up to eight players with keys and gamepads, drags and drops, sliders, scrolling with flings, popups, and exits that play out before a node goes.
-- **Lists:** virtual lists of a hundred thousand items that keep only what is near the viewport.
-- **Accessibility:** an accessibility tree with adapters for UI Automation, AT-SPI, NSAccessibility, UIAccessibility, Android and the web's ARIA.
-- **Drawing:** a renderer-agnostic draw list with clip chains and transforms that batch well, the same bytes on every platform, and an optional reference renderer on Maul RHI.
+<p align="center"><a href="docs/user/getting-started.md">Get started</a> · <a href="docs/README.md">Documentation</a> · <a href="https://rawframe-project.github.io/maul-ui/api.html">API reference</a></p>
 
-A screen that does not change costs no work per frame. The library starts no thread, allocates nothing during a frame, and calls the program back only inside the call that needs it.
+A game, a chat, a settings page, a work app: these four are real Maul UI interfaces, driven by pointer and keyboard events and drawn from its draw lists. They share no theme: the look is yours, down to the last line.
+
+## See it move
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/layout.webp" width="100%" alt="A shop page shrinks from 920 to 390 units wide. Its side bar becomes a bar at the bottom and three columns become two. Then the page switches to Arabic and mirrors, and grows back."><br><b>Layout.</b> CSS flexbox: the same tree fits a desktop and a phone, and mirrors for right-to-left languages.</td>
+<td width="50%"><img src="docs/media/text.webp" width="100%" alt="Messages are typed into one text field and sent: English, with a word selected and corrected, then Arabic from right to left, Japanese and Hindi."><br><b>Text.</b> The same field takes English, Arabic, Japanese and Hindi, with selection, undo, input methods and color emoji.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/media/keys.webp" width="100%" alt="A settings form is worked with Tab, arrows, Space and Enter. Beside it stands what a screen reader is told about each control, and the line of the focused one changes with it: Music, slider, 80."><br><b>Keyboard and screen reader.</b> Focus moves by key or gamepad, and assistive technology gets each control's name, role and value.</td>
+<td width="50%"><img src="docs/media/list.webp" width="100%" alt="A scroll bar is dragged through a list of 100,000 rows to its end and back, while a counter shows that between 15 and 21 of the rows exist as nodes."><br><b>Long lists.</b> A list of 100,000 rows of one height keeps only the rows in view, and a few around them, as nodes.</td>
+</tr>
+</table>
+
+## How it fits in
+
+<img src="docs/media/pipeline.svg" width="100%" alt="Your program sends input and time to Maul UI, which keeps the tree, the layout, the text and the focus. It gives back a draw list for your renderer and an access tree for the screen reader.">
+
+You build a tree of nodes once and change it when something changes. Each frame takes three calls and one loop:
+
+```c
+const muiLayoutInput space = {width, height, muiMeasureText, &text, nowNs};
+const muiDrawInput target = {1, pixelsPerUnit, muiPaintText, &text};
+muiDrawList list;
+if (muiNode_ComputeLayout(ui, screen, &space) == mui_success &&
+    muiNode_BuildDrawList(ui, screen, &target) == mui_success &&
+    muiContext_GetDrawList(ui, &list) == mui_success)
+{
+    for (uint32_t i = 0; i < list.commandCount; i++)
+    {
+        DrawCommand(&list, &list.commands[i]); // yours: a box, a shadow, an image or glyphs
+    }
+}
+```
+
+A screen that does not change costs next to nothing. The library starts no threads and calls your code only inside the call that needs it. Once a screen is built, a frame allocates nothing, unless it lays out a longer text than any before it. To write `DrawCommand`, see [Drawing](docs/user/drawing.md#writing-a-renderer).
+
+## One list, any renderer
+
+<img src="docs/media/one-list.webp" width="100%" alt="Three devices on a wall show the same lamp control: a flat screen in full color, a green character terminal, and a board of flip-dots. A slider moves, and the number, the bar and the buttons change on all three at once.">
+
+Maul UI never draws. It hands over plain data, and these three renderers read the same list in every frame: a GPU, a terminal of 30 by 22 characters, and a board of 84 by 112 discs that are either light or dark. The GPU one comes with the library as a reference; the other two were written for this clip, and each fits the list to the few characters or discs it has. Blender drew the wall and the three devices around those pictures.
+
+So the interface fits the renderer you already have, and moves with you when you change it. The list has the same bytes on every platform, so a test can check a whole screen without opening a window.
 
 ## Quick start
 
-It builds with CMake 3.25 or newer and GCC 14 or newer, Clang 19 or newer, or Apple Clang. Ubuntu 24.04's default compiler is GCC 13, which the build refuses, so there install GCC 14, with Git, CMake and the C++ compiler the text component builds HarfBuzz with, and tell CMake to use GCC 14:
-
-```sh
-sudo apt install git cmake gcc-14 g++
-export CC=gcc-14
-```
-
-Then, on Linux and macOS:
+You need CMake 3.25 and GCC 14, Clang 19, Apple Clang, or `clang-cl` on Windows, plus a C++ compiler for the text part. Your own code can be C17 or C++17.
 
 ```sh
 git clone https://github.com/Rawframe-Project/maul-ui.git
 cd maul-ui
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build
+cmake --install build --prefix /path/to/prefix
 ```
 
-A `build/` that GCC 13 already configured keeps that compiler and fails again ("GCC 14 or newer is required"). Remove it and configure again, with `CC` exported as above, then carry on with the rest of the block from `cmake --build build`:
-
-```sh
-rm -rf build && cmake -B build -DCMAKE_BUILD_TYPE=Release
-```
-
-On Windows the library builds with `clang-cl`, and on the web with Emscripten; [Getting started](docs/user/getting-started.md#requirements) lists what each needs.
-
-Install it with `cmake --install build --prefix <prefix>` and use it from CMake:
+On Windows, add `-T ClangCL` to the first `cmake` line and `--config Release` to the other two. Visual Studio needs its component "C++ Clang tools for Windows" for that.
 
 ```cmake
 find_package(maul-ui REQUIRED CONFIG)
 target_link_libraries(app PRIVATE maul-ui::maul-ui)
 ```
 
-or through pkg-config as `maul-ui`. The core fetches Maul Tween at configure time. The text component, on by default, fetches FreeType, HarfBuzz and Maul Unicode and needs a C++ compiler for HarfBuzz; `-DMAUL_UI_TEXT=OFF` builds the core alone. To see it in a window, build the samples with `-DMAUL_UI_WINDOW=ON -DMAUL_UI_RHI=ON`. [Getting started](docs/user/getting-started.md) has the options and a first screen.
+On Ubuntu 24.04 the default GCC 13 is too old: run `sudo apt install git cmake gcc-14 g++`, then `export CC=gcc-14`, and delete any `build/` folder made before that. pkg-config knows the library as `maul-ui`.
+
+Then build [your first screen](docs/user/getting-started.md#a-first-screen). To try the sample controls, menus, dialogs and pickers in a window, configure with `-DMAUL_UI_WINDOW=ON -DMAUL_UI_RHI=ON`.
 
 ## Platforms
 
@@ -66,21 +95,45 @@ or through pkg-config as `maul-ui`. The core fetches Maul Tween at configure tim
 | Linux | GCC 14 or Clang 19 | AT-SPI |
 | The web | Emscripten, or Clang's wasm32-wasi | ARIA |
 
-CI builds and tests every platform: the desktops on their runners, iOS in the simulator, Android in the emulator, the web under Node and in headless Chrome. The public headers are C17 and C++17, so any C or C++ program can include them; the library itself is C23.
+CI builds and tests all six, with iOS in the simulator, Android in the emulator and the web in Node and headless Chrome.
 
-## Documentation
+## How fast is it?
 
-- [The documentation site](https://rawframe-project.github.io/maul-ui/), with the API reference generated from the headers.
-- [User documentation](docs/README.md): one page per part of the library.
-- [How it works](docs/internals/overview.md) and [how to develop it](docs/operations/development.md).
-- [Changelog](CHANGELOG.md).
+Maul UI remembers its work. A frame in which nothing changed costs the same few hundred instructions however large the screen is, and a small change costs what it touches. Building a large screen from nothing is where it is slow: Dear ImGui and Clay, which describe the screen anew in each frame and do not shape its text, need far less time for that. The [performance page](docs/operations/performance.md) has the method, every number and the open targets.
 
-Maul UI belongs to the Maul family of standalone C libraries, which share one set of conventions. It depends on [Maul Tween](https://github.com/Rawframe-Project/maul-tween) for its curves and springs and on [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) for text, and its optional parts on [Maul Window](https://github.com/Rawframe-Project/maul-window) and [Maul RHI](https://github.com/Rawframe-Project/maul-rhi).
+## Maul UI, Dear ImGui or Clay?
+
+| Choose | If you need |
+|---|---|
+| Maul UI | An interface for players and customers: styled and animated, in left-to-right and right-to-left scripts, usable with a gamepad or a screen reader |
+| [Dear ImGui](https://github.com/ocornut/imgui/tree/v1.93.0) 1.93.0 | Tools and debug windows in C++, quickly, with ready-made widgets and many backends. [Its README](https://github.com/ocornut/imgui/blob/v1.93.0/docs/README.md) says that right-to-left text, text shaping and accessibility are not supported |
+| [Clay](https://github.com/nicbarker/clay/tree/v0.14) 0.14 | A small layout library: one header, no dependencies, the whole screen described anew each frame |
+
+Maul UI has no ready-made widgets. A button is a node with a style and a role, and the [samples](samples) show how to build the usual controls.
+
+## What is inside
+
+- **Style**: classes with hover, focus and pressed looks, conditions on size and device, themes, and transitions that run on a curve or a spring. A fixed order of layers decides, so there is no cascade to puzzle over.
+- **Layout**: flexbox tested against rectangles measured in Chrome, with gaps, aspect ratios, baselines, absolute placement and the safe areas of phones.
+- **Text**: font families, variable fonts, rich text, password fields, and glyphs as plain, distance-field or color images.
+- **Input**: mouse, touch, pen, keys and gamepads, with focus for up to eight players, drag and drop, sliders, flings and popups.
+- **Exits**: a removed node can play its way out before it goes.
+- **Drawing**: rounded clips, transforms, gradients, shadows and nine-slice images, in a list made to batch well.
+
+## Learn more
+
+[Layout](docs/user/layout.md) · [Styling](docs/user/styling.md) · [Text](docs/user/text.md) · [Input](docs/user/input.md) · [Accessibility](docs/user/accessibility.md) · [Testing](docs/user/testing.md) · [How it works](docs/internals/overview.md) · [Changelog](CHANGELOG.md)
+
+Maul UI is one of the Maul C libraries. It uses [Maul Tween](https://github.com/Rawframe-Project/maul-tween) for motion and [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) for text. The optional window glue and reference renderer use [Maul Window](https://github.com/Rawframe-Project/maul-window) and [Maul RHI](https://github.com/Rawframe-Project/maul-rhi).
+
+## Stable API
+
+Maul UI is at 1.x and stays there: a program that builds against one release builds against every later one. Layouts and draw lists keep the same bits across the patch releases of a minor version. The window glue and the reference renderer are outside this promise until the libraries they build on reach 1.0; see [Versions](docs/user/getting-started.md#versions).
 
 ## Contributing
 
-Issues are welcome. Pull requests are accepted for issues a maintainer has approved; see [CONTRIBUTING.md](https://github.com/Rawframe-Project/.github/blob/main/CONTRIBUTING.md). The project is developed with AI coding agents, directed and reviewed by its maintainers; outside contributions follow the [AI policy](https://github.com/Rawframe-Project/.github/blob/main/AI_POLICY.md).
+Bug reports and questions are welcome. Pull requests are accepted for issues a maintainer has approved; see [CONTRIBUTING.md](https://github.com/Rawframe-Project/.github/blob/main/CONTRIBUTING.md). Maul UI is developed with AI coding agents, directed and reviewed by its maintainers; outside contributions follow the [AI policy](https://github.com/Rawframe-Project/.github/blob/main/AI_POLICY.md).
 
 ## License
 
-MIT; see [LICENSE](LICENSE). The text component builds FreeType and HarfBuzz into the library, under their own licenses; [Licenses](docs/user/licenses.md) says what a program that ships it carries.
+[MIT](LICENSE). The text part, on by default, builds [FreeType](https://freetype.org) and [HarfBuzz](https://harfbuzz.github.io) into the library under their own licenses; [Licenses](docs/user/licenses.md) says what a program that ships them carries. With `-DMAUL_UI_TEXT=OFF` neither is included.
