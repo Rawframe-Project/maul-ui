@@ -10,6 +10,47 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.4.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.0...v1.4.1) (2026-12-27)
+
+This release brings the license texts that Maul UI owes. Some of its
+files follow other projects' code, and neither the files nor the package
+had those projects' copyright lines and licenses. No function or type
+changes, and layouts, styles, draw lists, line breaks, shaped text, glyph
+images, motion curves and the accessibility tree built from a context are
+those of 1.4.0.
+
+**If you ship a program with Maul UI inside, pass on the texts with it**,
+in its documentation or beside it: `LICENSE`, everything in `LICENSES/`,
+and the texts of the libraries built in. This holds for every earlier
+release too, from 0.0.1 on: they lack these texts, so take them from this
+one. [Licenses](https://github.com/Rawframe-Project/maul-ui/blob/v1.4.1/docs/user/licenses.md)
+lists what each is for.
+
+### Changed
+
+- Maul UI now builds with Maul Unicode 1.3.9 and Maul Tween 1.4.0, which
+  carry their own license texts. Maul Unicode's segmentation, script runs
+  and case conversion are faster, with the same results. A program that
+  also calls Maul Tween itself builds again with its headers, whose ABI
+  version is 1.4, and reads its notes: some results changed there, in
+  functions Maul UI does not call
+  ([#550](https://github.com/Rawframe-Project/maul-ui/pull/550)).
+
+### Fixed
+
+- The files that follow code from Android, puff, msdfgen, AccessKit and
+  Chromium, Flutter, Yoga, fdlibm, Oklab, Inigo Quilez and Evan Wallace
+  name them, with their copyright lines and licenses, and say what is
+  theirs and what is ours. The texts are in `LICENSES/`
+  ([#547](https://github.com/Rawframe-Project/maul-ui/issues/547),
+  [#548](https://github.com/Rawframe-Project/maul-ui/pull/548)).
+- An installed package carries license texts, where it had none:
+  `share/licenses/maul-ui/` holds `LICENSE`, the texts of `LICENSES/`,
+  and a folder each for Maul Tween, Maul Unicode, FreeType and HarfBuzz
+  where they are built in
+  ([#548](https://github.com/Rawframe-Project/maul-ui/pull/548),
+  [#550](https://github.com/Rawframe-Project/maul-ui/pull/550)).
+
 ## [1.4.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.15...v1.4.0) (2026-12-26)
 
 This release gives an empty text field the height of a line, as browsers
