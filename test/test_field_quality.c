@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Sirac Ozmen
+// Copyright (c) 2014 - 2026 Viktor Chlumsky (msdfgen)
 //
 // Distance fields measured against the shape: every third of Liberation
 // Sans's printable ASCII glyphs (glyphs 3 to 97 in its order, so every
@@ -14,6 +15,10 @@
 // by more than a quarter, and both within bounds just above what they
 // measure (a mean of 0.036 and 0.48% of the pixels). Run with --report for
 // the numbers.
+//
+// The median and the coverage from a distance are msdfgen's, as in
+// rhi/shaders/quad.frag; the rest is ours.
+// Their license is in LICENSES/MIT-msdfgen.txt.
 
 #include "test_harness.h"
 

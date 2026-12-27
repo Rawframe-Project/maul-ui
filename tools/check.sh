@@ -84,7 +84,7 @@ labels_for() {
     name=${name%.*}
     name=${name#test_}
     case "$path" in
-    *.md | LICENSE | .github/* | docs/* | bench/* | java/* | test/android/* | test/ios/*) ;;
+    *.md | LICENSE | LICENSES/* | .github/* | docs/* | bench/* | java/* | test/android/* | test/ios/*) ;;
     tools/check_*.py | tools/build_docs.py | tools/gen_api.py | tools/run_* | tools/build_android_app.sh) ;;
     tools/screen_reader* | tools/random_layouts.py | tools/layout_oracle.mjs | tools/size_report.py) ;;
     test/fuzz_* | tools/fuzz_seed.py) ;;

@@ -1,9 +1,14 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT AND Apache-2.0
 // Copyright (c) 2026 Sirac Ozmen
+// Copyright (C) 2007 The Android Open Source Project (FocusFinder)
 //
 // Directional navigation: Android's focus search over a grid, the beam,
 // weighted distances and ties, links that win, stop or fall back, layers
 // as scopes, and calls outside the contract.
+//
+// The functions named Oracle are altered from Android's FocusFinder.java.
+// Theirs: the comparison, step by step. Ours: C, and the rest of the file.
+// Their license is in LICENSES/Apache-2.0-android.txt.
 
 #include "test_harness.h"
 

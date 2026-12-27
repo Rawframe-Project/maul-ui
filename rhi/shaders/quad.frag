@@ -1,5 +1,9 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT AND CC0-1.0
 // Copyright (c) 2026 Sirac Ozmen
+// Evan Wallace, https://madebyevan.com/shaders/fast-rounded-rectangle-shadows
+// Copyright (c) Inigo Quilez (sdRoundedBox)
+// Copyright (c) 2020 Björn Ottosson (Oklab)
+// Copyright (c) 2014 - 2026 Viktor Chlumsky (msdfgen)
 //
 // The reference renderer's fragment entry "fs", by the
 // instance's kind:
@@ -29,6 +33,16 @@
 // brought back through each clip's transform, its parents' too, to a
 // depth of 16, an inverted clip keeping the outside. Colors are
 // premultiplied; coverage multiplies them.
+//
+// Four parts are altered from published code.
+// Theirs: Wallace's, the shadow (CC0): Gaussian, Erf, ShadowRow and the
+// four samples of Blurred; Quilez's, RoundedRect; Ottosson's, the matrices
+// of ToOklab and FromOklab; Chlumsky's, a field's median.
+// Ours: a corner radius for each corner in the shadow, the spread and the inset of a shadow, premultiplied
+// alpha, and everything else.
+// Their licenses are in LICENSES/CC0-1.0-wallace.txt,
+// LICENSES/MIT-quilez.txt, LICENSES/MIT-oklab.txt and
+// LICENSES/MIT-msdfgen.txt.
 
 #version 450
 

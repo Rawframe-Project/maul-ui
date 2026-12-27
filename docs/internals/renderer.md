@@ -28,7 +28,7 @@ Each frame, `muiRhiRenderer_AddPasses` adds the renderer's upload and draw passe
 
 ## Shapes, gradients and shadows
 
-Gradients come from the list's table in a second storage buffer, mixed in premultiplied Oklab as the core's transitions mix colors; a conic gradient finds its turn from the point's angle about the centre. Shadows are Gaussian blurs of their rounded shape in Evan Wallace's closed form, exact along one axis and four samples along the other. Their shape is spread with CSS's radius adjustment and drawn outside their box, or inside it when inset.
+Gradients come from the list's table in a second storage buffer, mixed in premultiplied Oklab as the core's transitions mix colors; a conic gradient finds its turn from the point's angle about the centre. Shadows are Gaussian blurs of their rounded shape in Evan Wallace's closed form, exact along one axis and four samples along the other. Their shape is spread with CSS's radius adjustment and drawn outside their box, or inside it when inset. The shadow is Wallace's shader (CC0) and the box's distance Inigo Quilez's (MIT), both altered.
 
 ## Images
 

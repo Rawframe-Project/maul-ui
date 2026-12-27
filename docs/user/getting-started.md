@@ -45,6 +45,8 @@ target_link_libraries(app PRIVATE maul-ui::maul-ui)
 
 or through pkg-config as `maul-ui`. The package accepts any 1.y release at or after the one a program asks for ([Versions](#versions)). [samples/minimal](../../samples/minimal) is a program built against an install alone.
 
+A program that ships with Maul UI inside ships its license texts too; the package has them in `share/licenses/maul-ui/` ([Licenses](licenses.md)).
+
 Maul Tween and the text component's dependencies are built into the library, so an installed library links with nothing more than the C library and libm. A program that links the static library through CMake links as C, though the library holds HarfBuzz's C++ objects; this build sets `LINKER_LANGUAGE C` for its own programs, and a program in a Visual Studio project should do the same to keep its C standard.
 
 ## Versions
