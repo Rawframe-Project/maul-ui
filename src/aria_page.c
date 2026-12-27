@@ -1,5 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT AND BSD-3-Clause
 // Copyright (c) 2026 Sirac Ozmen
+// Copyright 2013 The Flutter Authors. All rights reserved. (Flutter)
 //
 // The ARIA adapter's calls into the page, through Emscripten's EM_JS, or
 // imports without Emscripten. Each adapter's elements are kept in
@@ -8,6 +9,14 @@
 // invisible as Flutter makes its semantics (filter: opacity(0%),
 // transparent text): visibility or display would hide it from screen
 // readers too.
+//
+// The container's look and muiAriaJsAnnounce's live region are altered from
+// Flutter's semantics.dart and accessibility.dart.
+// Theirs: the filter that hides the container; the region filled in the
+// next turn of the event loop and emptied after 300 ms.
+// Ours: ariaNotify, the region emptied before it is filled, and the rest
+// of the file.
+// Their license is in LICENSES/BSD-3-Clause-flutter.txt.
 
 #include "allocator.h"
 #include "aria.h"

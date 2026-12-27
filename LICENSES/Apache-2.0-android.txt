@@ -1,5 +1,6 @@
 The Android Open Source Project, https://android.googlesource.com/platform/frameworks/base
 core/java/android/view/FocusFinder.java, Copyright (C) 2007 The Android Open Source Project
+core/java/android/view/View.java, Copyright (C) 2006 The Android Open Source Project
 core/java/android/widget/ScrollView.java, Copyright (C) 2006 The Android Open Source Project
 
 From its NOTICE file:

@@ -1,11 +1,25 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT AND BSD-3-Clause
 // Copyright (c) 2026 Sirac Ozmen
+// Copyright 2021 The AccessKit Authors. All rights reserved. (AccessKit's node.rs)
+// Copyright 2023 The AccessKit Authors. All rights reserved. (AccessKit's filters.rs)
+// Copyright 2021 The Chromium Authors. All rights reserved. (Chromium)
 //
 // The accessibility tree's consumer: the tree as platforms see it.
 // Filtering leaves out hidden subtrees and children clipped wholly out of
 // view, and flattens generic nodes into their children; names come from
 // labels, the nodes that label, or contents; bounds are carried into the
 // root's placement through every transform.
+//
+// Filtering and names are altered from filters.rs and node.rs in
+// AccessKit's consumer, the second derived from Chromium.
+// Theirs: which nodes are left out, alone or with their subtree, in what
+// order that is asked, and that the first past each clipped edge stays; a
+// name from the label, else the labelling nodes' joined by spaces, else
+// the labels and images inside.
+// Ours: C, labelled generic nodes shown, what holds the focus kept, ARIA's
+// roles named by content and what they read of it, and the rest of the file.
+// Their licenses are in LICENSES/MIT-accesskit.txt and
+// LICENSES/BSD-3-Clause-chromium.txt.
 
 #include "access_text.h"
 #include "access_tree_store.h"

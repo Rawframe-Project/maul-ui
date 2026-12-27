@@ -62,16 +62,19 @@ These files are altered versions of other projects' code, in whole or in the par
 
 | File | Follows | License | Text |
 |---|---|---|---|
-| [navigate.c](../../src/navigate.c), and `Toward` in [event.c](../../src/event.c) with `muiScrollIsNear` in [scroll.c](../../src/scroll.c) | Android's `FocusFinder` and `ScrollView` | Apache License 2.0 | [Apache-2.0-android.txt](../../LICENSES/Apache-2.0-android.txt) |
+| [navigate.c](../../src/navigate.c), and `Toward` in [event.c](../../src/event.c) with `muiScrollIsNear` in [scroll.c](../../src/scroll.c); `muiAndroidTraverse` in [android_text.c](../../src/android_text.c); the oracle in [test_navigate.c](../../test/test_navigate.c) | Android's `FocusFinder`, `ScrollView` and `View` | Apache License 2.0 | [Apache-2.0-android.txt](../../LICENSES/Apache-2.0-android.txt) |
 | [inflate.c](../../src/inflate.c) and [its table generator](../../tools/gen_inflate_tables.py) | Mark Adler's puff | zlib | [Zlib-puff.txt](../../LICENSES/Zlib-puff.txt) |
-| [multi_field.c](../../src/multi_field.c) | msdfgen | MIT | [MIT-msdfgen.txt](../../LICENSES/MIT-msdfgen.txt) |
+| [multi_field.c](../../src/multi_field.c), and the median and coverage in [test_field_quality.c](../../test/test_field_quality.c) | msdfgen | MIT | [MIT-msdfgen.txt](../../LICENSES/MIT-msdfgen.txt) |
 | [access.h](../../include/maul-ui/access.h) (the roles), [ns_roles.m](../../src/ns_roles.m), [atspi_roles.c](../../src/atspi_roles.c), [uia_props.c](../../src/uia_props.c), [android_node.c](../../src/android_node.c), [AccessProvider.java](../../java/maul/ui/AccessProvider.java) | AccessKit's roles and tables, derived from Chromium's | MIT, and BSD 3-Clause | [MIT-accesskit.txt](../../LICENSES/MIT-accesskit.txt), [BSD-3-Clause-chromium.txt](../../LICENSES/BSD-3-Clause-chromium.txt) |
+| The filter and the names in [access_view.c](../../src/access_view.c), `isAccessibilitySelectorAllowed` in [ns_node.m](../../src/ns_node.m) | AccessKit's consumer and macOS adapter, derived in part from Chromium | MIT, and BSD 3-Clause | The two above |
+| [ns_events.m](../../src/ns_events.m) | AccessKit's macOS adapter | MIT | [MIT-accesskit.txt](../../LICENSES/MIT-accesskit.txt) |
+| The traits in [uikit_traits.m](../../src/uikit_traits.m); the container's look and `muiAriaJsAnnounce` in [aria_page.c](../../src/aria_page.c) | Flutter's iOS and web semantics | BSD 3-Clause | [BSD-3-Clause-flutter.txt](../../LICENSES/BSD-3-Clause-flutter.txt) |
 | [color.c](../../src/color.c) | Björn Ottosson's Oklab conversion | MIT | [MIT-oklab.txt](../../LICENSES/MIT-oklab.txt) |
 | [solve.c](../../src/solve.c) (`AxisAnswers`) | Yoga's measure cache | MIT | [MIT-yoga.txt](../../LICENSES/MIT-yoga.txt) |
 | [motion_math.c](../../src/motion_math.c) (constants) | fdlibm | Sun's notice | [SunPro-fdlibm.txt](../../LICENSES/SunPro-fdlibm.txt) |
-| [quad.frag](../../rhi/shaders/quad.frag), [quad.wgsl](../../rhi/shaders/quad.wgsl) | Evan Wallace's shadow, Inigo Quilez's rounded box, Oklab and msdfgen's median | CC0 1.0, and MIT | [CC0-1.0-wallace.txt](../../LICENSES/CC0-1.0-wallace.txt), [MIT-quilez.txt](../../LICENSES/MIT-quilez.txt), and Oklab's and msdfgen's above |
+| [quad.frag](../../rhi/shaders/quad.frag), [quad.wgsl](../../rhi/shaders/quad.wgsl), and [quad_container.h](../../rhi/shaders/quad_container.h), which holds them compiled | Evan Wallace's shadow, Inigo Quilez's rounded box, Oklab and msdfgen's median | CC0 1.0, and MIT | [CC0-1.0-wallace.txt](../../LICENSES/CC0-1.0-wallace.txt), [MIT-quilez.txt](../../LICENSES/MIT-quilez.txt), and Oklab's and msdfgen's above |
 
-The other files were compared with the sources they could come from (issue 547) and are our own, some after a published method that they or these pages name. [Licenses](../user/licenses.md) says what a program that ships the library carries.
+Other files name a project whose behavior or published method they follow, in code of our own; [issue 547](https://github.com/Rawframe-Project/maul-ui/issues/547) answers for each of them, and says how the rest were compared. [Licenses](../user/licenses.md) says what a program that ships the library carries.
 
 ## What lives where
 

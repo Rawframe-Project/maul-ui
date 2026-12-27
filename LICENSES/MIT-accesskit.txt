@@ -2,7 +2,8 @@ AccessKit, https://github.com/AccessKit/accesskit
 Copyright 2021 The AccessKit Authors. All rights reserved.
 Its authors, from its AUTHORS file: Matt Campbell, Arnold Loubriat,
 Google LLC, Leonard de Ruijter.
-Its role lists are derived from Chromium's; see BSD-3-Clause-chromium.txt.
+Its role lists and parts of its consumer and adapters are derived from
+Chromium's; see BSD-3-Clause-chromium.txt.
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated

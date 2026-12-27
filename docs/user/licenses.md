@@ -8,10 +8,11 @@ A program that contains Maul UI carries `LICENSE` and the texts in `LICENSES/`, 
 
 | From | What | License |
 |---|---|---|
-| [Android](https://source.android.com) | Directional focus, and scrolling before it | Apache License 2.0 |
+| [Android](https://source.android.com) | Directional focus, scrolling before it, and moving through text with TalkBack | Apache License 2.0 |
 | [puff](https://github.com/madler/zlib/tree/master/contrib/puff) | Reading compressed images in fonts | zlib |
 | [msdfgen](https://github.com/Chlumsky/msdfgen) | Multi-channel distance fields | MIT |
-| [AccessKit](https://github.com/AccessKit/accesskit), derived from [Chromium](https://www.chromium.org) | Accessibility roles and their platforms' equivalents | MIT, and BSD 3-Clause |
+| [AccessKit](https://github.com/AccessKit/accesskit), derived from [Chromium](https://www.chromium.org) | Accessibility roles and their platforms' equivalents, what screen readers are shown, and the macOS adapter's notifications | MIT, and BSD 3-Clause |
+| [Flutter](https://github.com/flutter/flutter) | VoiceOver's traits on iOS, and announcements on the web | BSD 3-Clause |
 | [Oklab](https://bottosson.github.io/posts/oklab/) | Color conversion | MIT |
 | [Yoga](https://github.com/facebook/yoga) | A rule of the layout cache | MIT |
 | [fdlibm](https://www.netlib.org/fdlibm/) | Constants of the library's math | Sun's notice |
@@ -20,19 +21,21 @@ A program that contains Maul UI carries `LICENSE` and the texts in `LICENSES/`, 
 
 [Where the code comes from](../internals/overview.md#where-the-code-comes-from) names the files.
 
-The library always contains [Maul Tween](https://github.com/Rawframe-Project/maul-tween) 1.0.0, under the MIT license, fetched at its release tag ([Tween.cmake](../../cmake/Tween.cmake)).
+The library always contains [Maul Tween](https://github.com/Rawframe-Project/maul-tween) 1.0.0, under the MIT license, fetched at its release tag ([Tween.cmake](../../cmake/Tween.cmake)). It holds code that follows other projects, Robert Penner's easing equations among them, and that release carries none of their texts: until Maul UI takes one that does, a program finds what it owes in [Maul Tween's issue 402](https://github.com/Rawframe-Project/maul-tween/issues/402).
 
-With the text component (`MAUL_UI_TEXT`, on by default), the library contains two outside libraries, built from their release archives, each checked by its SHA-256 at configure time ([TextDependencies.cmake](../../cmake/TextDependencies.cmake)). Neither is kept in this repository.
+With the text component (`MAUL_UI_TEXT`, on by default), the library contains two outside libraries, built from their release archives, each checked by its SHA-256 at configure time ([TextDependencies.cmake](../../cmake/TextDependencies.cmake)), and Maul Unicode. None is kept in this repository.
 
 | Library | Version | License |
 |---|---|---|
 | [FreeType](https://freetype.org) | 2.14.3 | FreeType License (BSD-style, with credit), or GPL 2 |
 | [HarfBuzz](https://harfbuzz.github.io) | 14.5.1 | MIT ("Old MIT") |
-| [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) | 1.3.2 | MIT |
+| [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) | 1.3.2 | MIT, and Unicode License v3 with ICU's license for its data and the code that follows ICU |
 
 A program that ships Maul UI with text carries their license texts (`freetype/` and `harfbuzz/` in the installed folder) and FreeType's credit, for example in its about box or its notices:
 
 > Portions of this software are copyright © The FreeType Project (https://freetype.org). All rights reserved.
+
+Maul Unicode 1.3.2 does not carry the Unicode License's text or ICU's either. Until Maul UI takes a release that does, a program with text adds them itself: the [Unicode License v3](https://www.unicode.org/license.txt), and ICU's as [Maul Unicode's issue 376](https://github.com/Rawframe-Project/maul-unicode/issues/376) says.
 
 With the text component off, the library contains none of these three. The library contains no font: fonts are the program's, under their own licenses.
 
