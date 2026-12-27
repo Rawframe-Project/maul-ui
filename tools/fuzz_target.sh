@@ -178,10 +178,12 @@ elif [ "$mode" = times ]; then
         printf "  %-13s %6d inputs %9.1f s\n", \
           (b > bands ? "3000 ms on" : "under " below[b] " ms"), n[b], time[b] / 1000
     }' "$log")
-  awk '/^Running: / { if (open != "") print open; open = substr($0, 10) }
-    /^Executed .* in [0-9]+ ms$/ { open = "" }
-    END { if (open != "") print open }' "$log" >"$inputs.unfinished"
-  keep unfinished <"$inputs.unfinished" || ran=0
+  if [ "$ran" = 0 ]; then
+    awk '/^Running: / { if (open != "") print open; open = substr($0, 10) }
+      /^Executed .* in [0-9]+ ms$/ { open = "" }
+      END { if (open != "") print open }' "$log" >"$inputs.unfinished"
+    keep unfinished <"$inputs.unfinished" || ran=0
+  fi
   if [ -n "$slow" ]; then
     awk -v slow="$slow" '/^Executed .* in [0-9]+ ms$/ && $(NF - 1) + 0 > slow + 0 {
       sub(/^Executed /, ""); sub(/ in [0-9]+ ms$/, ""); print }' "$log" >"$inputs.slow"

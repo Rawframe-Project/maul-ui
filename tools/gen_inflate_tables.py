@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: MIT AND Zlib
 # Copyright (c) 2026 Sirac Ozmen
+# Copyright (C) 2002-2013 Mark Adler (puff)
 #
 # Writes src/generated/inflate_tables.h, a family file: the two codes of
 # a fixed DEFLATE block (RFC 1951 section 3.2.6) as src/inflate.c's
 # Huffman tables, built here exactly as its Build would build them, so a
 # fixed block reads them in place of building both each time.
+#
+# build mirrors src/inflate.c's Build, whose counts and sorted symbols are
+# puff's; that file says what is theirs. Their license is in
+# LICENSES/Zlib-puff.txt.
 #
 # usage: gen_inflate_tables.py [--check]
 #   --check  fail when the file differs from what would be written
