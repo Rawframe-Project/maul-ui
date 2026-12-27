@@ -10,6 +10,14 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.4.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.0...v1.4.1) (2026-12-27)
+
+
+### Fixed
+
+* **build:** take Maul Tween 1.4.0 and Maul Unicode 1.3.9 ([#550](https://github.com/Rawframe-Project/maul-ui/issues/550)) ([702e7ff](https://github.com/Rawframe-Project/maul-ui/commit/702e7fff044bb2ddf4b2f938a52639ffa4549c6d))
+* credit the code some files follow ([#548](https://github.com/Rawframe-Project/maul-ui/issues/548)) ([0b0948e](https://github.com/Rawframe-Project/maul-ui/commit/0b0948eaf4ab5136cff658292420f7c84b10ceb6))
+
 ## [1.4.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.3.15...v1.4.0) (2026-12-26)
 
 This release gives an empty text field the height of a line, as browsers
