@@ -740,10 +740,12 @@ if(MAUL_UI_INSTALL)
         list(REMOVE_ITEM MAUL_PUBLIC_HEADERS ${mui_text_headers})
     endif()
     include(cmake/Install.cmake)
+    include(cmake/Licenses.cmake)
     if(MAUL_UI_TEST_PACKAGE AND MAUL_UI_BUILD_TESTS)
         add_test(NAME package COMMAND ${CMAKE_COMMAND} -DBINARY_DIR=${PROJECT_BINARY_DIR}
                  -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -DGENERATOR=${CMAKE_GENERATOR}
                  -DC_COMPILER=${CMAKE_C_COMPILER} -DSHARED=${MAUL_UI_BUILD_SHARED}
+                 -DTEXT=${MAUL_UI_TEXT} -DSYSTEM_LIBRARIES=${MAUL_UI_TEXT_SYSTEM_LIBRARIES}
                  -P ${PROJECT_SOURCE_DIR}/cmake/PackageTest.cmake)
         set_tests_properties(package PROPERTIES LABELS package)
     endif()

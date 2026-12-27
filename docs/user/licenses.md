@@ -1,8 +1,24 @@
 # Licenses
 
-Maul UI is under the MIT license ([LICENSE](../../LICENSE)).
+Maul UI is under the MIT license ([LICENSE](../../LICENSE)). Some of its files follow other projects' code and stay under those projects' licenses too; their texts are in [LICENSES/](../../LICENSES).
 
 ## What a program ships
+
+A program that contains Maul UI carries `LICENSE` and the texts in `LICENSES/`, whichever parts it builds. An installed package has them in `share/licenses/maul-ui/`, and in a folder of its own there the license of each library built into it.
+
+| From | What | License |
+|---|---|---|
+| [Android](https://source.android.com) | Directional focus, and scrolling before it | Apache License 2.0 |
+| [puff](https://github.com/madler/zlib/tree/master/contrib/puff) | Reading compressed images in fonts | zlib |
+| [msdfgen](https://github.com/Chlumsky/msdfgen) | Multi-channel distance fields | MIT |
+| [AccessKit](https://github.com/AccessKit/accesskit), derived from [Chromium](https://www.chromium.org) | Accessibility roles and their platforms' equivalents | MIT, and BSD 3-Clause |
+| [Oklab](https://bottosson.github.io/posts/oklab/) | Color conversion | MIT |
+| [Yoga](https://github.com/facebook/yoga) | A rule of the layout cache | MIT |
+| [fdlibm](https://www.netlib.org/fdlibm/) | Constants of the library's math | Sun's notice |
+| [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d/) | A rounded box, in the reference renderer only | MIT |
+| [Evan Wallace](https://madebyevan.com/shaders/fast-rounded-rectangle-shadows/) | Shadows, in the reference renderer only | CC0 1.0 |
+
+[Where the code comes from](../internals/overview.md#where-the-code-comes-from) names the files.
 
 The library always contains [Maul Tween](https://github.com/Rawframe-Project/maul-tween) 1.0.0, under the MIT license, fetched at its release tag ([Tween.cmake](../../cmake/Tween.cmake)).
 
@@ -14,11 +30,11 @@ With the text component (`MAUL_UI_TEXT`, on by default), the library contains tw
 | [HarfBuzz](https://harfbuzz.github.io) | 14.5.1 | MIT ("Old MIT") |
 | [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) | 1.3.2 | MIT |
 
-A program that ships Maul UI with text carries FreeType's credit, for example in its about box or its notices:
+A program that ships Maul UI with text carries their license texts (`freetype/` and `harfbuzz/` in the installed folder) and FreeType's credit, for example in its about box or its notices:
 
 > Portions of this software are copyright © The FreeType Project (https://freetype.org). All rights reserved.
 
-With the text component off, the library contains none of them. The library contains no font: fonts are the program's, under their own licenses.
+With the text component off, the library contains none of these three. The library contains no font: fonts are the program's, under their own licenses.
 
 The reference renderer and the window glue link Maul RHI and Maul Window, both MIT.
 

@@ -23,7 +23,7 @@ Nothing is built until the host enables a root (`muiNode_EnableAccess`), up to `
 
 Every node is a node of the accessibility tree. Its id is its handle packed in 64 bits, generation high, so a reused slot is new to the platform. Its role is `mui_roleGeneric` until the host gives one, and the consumer flattens generic nodes, so layout-only nodes cost a reader nothing.
 
-Roles are a closed, append-only enum: AccessKit's roles less the browser's document internals (text runs, layout tables, frames, PDF and graphics roles, DPUB, HTML-only parts). Every role left is one every platform can express.
+Roles are a closed, append-only enum: AccessKit's roles less the browser's document internals (text runs, layout tables, frames, PDF and graphics roles, DPUB, HTML-only parts). Every role left is one every platform can express. The list, and most of the tables that give each role its platform's, are altered from AccessKit's, which derives them from Chromium's ([Where the code comes from](overview.md#where-the-code-comes-from)).
 
 **From the host:** the role; seven texts (label, description, value, placeholder, keyboard shortcut, role description, state description), well-formed UTF-8 without NUL, copied; flags (hidden, read only, required, multiselectable, busy, checkable, mixed, selectable, expandable, expanded, clickable); relations (labelled by, described by, controls, details, flows to, active descendant, error message, popup for); and typed values (level, position and set size, table rows and columns, live, has popup, orientation, sort, invalid, current). Texts and links are allocated when set and freed when replaced, cleared or their node is destroyed.
 

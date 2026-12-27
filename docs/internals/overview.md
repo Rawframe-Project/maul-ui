@@ -56,6 +56,23 @@ A function the context is running may read the context but not change it. A chan
 
 Host code may also not change another object the running call reads. A text component call given a `muiTextHost` holds the host's context for the whole call ([context_hold.h](../../src/context_hold.h)): the service's allocator, FreeType's memory through it and the clipboard writer may read that context, and a change to it is refused and counted as if the context's own host code made it. Without the hold, an allocator that destroyed the context while the service laid a text out made the call read freed memory. No other call reads a second object across host code: an atlas reads its service's font record only before it allocates, an access tree reads an update only before it reports changes, and an adapter's tree is its own.
 
+## Where the code comes from
+
+These files are altered versions of other projects' code, in whole or in the part named. Each opens with both copyright lines, the license identifiers, and what is theirs and what is ours.
+
+| File | Follows | License | Text |
+|---|---|---|---|
+| [navigate.c](../../src/navigate.c), and `Toward` in [event.c](../../src/event.c) with `muiScrollIsNear` in [scroll.c](../../src/scroll.c) | Android's `FocusFinder` and `ScrollView` | Apache License 2.0 | [Apache-2.0-android.txt](../../LICENSES/Apache-2.0-android.txt) |
+| [inflate.c](../../src/inflate.c) and [its table generator](../../tools/gen_inflate_tables.py) | Mark Adler's puff | zlib | [Zlib-puff.txt](../../LICENSES/Zlib-puff.txt) |
+| [multi_field.c](../../src/multi_field.c) | msdfgen | MIT | [MIT-msdfgen.txt](../../LICENSES/MIT-msdfgen.txt) |
+| [access.h](../../include/maul-ui/access.h) (the roles), [ns_roles.m](../../src/ns_roles.m), [atspi_roles.c](../../src/atspi_roles.c), [uia_props.c](../../src/uia_props.c), [android_node.c](../../src/android_node.c), [AccessProvider.java](../../java/maul/ui/AccessProvider.java) | AccessKit's roles and tables, derived from Chromium's | MIT, and BSD 3-Clause | [MIT-accesskit.txt](../../LICENSES/MIT-accesskit.txt), [BSD-3-Clause-chromium.txt](../../LICENSES/BSD-3-Clause-chromium.txt) |
+| [color.c](../../src/color.c) | Björn Ottosson's Oklab conversion | MIT | [MIT-oklab.txt](../../LICENSES/MIT-oklab.txt) |
+| [solve.c](../../src/solve.c) (`AxisAnswers`) | Yoga's measure cache | MIT | [MIT-yoga.txt](../../LICENSES/MIT-yoga.txt) |
+| [motion_math.c](../../src/motion_math.c) (constants) | fdlibm | Sun's notice | [SunPro-fdlibm.txt](../../LICENSES/SunPro-fdlibm.txt) |
+| [quad.frag](../../rhi/shaders/quad.frag), [quad.wgsl](../../rhi/shaders/quad.wgsl) | Evan Wallace's shadow, Inigo Quilez's rounded box, Oklab and msdfgen's median | CC0 1.0, and MIT | [CC0-1.0-wallace.txt](../../LICENSES/CC0-1.0-wallace.txt), [MIT-quilez.txt](../../LICENSES/MIT-quilez.txt), and Oklab's and msdfgen's above |
+
+The other files were compared with the sources they could come from (issue 547) and are our own, some after a published method that they or these pages name. [Licenses](../user/licenses.md) says what a program that ships the library carries.
+
 ## What lives where
 
 - [Node tree](node-tree.md): the context block, ids, links and dirty tracking.
