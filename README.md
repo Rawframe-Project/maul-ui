@@ -99,7 +99,14 @@ CI builds and tests all six, with iOS in the simulator, Android in the emulator 
 
 ## How fast is it?
 
-Maul UI remembers its work. A frame in which nothing changed costs the same few hundred instructions however large the screen is, and a small change costs what it touches. Building a large screen from nothing is where it is slow: Dear ImGui and Clay, which describe the screen anew in each frame and do not shape its text, need far less time for that. The [performance page](docs/operations/performance.md) has the method, every number and the open targets.
+<img src="docs/media/benchmark.svg" width="100%" alt="Maul UI against Yoga 3.2.2, layout: edit one label of 5,001 nodes 4.64 to 158 µs, resize the list 337 to 1,062 µs, build the list 1,187 to 2,643 µs. Maul UI against Clay 0.14, layout: edit one label of 5,001 nodes 4.64 to 366 µs, resize the list 337 to 366 µs, build the list 1,187 to 366 µs. Maul UI against Dear ImGui 1.93.0, a whole screen: a frame, nothing changed 0.036 to 77.5 µs, a frame, 50 rows changed 119 to 77.5 µs, build it and draw once 1,860 to 77.5 µs. Maul UI against RmlUi 6.3, a whole screen: a frame, nothing changed 0.036 to 247 µs, a frame, 50 rows changed 119 to 24,700 µs, build it and draw once 1,860 to 36,600 µs. Maul UI against HarfBuzz 14.5.1, a new paragraph: Arabic 197 to 186 µs, Latin 80.9 to 44.6 µs, Japanese 150 to 23.2 µs.">
+
+Each heading is one match. The bar runs to the side of the winner, orange for Maul UI and grey for the rival, and the two times stand on the right.
+
+- **Ahead:** Maul UI remembers its work. A frame in which nothing changed costs almost nothing, and a small change costs what it touches.
+- **Behind:** a large screen built from nothing, and new text. Dear ImGui and Clay do less there: they describe the screen anew in each frame and do not shape its text. HarfBuzz shapes a paragraph, but breaks no lines and picks no fonts.
+
+The times were taken while other jobs ran, so a difference of a few percent means nothing. The [performance page](docs/operations/performance.md) has the method, every number and the open targets.
 
 ## Maul UI, Dear ImGui or Clay?
 
