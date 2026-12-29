@@ -141,6 +141,21 @@ static void TestEach(void)
               bench.told[0].child == 5 && bench.told[1].change == mui_shownAdded &&
               bench.told[1].parent == 3 && bench.told[1].child == 5,
           "a child moved to another parent");
+    // Back to a parent before it in the tree: still told gone first.
+    CHECK(Send(&bench, 1, (const Line[]){{4, 0, {5}}, {3, 0, {0}}}, 2) && bench.count == 2 &&
+              bench.told[0].change == mui_shownRemoved && bench.told[0].parent == 3 &&
+              bench.told[0].child == 5 && bench.told[1].change == mui_shownAdded &&
+              bench.told[1].parent == 4 && bench.told[1].child == 5,
+          "a child moved to a parent before its own");
+    // Moved so again while a child beside it goes.
+    CHECK(Send(&bench, 1, (const Line[]){{3, 0, {7, 8}}, {7, 0, {0}}, {8, 0, {0}}}, 3) &&
+              ToldOne(&bench, mui_shownMany, 3, 0),
+          "two children come");
+    CHECK(Send(&bench, 1, (const Line[]){{4, 0, {5, 7}}, {3, 0, {0}}}, 2) && bench.count == 2 &&
+              bench.told[0].change == mui_shownMany && bench.told[0].parent == 3 &&
+              bench.told[1].change == mui_shownAdded && bench.told[1].parent == 4 &&
+              bench.told[1].child == 7,
+          "a child moved to a parent before its own as one beside it went");
     // What is not compared but remembered is not told.
     const muiAccessNode bare = {.id = 3, .role = mui_roleButton};
     const muiAccessUpdate update = {(const muiAccessNode*[]){&bare}, 1, NULL, 0, 1, 0};
@@ -240,6 +255,48 @@ static bool Expected(const Lists* old, const Lists* now, uint64_t parent, Change
     return added + removed != 0 || !ordered;
 }
 
+// Where a parent was told of, or -1.
+static int ToldAt(const Bench* bench, uint64_t parent)
+{
+    for (uint32_t i = 0; i < bench->count; i++)
+    {
+        if (bench->told[i].parent == parent)
+        {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+// Whether every child that moved between two parents that stayed was told
+// gone from the one before it was told of at the other. Two parents that
+// both lost and gained have no order that serves both.
+static bool GoneFirst(const Bench* bench, const Lists* old, const Lists* now)
+{
+    for (uint64_t from = 1; from <= Nodes; from++)
+    {
+        for (uint32_t i = 0; now->shown[from] && i < old->count[from]; i++)
+        {
+            for (uint64_t to = 1; to <= Nodes; to++)
+            {
+                if (to == from || !old->shown[to] || !Holds(now, to, old->children[from][i]))
+                {
+                    continue;
+                }
+                int gone = ToldAt(bench, from);
+                int come = ToldAt(bench, to);
+                bool both = gone >= 0 && come >= 0 && bench->told[gone].change == mui_shownMany &&
+                            bench->told[come].change == mui_shownMany;
+                if (gone < 0 || come < 0 || (gone > come && !both))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 static uint32_t Random(uint32_t* state, uint32_t below)
 {
     *state = *state * 1664525u + 1013904223u;
@@ -317,7 +374,7 @@ static void TestRandom(void)
             }
             ok = ok && told;
         }
-        ok = ok && bench.count == expected;
+        ok = ok && bench.count == expected && GoneFirst(&bench, &s_old, &s_now);
     }
     CHECK(ok, "random updates told as a comparison of the lists tells");
     Close(&bench);

@@ -66,9 +66,11 @@ void muiShownInit(muiShown* shown, void* block, uint32_t nodes);
 void muiShownRemember(muiShown* shown, const muiAccessTree* tree, uint64_t* scratch);
 
 // Tells of each parent, shown before and now, whose shown children are
-// not those remembered, parents first; then remembers what is shown. The
-// child is the one that came or went, else 0. Nothing is told under a
-// node that itself came or went.
+// not those remembered; then remembers what is shown. The child is the one
+// that came or went, else 0. Nothing is told under a node that itself came
+// or went. Parents that lost children come first, those that lost one and
+// no more before the others, so a child that moved is told gone before it
+// is told where it is, and a client that keeps nodes by id keeps it.
 typedef void (*muiShownFunction)(void* user, muiShownChange change, uint64_t parent,
                                  uint64_t child);
 void muiShownCompare(muiShown* shown, const muiAccessTree* tree, uint64_t* scratch,

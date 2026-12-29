@@ -132,24 +132,50 @@ static void CountRemoved(muiShown* shown)
     }
 }
 
-static void TellOf(const muiShown* shown, uint32_t slot, muiShownFunction tell, void* user)
+// What a parent's tally comes to: false for nothing.
+MUI_NODISCARD static bool ChangeOf(const muiShownTally* tally, muiShownChange* changeOut)
 {
-    const muiShownTally* tally = &shown->tallies[slot - 1];
-    uint64_t parent = shown->now[slot - 1].id;
     uint32_t changed = tally->added + tally->removed;
-    if (changed == 0 && tally->reordered)
+    if (changed == 1 && !tally->reordered)
     {
-        tell(user, mui_shownReordered, parent, 0);
+        *changeOut = tally->added != 0 ? mui_shownAdded : mui_shownRemoved;
     }
-    else if (changed == 1 && !tally->reordered)
+    else
     {
-        bool came = tally->added != 0;
-        const muiShownPlace* places = came ? shown->now : shown->old;
-        tell(user, came ? mui_shownAdded : mui_shownRemoved, parent, places[tally->child - 1].id);
+        *changeOut = changed == 0 ? mui_shownReordered : mui_shownMany;
     }
-    else if (changed != 0)
+    return changed != 0 || tally->reordered;
+}
+
+// The turns parents are told in, and a parent's.
+enum
+{
+    TURN_REMOVED = 0,
+    TURN_LOST = 1,
+    TURN_REST = 2,
+    TURNS = 3
+};
+
+static int TurnOf(const muiShownTally* tally, muiShownChange change)
+{
+    return change == mui_shownRemoved ? TURN_REMOVED : tally->removed != 0 ? TURN_LOST : TURN_REST;
+}
+
+static void TellTurn(const muiShown* shown, uint32_t count, int turn, muiShownFunction tell,
+                     void* user)
+{
+    for (uint32_t at = 0; at < count; at++)
     {
-        tell(user, mui_shownMany, parent, 0);
+        uint32_t slot = shown->walk[at];
+        const muiShownTally* tally = &shown->tallies[slot - 1];
+        muiShownChange change = mui_shownMany;
+        if (!ChangeOf(tally, &change) || TurnOf(tally, change) != turn)
+        {
+            continue;
+        }
+        const muiShownPlace* places = change == mui_shownRemoved ? shown->old : shown->now;
+        bool one = change == mui_shownAdded || change == mui_shownRemoved;
+        tell(user, change, shown->now[slot - 1].id, one ? places[tally->child - 1].id : 0);
     }
 }
 
@@ -167,9 +193,9 @@ void muiShownCompare(muiShown* shown, const muiAccessTree* tree, uint64_t* scrat
     memset(shown->tallies, 0, (size_t)shown->nodes * sizeof(muiShownTally));
     CountAdded(shown, count);
     CountRemoved(shown);
-    for (uint32_t at = 0; at < count; at++)
+    for (int turn = 0; turn < TURNS; turn++)
     {
-        TellOf(shown, shown->walk[at], tell, user);
+        TellTurn(shown, count, turn, tell, user);
     }
     Keep(shown, tree);
 }
