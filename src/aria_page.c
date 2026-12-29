@@ -84,7 +84,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
         return live;
     };
     const page = {host: element, root, elements: [], button: null, requested: null,
-                  before: null, lost: false,
+                  before: null, lost: false, following: null,
                   polite: region("polite"), assertive: region("assertive")};
     // The node an event is for: the nearest element of the adapter's.
     const slotOf = target => {
@@ -219,7 +219,10 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
     };
     // Gives a lost DOM focus to the canvas the host was put after, as Maul
     // Window puts it, else back to who had it before the elements: the
-    // first that takes it, as one hidden or with no tabindex does not.
+    // first that takes it, as one hidden or with no tabindex does not. The
+    // canvas has it in the elements' place then: until it leaves the
+    // canvas, the program's next focus takes it back into them
+    // (muiAriaJsFocus), as a screen reader hears nothing of the canvas.
     page.giveBack = () => {
         const beside = element.previousElementSibling;
         const canvas = beside && beside.tagName === "CANVAS" ? beside : null;
@@ -227,6 +230,10 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
             if (back && page.unfocused()) {
                 back.focus({preventScroll: true});
             }
+        }
+        if (canvas && document.activeElement === canvas) {
+            page.following = canvas;
+            canvas.addEventListener("blur", () => { page.following = null; }, {once: true});
         }
     };
     if (deferred) {
@@ -275,14 +282,16 @@ EM_JS(int, muiAriaJsDropButton, (int handle), {
 });
 
 // Moves the DOM focus to an element: only from within the adapter's
-// elements, or when asked, as the canvas keeps it for the keys
-// otherwise. Whether the element has it: one that takes no focus, as the
-// root's where nothing is focused, does not.
+// elements, from the canvas that has it in their place, or when asked, as
+// the canvas keeps it for the keys otherwise. Whether the element has it:
+// one that takes no focus, as the root's where nothing is focused, does
+// not.
 EM_JS(int, muiAriaJsFocus, (int handle, uint32_t slot, int always), {
     const page = Module.muiAria[handle];
     const element = page.elements[slot];
     const active = document.activeElement;
-    if (element && active !== element && (always || page.root.contains(active))) {
+    if (element && active !== element &&
+        (always || page.root.contains(active) || (active && active === page.following))) {
         page.requested = element;
         element.focus({preventScroll: true});
         if (document.activeElement !== element) {
