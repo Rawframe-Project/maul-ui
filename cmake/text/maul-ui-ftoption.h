@@ -11,6 +11,18 @@
 
 #include <freetype/config/ftoption.h>
 
+// Options FreeType has on, by the names turned off below: one it renamed
+// would stay on without a word.
+#if !defined(FT_CONFIG_OPTION_ENVIRONMENT_PROPERTIES) || !defined(FT_CONFIG_OPTION_USE_LZW) ||     \
+    !defined(FT_CONFIG_OPTION_USE_ZLIB) || !defined(FT_CONFIG_OPTION_MAC_FONTS) ||                 \
+    !defined(FT_CONFIG_OPTION_GUESSING_EMBEDDED_RFORK) ||                                          \
+    !defined(FT_CONFIG_OPTION_INCREMENTAL) || !defined(FT_CONFIG_OPTION_SVG) ||                    \
+    !defined(TT_CONFIG_OPTION_BDF) || !defined(TT_CONFIG_OPTION_BYTECODE_INTERPRETER) ||           \
+    !defined(FT_CONFIG_OPTION_ADOBE_GLYPH_LIST) || !defined(TT_CONFIG_CMAP_FORMAT_15) ||           \
+    !defined(TT_CONFIG_OPTION_VARC)
+#error "an option turned off here is not on in FreeType's ftoption.h: renamed, or off by now"
+#endif
+
 #undef FT_CONFIG_OPTION_ENVIRONMENT_PROPERTIES
 #undef FT_CONFIG_OPTION_USE_LZW
 #undef FT_CONFIG_OPTION_USE_ZLIB
