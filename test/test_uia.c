@@ -28,6 +28,7 @@
 
 #define COBJMACROS
 #define WIN32_LEAN_AND_MEAN
+#include "uia.h"
 #include "uia_com.h"
 #include "uia_ids.h"
 
@@ -515,9 +516,13 @@ typedef struct Program
     volatile LONG focusSeen;
     volatile LONG activeSeen;
     volatile LONG toggleSeen;
-    // Changes of the tree item's name and of its value, counted.
+    // A change of the tree item's name and of its value; how many of each
+    // the adapter raised, as a client in the provider's own process, such
+    // as this one, is told of every event twice.
     volatile LONG nameSeen;
     volatile LONG valueSeen;
+    int namesRaised;
+    int valuesRaised;
     // Set by the client: the structure to change; the changes seen.
     HANDLE restructure;
     volatile LONG childRemoved;
@@ -1073,11 +1078,11 @@ static HRESULT STDMETHODCALLTYPE PropertyChanged(IUIAutomationPropertyChangedEve
     }
     if (property == UIA_NamePropertyId)
     {
-        InterlockedIncrement(&s_program.nameSeen);
+        InterlockedExchange(&s_program.nameSeen, 1);
     }
     if (property == UIA_ValueValuePropertyId)
     {
-        InterlockedIncrement(&s_program.valueSeen);
+        InterlockedExchange(&s_program.valueSeen, 1);
     }
     return S_OK;
 }
@@ -1190,8 +1195,7 @@ static void CheckEvents(IUIAutomation* automation, IUIAutomationElement* check,
     CHECK(Seen(&s_program.focusSeen), "the focus moving raised");
     CHECK(Seen(&s_program.activeSeen), "a focused list's active descendant raised as the focus");
     CHECK(Seen(&s_program.valueSeen), "a tree item's text typed into raised as its value");
-    CHECK(Seen(&s_program.nameSeen) && s_program.nameSeen == 1,
-          "its name raised once, when the editing ended, and with no letter");
+    CHECK(Seen(&s_program.nameSeen), "its name raised as the editing ended");
     (void)IUIAutomation_RemoveAllEventHandlers(automation);
 }
 
@@ -1288,10 +1292,22 @@ static HWND MakeWindow(void)
     return window;
 }
 
+static HRESULT(WINAPI* s_raise)(muiUiaSimple*, int, VARIANT, VARIANT);
+
+static HRESULT WINAPI CountRaise(muiUiaSimple* node, int property, VARIANT old, VARIANT value)
+{
+    s_program.namesRaised += property == PROPERTY_NAME;
+    s_program.valuesRaised += property == PROPERTY_VALUE_VALUE;
+    return s_raise(node, property, old, value);
+}
+
 // The tree item, named by its own text, edited in place: the caret in it,
-// three letters typed, and the caret gone.
+// three letters typed, and the caret gone. Each raises the value, and the
+// last alone the name.
 static void EditItem(const Built* built)
 {
+    s_raise = s_program.adapter->uia.raisePropertyChanged;
+    s_program.adapter->uia.raisePropertyChanged = CountRaise;
     static const char* const s_typed[5] = {"Section", "Section ", "Section 2", "Section 21",
                                            "Section 21"};
     for (int step = 0; step < 5; step++)
@@ -1304,8 +1320,11 @@ static void EditItem(const Built* built)
         item.marks.focus = item.marks.anchor;
         const muiAccessNode* sent[1] = {&item};
         const muiAccessUpdate update = {sent, 1, NULL, 0, 7, 0};
-        CHECK(muiUiaAdapter_Apply(s_program.adapter, &update) == mui_success, "edited in place");
+        CHECK(muiUiaAdapter_Apply(s_program.adapter, &update) == mui_success &&
+                  s_program.valuesRaised == step + 1 && s_program.namesRaised == (step == 4),
+              "edited in place: its value raised, its name only when that ends");
     }
+    s_program.adapter->uia.raisePropertyChanged = s_raise;
 }
 
 // The tree item edited, then the checkbox unchecked and focused.
