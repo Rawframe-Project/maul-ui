@@ -27,7 +27,7 @@ With the text component (`MAUL_UI_TEXT`, on by default), the library contains tw
 
 | Library | Version | License |
 |---|---|---|
-| [FreeType](https://freetype.org) | 2.14.3 | FreeType License (BSD-style, with credit), or GPL 2 |
+| [FreeType](https://freetype.org) | 2.15.0 | FreeType License (BSD-style, with credit), or GPL 2 |
 | [HarfBuzz](https://harfbuzz.github.io) | 14.5.1 | MIT ("Old MIT") |
 | [Maul Unicode](https://github.com/Rawframe-Project/maul-unicode) | 1.3.9 | MIT, and Unicode License v3 with ICU's license for its data and the code that follows ICU |
 

@@ -789,6 +789,15 @@ static muiResult Render(World* world)
                                       0.25f, &image, world->pixels, sizeof world->pixels);
 }
 
+// Past about 68 pixels of width and height together, FreeType's
+// rasterizer takes memory of its own for the glyph.
+static muiResult RenderLarge(World* world)
+{
+    muiGlyphImage image;
+    return muiTextService_RenderGlyph(world->service, muiFont_GetKey(world->liberation), 36, 100.0f,
+                                      0.0f, &image, world->pixels, sizeof world->pixels);
+}
+
 static muiResult RenderColor(World* world)
 {
     muiGlyphImage image;
@@ -937,6 +946,7 @@ static const Step s_steps[] = {
     {"muiPerformTextAccessAction", Lengthen, AccessAction, false},
     {"muiPerformTextAccessAction on a password", Masked, AccessActionMasked, false},
     {"muiTextService_RenderGlyph", NULL, Render, false},
+    {"muiTextService_RenderGlyph, a large one", NULL, RenderLarge, false},
     {"muiTextService_RenderColorGlyph", NULL, RenderColor, false},
     {"muiTextService_RenderColorGlyph, a composite", NULL, RenderComposite, false},
     {"muiTextService_RenderColorGlyph, a gradient", NULL, RenderGradient, false},

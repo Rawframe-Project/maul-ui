@@ -35,7 +35,13 @@
 #endif
 // The Adobe Glyph List only lets FreeType make a Unicode charmap from
 // glyph names. The text component maps characters through HarfBuzz and
-// reads no FreeType charmap or glyph name.
+// reads no FreeType charmap or glyph name, nor a character map of format 15.
 #undef FT_CONFIG_OPTION_ADOBE_GLYPH_LIST
+#undef TT_CONFIG_CMAP_FORMAT_15
+// Variable composite glyphs (VARC): a reader of font data, on by default
+// since FreeType 2.15.0. New readers of hostile input come in by a change
+// that wants them, not with a pin; the diff of the two versions' own
+// ftoption.h shows them (docs/operations/development.md).
+#undef TT_CONFIG_OPTION_VARC
 
 #endif // MAUL_UI_FTOPTION_H
