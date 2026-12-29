@@ -216,7 +216,7 @@ MUI_NODISCARD static bool Has(const muiAccessNode* node, muiAccessAction action)
     {
         return [NSNumber numberWithDouble:(double)node->value];
     }
-    return StringOf(node->text[mui_accessValue]);
+    return StringOf(muiRecordValueTextOf(node));
 }
 
 // A range's number, or an edited text's whole text, as the host takes it.

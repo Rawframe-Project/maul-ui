@@ -92,6 +92,10 @@ static muiAccessUpdate Build(Built* built)
     *built = (Built){0};
     muiAccessNode* root = Add(built, 1, mui_roleWindow, "Main", 10, 10, 300, 300);
     muiAccessNode* ok = Add(built, 2, mui_roleButton, "OK", 10, 10, 100, 40);
+    // Named by the text it shows, as the library reads a button's label.
+    ok->text[mui_accessLabel] = NULL;
+    ok->text[mui_accessValue] = "OK";
+    ok->textLength[mui_accessValue] = 2;
     ok->flags = mui_accessFocusable;
     ok->actions = 1u << mui_actionClick;
     muiAccessNode* generic = Add(built, 3, mui_roleGeneric, NULL, 0, 50, 200, 20);

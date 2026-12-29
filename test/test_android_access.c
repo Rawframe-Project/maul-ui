@@ -62,7 +62,9 @@ static uint32_t Build(void)
 {
     uint32_t count = 0;
     muiAccessNode* root = Add(&count, 1, mui_roleWindow, "Main", 0, 0, 300, 300);
-    muiAccessNode* button = Add(&count, 2, mui_roleButton, "OK", 10, 10, 100, 40);
+    // Named by the text it shows, as the library reads a button's label.
+    muiAccessNode* button = Add(&count, 2, mui_roleButton, NULL, 10, 10, 100, 40);
+    SetText(button, mui_accessValue, "OK");
     button->flags = mui_accessFocusable;
     button->actions = 1u << mui_actionClick;
     muiAccessNode* generic = Add(&count, 3, mui_roleGeneric, NULL, 0, 50, 200, 20);
@@ -264,7 +266,7 @@ static void Step(muiAndroidAdapter* adapter, jint step)
                                                           : 0];
     if (step == 1 || step == 6)
     {
-        SetText(&node, mui_accessLabel, "Okay");
+        SetText(&node, mui_accessValue, "Okay");
     }
     else if (step == 2)
     {

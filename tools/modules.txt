@@ -52,7 +52,7 @@ chars:
 access_tree: access_tree_store allocator chars host_call invariant outputs fpenv
 access_apply: access_text access_tree access_tree_store allocator host_call invariant fpenv
 access_shown: access_tree_store invariant
-access_view: access_text access_tree_store allocator host_call invariant outputs fpenv
+access_view: access_record access_text access_tree_store allocator host_call invariant outputs fpenv
 id_map: invariant
 dbus_api:
 android: id_map
@@ -63,7 +63,7 @@ android_node: access_record access_text android host_call
 android_text: access_text allocator android host_call invariant
 aria: id_map
 aria_adapter: access_text allocator aria host_call invariant fpenv
-aria_elements: access_text aria chars
+aria_elements: access_record access_text aria chars
 web_js:
 aria_page: allocator aria host_call web_js
 atspi: dbus_api id_map
@@ -76,7 +76,7 @@ ns_text: access_text host_call invariant ns fpenv
 uikit: id_map
 uikit_adapter: access_record access_text allocator host_call invariant uikit fpenv
 uikit_events: access_record uikit
-uikit_node: uikit fpenv
+uikit_node: access_record uikit fpenv
 uikit_text: access_record access_text host_call invariant uikit fpenv
 uikit_traits: uikit
 atspi_events: access_record access_text allocator atspi host_call invariant fpenv
@@ -93,7 +93,7 @@ uia_ids:
 uia_adapter: access_shown allocator host_call id_map uia fpenv
 uia_events: access_record access_shown access_text uia fpenv
 uia_node: access_record uia fpenv
-uia_patterns: access_text uia
+uia_patterns: access_record access_text uia
 uia_props: access_record allocator host_call uia
 uia_range: access_text invariant uia fpenv
 uia_text: access_record uia fpenv

@@ -43,13 +43,6 @@ static void SetInt(VARIANT* out, int value)
     out->lVal = value;
 }
 
-// The text a node names itself by: its label, or a label node's value.
-static muiAccessTextKind NameKindOf(const muiAccessNode* node)
-{
-    return node->text[mui_accessLabel] == nullptr && node->role == mui_roleLabel ? mui_accessValue
-                                                                                 : mui_accessLabel;
-}
-
 // A property's value from one record, empty where the record has none.
 // A name is the record's own text; labels from other nodes or contents
 // are not compared.
@@ -57,7 +50,7 @@ static HRESULT ValueOf(const muiAccessNode* node, int property, VARIANT* out)
 {
     VariantInit(out);
     uint32_t flags = node->flags;
-    muiAccessTextKind kind = NameKindOf(node);
+    muiAccessTextKind kind = muiRecordNameKindOf(node);
     switch (property)
     {
     case PROPERTY_NAME:
@@ -83,7 +76,7 @@ static HRESULT ValueOf(const muiAccessNode* node, int property, VARIANT* out)
         }
         return S_OK;
     case PROPERTY_VALUE_VALUE:
-        return (flags & mui_accessNumeric) == 0 ? muiUiaSetText(out, node->text[mui_accessValue],
+        return (flags & mui_accessNumeric) == 0 ? muiUiaSetText(out, muiRecordValueTextOf(node),
                                                                 node->textLength[mui_accessValue])
                                                 : S_OK;
     case PROPERTY_RANGE_VALUE_VALUE:
@@ -173,10 +166,12 @@ static MUI_NOINLINE void UiaUpdatedWorker(void* user, const muiAccessTree* tree,
     {
         VARIANT before;
         VARIANT after;
+        bool named = s_properties[i] == PROPERTY_NAME;
         if (SUCCEEDED(ValueOf(old, s_properties[i], &before)) &&
-            SUCCEEDED(ValueOf(now, s_properties[i], &after)) && !Same(&before, &after))
+            SUCCEEDED(ValueOf(now, s_properties[i], &after)) &&
+            (named ? muiRecordNameDiffers(old, now) : !Same(&before, &after)))
         {
-            spoken |= s_properties[i] == PROPERTY_NAME || s_properties[i] == PROPERTY_VALUE_VALUE;
+            spoken |= named || s_properties[i] == PROPERTY_VALUE_VALUE;
             RaiseChange(adapter, now, s_properties[i], &before, &after);
         }
         (void)VariantClear(&before);
@@ -212,7 +207,7 @@ static MUI_NOINLINE void UiaAddedWorker(void* user, const muiAccessTree* tree, u
     muiUiaTellFocus(adapter);
     const muiAccessNode* node = muiAccessTree_Find(tree, id);
     if (adapter->listening && node != nullptr && node->values.live != mui_liveOff &&
-        node->text[NameKindOf(node)] != nullptr && muiAccessTree_IsShown(tree, id))
+        node->text[muiRecordNameKindOf(node)] != nullptr && muiAccessTree_IsShown(tree, id))
     {
         Raise(adapter, id, EVENT_LIVE_REGION_CHANGED);
     }

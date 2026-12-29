@@ -25,7 +25,7 @@ MUI_NODISCARD static bool ValueChanged(const muiAccessNode* old, const muiAccess
     const uint32_t state = mui_accessChecked | mui_accessMixed;
     bool numeric = (node->flags & mui_accessNumeric) != 0;
     return ((old->flags ^ node->flags) & state) != 0 || (numeric && old->value != node->value) ||
-           muiRecordTextDiffers(old, node, mui_accessValue);
+           muiRecordValueDiffers(old, node);
 }
 
 // Says a live node's name on the window.

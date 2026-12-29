@@ -7,6 +7,7 @@
 // fit, writing them, and answering where a range is and what lies at a
 // point.
 
+#include "access_record.h"
 #include "access_text.h"
 #include "test_harness.h"
 
@@ -573,8 +574,74 @@ static void TestParagraphBreaks(void)
           "inside a break of two or three bytes, its paragraphs' edges");
 }
 
+// Which value texts are names: a role named by its contents, with no
+// label, or one that says the same, and nothing that labels it.
+static void TestValueIsName(void)
+{
+    static const muiAccessLink s_labelled[1] = {{9, mui_relationLabelledBy}};
+    muiAccessNode button = {.id = 2, .role = mui_roleButton};
+    CHECK(!muiRecordValueIsName(&button), "no text");
+    button.text[mui_accessValue] = "OK";
+    button.textLength[mui_accessValue] = 2;
+    CHECK(muiRecordValueIsName(&button) && muiRecordValueTextOf(&button) == NULL &&
+              muiRecordNameKindOf(&button) == mui_accessValue,
+          "a button's own text");
+    muiAccessNode renamed = button;
+    renamed.text[mui_accessValue] = "No";
+    CHECK(muiRecordNameDiffers(&button, &renamed) && !muiRecordValueDiffers(&button, &renamed),
+          "its text changed, the name and not a value");
+    muiAccessNode labelled = button;
+    labelled.text[mui_accessLabel] = "OK";
+    CHECK(muiRecordValueIsName(&labelled), "a label that says the same");
+    labelled.text[mui_accessLabel] = "Accept";
+    CHECK(!muiRecordValueIsName(&labelled) && muiRecordValueDiffers(&button, &labelled) &&
+              muiRecordNameKindOf(&labelled) == mui_accessLabel,
+          "a label that says something else");
+    muiAccessNode linked = button;
+    linked.links = s_labelled;
+    linked.linkCount = 1;
+    CHECK(!muiRecordValueIsName(&linked), "labelled by another node");
+    muiAccessNode input = button;
+    input.role = mui_roleTextInput;
+    CHECK(!muiRecordValueIsName(&input), "a field's text");
+    input.role = mui_roleComboBox;
+    CHECK(!muiRecordValueIsName(&input), "a combo box's choice");
+    muiAccessNode numeric = button;
+    numeric.flags = mui_accessNumeric;
+    CHECK(!muiRecordValueIsName(&numeric), "a number's text");
+}
+
+// Text edited in place, in a cell say: a value while it is, and told as
+// one, though the cell is named by it before, meanwhile and after.
+static void TestEditedValueIsName(void)
+{
+    muiAccessNode cell = {.id = 2, .role = mui_roleGridCell};
+    cell.text[mui_accessValue] = "12";
+    cell.textLength[mui_accessValue] = 2;
+    muiAccessNode edited = cell;
+    edited.marks.selected = true;
+    CHECK(muiRecordValueIsName(&cell) && !muiRecordValueIsName(&edited) &&
+              muiRecordNameKindOf(&edited) == mui_accessValue,
+          "edited, a value as well as the name");
+    CHECK(muiRecordValueDiffers(&cell, &edited) && !muiRecordNameDiffers(&cell, &edited),
+          "editing begun: a value come, the name the same");
+    muiAccessNode typed = edited;
+    typed.text[mui_accessValue] = "123";
+    typed.textLength[mui_accessValue] = 3;
+    CHECK(muiRecordValueDiffers(&edited, &typed) && !muiRecordNameDiffers(&edited, &typed),
+          "typed into: the value told alone");
+    muiAccessNode done = typed;
+    done.marks.selected = false;
+    CHECK(muiRecordNameDiffers(&typed, &done) && muiRecordValueIsName(&done),
+          "editing ended: the name told");
+    edited.text[mui_accessLabel] = "12";
+    CHECK(!muiRecordValueIsName(&edited), "a label that says the same as edited text");
+}
+
 int main(void)
 {
+    TestValueIsName();
+    TestEditedValueIsName();
     TestBoundaries();
     TestParagraphBreaks();
     TestGeometry();

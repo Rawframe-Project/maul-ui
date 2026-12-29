@@ -98,6 +98,10 @@ static muiAccessUpdate Build(Built* built)
     *built = (Built){0};
     muiAccessNode* root = Add(built, 1, mui_roleWindow, "Main", 10, 10, 380, 280);
     muiAccessNode* ok = Add(built, 2, mui_roleButton, "OK", 10, 10, 100, 40);
+    // Named by the text it shows, as the library reads a button's label.
+    ok->text[mui_accessLabel] = NULL;
+    ok->text[mui_accessValue] = "OK";
+    ok->textLength[mui_accessValue] = 2;
     ok->flags = mui_accessFocusable;
     ok->actions = 1u << mui_actionClick;
     muiAccessNode* generic = Add(built, 3, mui_roleGeneric, NULL, 0, 50, 200, 20);
@@ -148,7 +152,7 @@ static void TestTree(id root, NSView* view)
     id toggle = children[5];
     CHECK([[button accessibilityRole] isEqualToString:NSAccessibilityButtonRole] &&
               [[button accessibilityTitle] isEqualToString:@"OK"] &&
-              [button accessibilityParent] == root,
+              [button accessibilityValue] == nil && [button accessibilityParent] == root,
           "a button");
     CHECK([[label accessibilityRole] isEqualToString:NSAccessibilityStaticTextRole] &&
               [label accessibilityTitle] == nil && [[label accessibilityValue] isEqual:@"Hello"],
@@ -277,6 +281,13 @@ static void TestNotifications(muiNsAdapter* adapter, const Built* built)
     label.textLength[mui_accessValue] = 2;
     CHECK(Send(adapter, &label, built->children, 0) && PostedAre(@"AXValueChanged 4"),
           "static text renamed: its value");
+    muiAccessNode button = built->nodes[1];
+    button.text[mui_accessValue] = "Okay";
+    button.textLength[mui_accessValue] = 4;
+    CHECK(Send(adapter, &button, built->children, 0) && PostedAre(@"AXTitleChanged 2"),
+          "a button's own text changed: its name, and no value");
+    CHECK(Send(adapter, &built->nodes[1], built->children, 0) && PostedAre(@"AXTitleChanged 2"),
+          "the button named as before");
     muiAccessNode slider = built->nodes[6];
     slider.value = 40.0f;
     CHECK(Send(adapter, &slider, built->children, 0) && PostedAre(@"AXValueChanged 8"),
@@ -363,6 +374,22 @@ static void TestLongTitle(muiNsAdapter* adapter, id root, const Built* built)
         Send(adapter, &built->nodes[1], built->children, 0) &&
             [[[[root accessibilityChildren] firstObject] accessibilityTitle] isEqualToString:@"OK"],
         "the short name back");
+}
+
+// Text being edited is a value whatever the role: the button as a cell,
+// its own text under a caret.
+static void TestEditedCell(muiNsAdapter* adapter, id root, const Built* built)
+{
+    muiAccessNode cell = built->nodes[1];
+    cell.role = mui_roleGridCell;
+    CHECK(Send(adapter, &cell, built->children, 0) &&
+              [[[root accessibilityChildren] firstObject] accessibilityValue] == nil,
+          "a cell named by its text");
+    cell.marks.selected = true;
+    CHECK(Send(adapter, &cell, built->children, 0) &&
+              [[[[root accessibilityChildren] firstObject] accessibilityValue] isEqual:@"OK"],
+          "edited, its text a value");
+    CHECK(Send(adapter, &built->nodes[1], built->children, 0), "the button back");
 }
 
 // The def carries the headers' version: another release's, or a zeroed
@@ -511,6 +538,7 @@ int main(void)
         TestNotifications(adapter, &s_built);
         TestText(adapter, root, &s_built);
         TestLongTitle(adapter, root, &s_built);
+        TestEditedCell(adapter, root, &s_built);
         id button = [[[root accessibilityChildren] firstObject] retain];
         CHECK(muiNsAdapter_SetScale(adapter, 2.0f) == mui_success &&
                   Same([button accessibilityFrame], OnScreen(view, NSMakeRect(40, 40, 200, 80))),
