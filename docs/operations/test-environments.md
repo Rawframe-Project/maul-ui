@@ -28,7 +28,7 @@ The glue's tests and the samples run on Maul Window's headless test backend, whi
 
 ## Windows, macOS and iOS
 
-- **Windows:** `test_uia` drives the adapter through `IUIAutomation` from a second thread, as a screen reader does, on the runner's desktop. Run it with the `windows-clang-cl` presets in a desktop session.
+- **Windows:** `test_uia` drives the adapter through `IUIAutomation` from a second thread, as a screen reader does, on the runner's desktop. Run it with the `windows-clang-cl` presets in a desktop session. CI builds with the `windows-ninja` preset, which takes the `clang-cl` and the Ninja on `PATH`.
 - **macOS:** `test_nsaccessibility` asks the adapter's objects as the accessibility server does, since the client API needs a trusted process, and records the notifications in place of AppKit's. `macos-clang` presets.
 - **iOS:** `cmake/ios-simulator.cmake` builds for the simulator. Headless tests run through `simctl spawn`, and `test_uiaccessibility` is an application run by `tools/run_ios_app.sh`, which installs and launches it, waits for its closing line, and shows where a stuck application is. Boot a simulator, set `MUI_IOS_DEVICE` to its UDID, and use the `ios-simulator` presets. A new device's first launch takes minutes; CI pays it once before the tests.
 

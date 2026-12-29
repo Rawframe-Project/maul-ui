@@ -141,6 +141,19 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "MAUL_UI_WINDOW": "ON" }
     },
     {
+      "name": "windows-ninja",
+      "displayName": "The clang-cl on PATH through Ninja, with the window glue",
+      "inherits": "base",
+      "generator": "Ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "MAUL_UI_WINDOW": "ON"
+      }
+    },
+    {
       "name": "windows-clang-cl",
       "displayName": "clang-cl through Visual Studio's ClangCL toolset, with the window glue",
       "inherits": "base",
@@ -164,6 +177,7 @@
     { "name": "android-emulator", "configurePreset": "android-emulator" },
     { "name": "macos-clang", "configurePreset": "macos-clang" },
     { "name": "ios-simulator", "configurePreset": "ios-simulator" },
+    { "name": "windows-ninja", "configurePreset": "windows-ninja" },
     { "name": "windows-clang-cl", "configurePreset": "windows-clang-cl", "configuration": "Release" }
   ],
   "testPresets": [
@@ -213,6 +227,12 @@
       "inherits": "base",
       "configurePreset": "ios-simulator",
       "execution": { "jobs": 1, "timeout": 600 }
+    },
+    {
+      "name": "windows-ninja",
+      "inherits": "base",
+      "configurePreset": "windows-ninja",
+      "execution": { "jobs": 1 }
     },
     {
       "name": "windows-clang-cl",
