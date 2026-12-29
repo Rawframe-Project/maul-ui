@@ -177,6 +177,45 @@ EM_JS(int, AnswerCount, (void), {
 EM_JS(int, AnswerAt, (int index), {
     return globalThis.muiTestAnswers[index] ? 1 : 0;
 });
+// A canvas of the page's that takes the focus, just before the host, or
+// taken away; and a button elsewhere in the page.
+EM_JS(void, MakeCanvas, (int present), {
+    const host = document.querySelector("#host");
+    if (!present) {
+        host.previousElementSibling.remove();
+        return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.id = "canvas";
+    canvas.tabIndex = 0;
+    host.before(canvas);
+});
+
+// The canvas made one that takes no focus, by its look or its tabindex.
+EM_JS(void, SpoilCanvas, (int hidden), {
+    const canvas = document.querySelector("#canvas");
+    canvas.style.display = hidden ? "none" : "";
+    if (hidden) {
+        canvas.tabIndex = 0;
+    } else {
+        canvas.removeAttribute("tabindex");
+    }
+});
+
+// A page that takes the focus for its own button as an element loses it.
+EM_JS(void, TakeOnBlur, (const char* selector), {
+    document.querySelector(UTF8ToString(selector)).addEventListener("blur", () => {
+        document.querySelector("#elsewhere").focus();
+    });
+});
+
+EM_JS(void, MakeButton, (void), {
+    const button = document.createElement("button");
+    button.id = "elsewhere";
+    document.body.prepend(button);
+    document.body.insertBefore(document.createElement("p"), button.nextSibling);
+});
+
 // clang-format on
 
 // Gives the runner a command and waits for its answer: whether it held.
@@ -528,6 +567,142 @@ static void TestEnablingFocus(void)
     muiDestroyAriaAdapter(adapter);
 }
 
+// The element with the DOM focus leaves: the program's next focus takes it,
+// and with none the canvas, or who had it, so the program hears keys.
+static void TestLostFocus(void)
+{
+    muiAriaAdapterDef def = muiDefaultAriaAdapterDef();
+    def.host = "#host";
+    def.action = Act;
+    def.deferred = false;
+    muiAriaAdapter* adapter = NULL;
+    muiAccessNode root = {.id = 1, .role = mui_roleWindow, .childCount = 2};
+    muiAccessNode play = {.id = 5, .role = mui_roleButton, .flags = mui_accessFocusable};
+    muiAccessNode quit = {.id = 6, .role = mui_roleButton, .flags = mui_accessFocusable};
+    const uint64_t both[2] = {5, 6};
+    const uint64_t second[1] = {6};
+    MakeCanvas(1);
+    CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success, "an adapter over a canvas");
+    muiAccessUpdate update = {(const muiAccessNode*[]){&root, &play, &quit}, 3, both, 1, 5, 2};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success, "two buttons");
+    FocusOn("#canvas");
+    FocusOn("#mui0-5");
+    // Its button gone, the program's focus is the other.
+    root.childCount = 1;
+    update = (muiAccessUpdate){(const muiAccessNode*[]){&root}, 1, second, 0, 6, 1};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("#mui0-6"),
+          "the focus on to the program's focused node");
+    // Made anew as another kind of element, it keeps the focus.
+    quit.role = mui_roleTextInput;
+    quit.actions = 1u << mui_actionReplaceText | 1u << mui_actionSetSelection;
+    update = (muiAccessUpdate){(const muiAccessNode*[]){&quit}, 1, NULL, 0, 6, 0};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("#mui0-6") &&
+              FieldIs("#mui0-6", "INPUT", NULL, NULL),
+          "the focus kept by a node made anew");
+    // Gone too, no node has the focus: the root stands for that.
+    root.childCount = 0;
+    update = (muiAccessUpdate){(const muiAccessNode*[]){&root}, 1, NULL, 0, 1, 0};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("#canvas"),
+          "the focus to the canvas with nothing focused");
+    muiDestroyAriaAdapter(adapter);
+    // Focused from nowhere, it goes to the canvas before the host; and so
+    // when the adapter is destroyed.
+    play.role = mui_roleButton;
+    root.childCount = 1;
+    const uint64_t first[1] = {5};
+    const muiAccessUpdate one = {(const muiAccessNode*[]){&root, &play}, 2, first, 1, 5, 1};
+    for (int destroyed = 0; destroyed < 2; destroyed++)
+    {
+        CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success &&
+                  muiAriaAdapter_Apply(adapter, &one) == mui_success,
+              "an adapter again");
+        Blur();
+        FocusOn("#mui0-5");
+        muiAccessNode empty = root;
+        empty.childCount = 0;
+        update = (muiAccessUpdate){(const muiAccessNode*[]){&empty}, 1, NULL, 0, 1, 0};
+        if (destroyed == 0)
+        {
+            CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("#canvas"),
+                  "the focus to the canvas before the host");
+        }
+        muiDestroyAriaAdapter(adapter);
+        CHECK(IsActive("#canvas"), "the canvas has the focus after the adapter");
+    }
+    // With the focus elsewhere in the page, a node that leaves moves none.
+    CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success &&
+              muiAriaAdapter_Apply(adapter, &one) == mui_success,
+          "a last adapter");
+    Blur();
+    root.childCount = 0;
+    update = (muiAccessUpdate){(const muiAccessNode*[]){&root}, 1, NULL, 0, 1, 0};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("body"),
+          "the focus left where it was");
+    muiDestroyAriaAdapter(adapter);
+    MakeCanvas(0);
+    // With no canvas beside the host, back to who had it.
+    MakeButton();
+    root.childCount = 1;
+    CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success &&
+              muiAriaAdapter_Apply(adapter, &one) == mui_success,
+          "an adapter with no canvas");
+    FocusOn("#elsewhere");
+    FocusOn("#mui0-5");
+    root.childCount = 0;
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success && IsActive("#elsewhere"),
+          "the focus back to who had it");
+    muiDestroyAriaAdapter(adapter);
+}
+
+// The focus lost where the page moves it itself, where the canvas takes
+// none, and from the enabling button.
+static void TestLostFocusTaken(void)
+{
+    muiAriaAdapterDef def = muiDefaultAriaAdapterDef();
+    def.host = "#host";
+    def.action = Act;
+    muiAriaAdapter* adapter = NULL;
+    muiAccessNode root = {.id = 1, .role = mui_roleWindow, .childCount = 1};
+    muiAccessNode play = {.id = 5, .role = mui_roleButton, .flags = mui_accessFocusable};
+    muiAccessNode empty = {.id = 1, .role = mui_roleWindow};
+    const uint64_t first[1] = {5};
+    const muiAccessUpdate one = {(const muiAccessNode*[]){&root, &play}, 2, first, 1, 5, 1};
+    const muiAccessUpdate none = {(const muiAccessNode*[]){&empty}, 1, NULL, 0, 1, 0};
+    MakeCanvas(1);
+    // Destroyed with its enabling button focused.
+    CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success, "a deferred adapter");
+    FocusOn("#host button");
+    muiDestroyAriaAdapter(adapter);
+    CHECK(IsActive("#canvas"), "the focus on from the enabling button of an adapter destroyed");
+    def.deferred = false;
+    // 0 and 1: the page focuses its own button as the element goes, with
+    // its node and with the adapter. 2 and 3: a canvas that takes none.
+    for (int which = 0; which < 4; which++)
+    {
+        if (which >= 2)
+        {
+            SpoilCanvas(which == 2);
+        }
+        CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success &&
+                  muiAriaAdapter_Apply(adapter, &one) == mui_success,
+              "an adapter whose focus is taken");
+        FocusOn(which >= 2 ? "#elsewhere" : "#canvas");
+        FocusOn("#mui0-5");
+        if (which < 2)
+        {
+            TakeOnBlur("#mui0-5");
+        }
+        if (which != 1)
+        {
+            CHECK(muiAriaAdapter_Apply(adapter, &none) == mui_success && IsActive("#elsewhere"),
+                  which == 0 ? "the page's own focus kept" : "past a canvas that takes none");
+        }
+        muiDestroyAriaAdapter(adapter);
+        CHECK(IsActive("#elsewhere"), "the page's button has the focus after the adapter");
+    }
+    MakeCanvas(0);
+}
+
 // Whether the host was asked for a text request: an action on node 2 over
 // bytes anchor to focus, with a text or none.
 static bool AskedText(muiAccessAction action, uint32_t anchor, uint32_t focus, const char* text)
@@ -813,6 +988,8 @@ int main(void)
     muiDestroyAriaAdapter(adapter);
     CHECK(TreeIs(""), "destroyed");
     TestEnablingFocus();
+    TestLostFocus();
+    TestLostFocusTaken();
     TestFields();
     printf("mui-test: exit %d\n", s_failures == 0 ? 0 : 1);
     return 0;

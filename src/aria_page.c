@@ -84,6 +84,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
         return live;
     };
     const page = {host: element, root, elements: [], button: null, requested: null,
+                  before: null, lost: false,
                   polite: region("polite"), assertive: region("assertive")};
     // The node an event is for: the nearest element of the adapter's.
     const slotOf = target => {
@@ -128,6 +129,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
     };
     document.addEventListener("selectionchange", page.selected);
     root.addEventListener("focusin", e => {
+        page.remember(e);
         // A field takes the program's selection before the client reads it.
         if (e.target.muiField) {
             page.select(e.target);
@@ -202,6 +204,31 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
         element.scrollLeft = 0;
     };
     element.addEventListener("scroll", page.unscroll);
+    // Who had the focus before the adapter's elements, for giveBack.
+    page.remember = e => {
+        const from = e.relatedTarget;
+        if (from && from !== page.button && !root.contains(from)) {
+            page.before = from;
+        }
+    };
+    // Whether nothing has the DOM focus: a listener of the page's may have
+    // moved it as an element lost it, and then it is the page's.
+    page.unfocused = () => {
+        const active = document.activeElement;
+        return !active || active === document.body || active === document.documentElement;
+    };
+    // Gives a lost DOM focus to the canvas the host was put after, as Maul
+    // Window puts it, else back to who had it before the elements: the
+    // first that takes it, as one hidden or with no tabindex does not.
+    page.giveBack = () => {
+        const beside = element.previousElementSibling;
+        const canvas = beside && beside.tagName === "CANVAS" ? beside : null;
+        for (const back of [canvas, page.before]) {
+            if (back && page.unfocused()) {
+                back.focus({preventScroll: true});
+            }
+        }
+    };
     if (deferred) {
         // Visually hidden, read and pressed by screen readers.
         const button = document.createElement("button");
@@ -210,6 +237,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
                                "overflow:hidden;clip-path:inset(50%);white-space:nowrap;" +
                                "margin:0;padding:0;border:0";
         button.addEventListener("click", () => _muiAriaEnableFromPage(adapter));
+        button.addEventListener("focusin", page.remember);
         element.appendChild(button);
         page.button = button;
     }
@@ -223,9 +251,14 @@ EM_JS(void, muiAriaJsClosePage, (int handle), {
     document.removeEventListener("selectionchange", page.selected);
     page.polite.remove();
     page.assertive.remove();
+    const active = document.activeElement;
+    const focused = active !== null && (active === page.button || page.root.contains(active));
     page.root.remove();
     if (page.button) {
         page.button.remove();
+    }
+    if (focused) {
+        page.giveBack();
     }
     Module.muiAria[handle] = null;
 });
@@ -238,20 +271,25 @@ EM_JS(int, muiAriaJsDropButton, (int handle), {
         page.button.remove();
         page.button = null;
     }
-    return focused ? 1 : 0;
+    return focused && page.unfocused() ? 1 : 0;
 });
 
 // Moves the DOM focus to an element: only from within the adapter's
 // elements, or when asked, as the canvas keeps it for the keys
-// otherwise.
-EM_JS(void, muiAriaJsFocus, (int handle, uint32_t slot, int always), {
+// otherwise. Whether the element has it: one that takes no focus, as the
+// root's where nothing is focused, does not.
+EM_JS(int, muiAriaJsFocus, (int handle, uint32_t slot, int always), {
     const page = Module.muiAria[handle];
     const element = page.elements[slot];
     const active = document.activeElement;
     if (element && active !== element && (always || page.root.contains(active))) {
         page.requested = element;
         element.focus({preventScroll: true});
+        if (document.activeElement !== element) {
+            page.requested = null;
+        }
     }
+    return element && document.activeElement === element ? 1 : 0;
 });
 
 // Says a text, through ariaNotify where the browser has it, else a live
@@ -301,10 +339,28 @@ EM_JS(void, muiAriaJsMake, (int handle, uint32_t slot, int kind, const char* typ
     Module.muiAria[handle].elements[slot] = element;
 });
 
+// An element that leaves the page, or its place in it, with the DOM focus
+// in it loses that to the page's body, where the program hears no key:
+// noted, for muiAriaJsTakeLost.
 EM_JS(void, muiAriaJsRemove, (int handle, uint32_t slot), {
-    const elements = Module.muiAria[handle].elements;
-    elements[slot].remove();
-    elements[slot] = undefined;
+    const page = Module.muiAria[handle];
+    const element = page.elements[slot];
+    page.lost = page.lost || element.contains(document.activeElement);
+    element.remove();
+    page.elements[slot] = undefined;
+});
+
+// Whether the elements lost the DOM focus since the last call, and nothing
+// of the page's has taken it.
+EM_JS(int, muiAriaJsTakeLost, (int handle), {
+    const page = Module.muiAria[handle];
+    const lost = page.lost;
+    page.lost = false;
+    return lost && page.unfocused() ? 1 : 0;
+});
+
+EM_JS(void, muiAriaJsReturnFocus, (int handle), {
+    Module.muiAria[handle].giveBack();
 });
 
 // Puts an element at an index among its parent's: where it is, or before
@@ -316,6 +372,7 @@ EM_JS(void, muiAriaJsPlace, (int handle, uint32_t slot, int parent, uint32_t ind
     const into = parent < 0 ? page.root : page.elements[parent];
     const there = into.children[index] || null;
     if (there !== element) {
+        page.lost = page.lost || element.contains(document.activeElement);
         into.insertBefore(element, there);
     }
 });
@@ -374,9 +431,9 @@ bool muiAriaPageDropButton(int page)
     return muiAriaJsDropButton(page) != 0;
 }
 
-void muiAriaPageFocus(int page, uint32_t slot, bool always)
+bool muiAriaPageFocus(int page, uint32_t slot, bool always)
 {
-    muiAriaJsFocus(page, slot, always ? 1 : 0);
+    return muiAriaJsFocus(page, slot, always ? 1 : 0) != 0;
 }
 
 void muiAriaPageAnnounce(int page, const char* text, bool assertive)
@@ -398,6 +455,16 @@ void muiAriaPageSelect(int page, uint32_t slot, uint32_t start, uint32_t end, bo
 void muiAriaPageRemove(int page, uint32_t slot)
 {
     muiAriaJsRemove(page, slot);
+}
+
+bool muiAriaPageTakeLost(int page)
+{
+    return muiAriaJsTakeLost(page) != 0;
+}
+
+void muiAriaPageReturnFocus(int page)
+{
+    muiAriaJsReturnFocus(page);
 }
 
 void muiAriaPagePlace(int page, uint32_t slot, uint32_t parent, uint32_t index)
