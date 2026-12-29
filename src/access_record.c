@@ -15,10 +15,75 @@ bool muiRecordTextDiffers(const muiAccessNode* old, const muiAccessNode* now,
     return strcmp(a, b) != 0;
 }
 
+bool muiRecordIsNamedByContents(muiRole role)
+{
+    switch (role)
+    {
+    case mui_roleButton:
+    case mui_roleDefaultButton:
+    case mui_roleCheckBox:
+    case mui_roleRadioButton:
+    case mui_roleSwitch:
+    case mui_roleLink:
+    case mui_roleMenuItem:
+    case mui_roleMenuItemCheckBox:
+    case mui_roleMenuItemRadio:
+    case mui_roleTab:
+    case mui_roleCell:
+    case mui_roleGridCell:
+    case mui_roleRowHeader:
+    case mui_roleColumnHeader:
+    case mui_roleRow:
+    case mui_roleListBoxOption:
+    case mui_roleTreeItem:
+    case mui_roleTooltip:
+    case mui_roleHeading:
+        return true;
+    default:
+        return false;
+    }
+}
+
+MUI_NODISCARD static bool HasLabeller(const muiAccessNode* node)
+{
+    for (uint32_t i = 0; i < node->linkCount; i++)
+    {
+        if (node->links[i].kind == mui_relationLabelledBy)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool muiRecordValueIsName(const muiAccessNode* node)
+{
+    const char* value = node->text[mui_accessValue];
+    const char* label = node->text[mui_accessLabel];
+    if (value == nullptr || (node->flags & mui_accessNumeric) != 0 ||
+        !muiRecordIsNamedByContents(node->role))
+    {
+        return false;
+    }
+    return label != nullptr ? strcmp(label, value) == 0 : !HasLabeller(node);
+}
+
+const char* muiRecordValueTextOf(const muiAccessNode* node)
+{
+    return muiRecordValueIsName(node) ? nullptr : node->text[mui_accessValue];
+}
+
+bool muiRecordValueDiffers(const muiAccessNode* old, const muiAccessNode* now)
+{
+    const char* a = muiRecordValueTextOf(old);
+    const char* b = muiRecordValueTextOf(now);
+    return strcmp(a != nullptr ? a : "", b != nullptr ? b : "") != 0;
+}
+
 muiAccessTextKind muiRecordNameKindOf(const muiAccessNode* node)
 {
-    return node->text[mui_accessLabel] == nullptr && node->role == mui_roleLabel ? mui_accessValue
-                                                                                 : mui_accessLabel;
+    bool own = node->role == mui_roleLabel || muiRecordValueIsName(node);
+    return node->text[mui_accessLabel] == nullptr && own ? mui_accessValue : mui_accessLabel;
 }
 
 bool muiRecordNameDiffers(const muiAccessNode* old, const muiAccessNode* now)

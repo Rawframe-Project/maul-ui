@@ -314,7 +314,7 @@ muiAndroidText muiAndroidTextOf(const muiAccessNode* node, int kind)
     case MUI_ANDROID_ROLE:
         return (muiAndroidText){.text = node->text[mui_accessRoleDescription]};
     case MUI_ANDROID_STATE:
-        return (muiAndroidText){.text = !text && !field ? value : nullptr};
+        return (muiAndroidText){.text = !text && !field ? muiRecordValueTextOf(node) : nullptr};
     default:
         return (muiAndroidText){0};
     }

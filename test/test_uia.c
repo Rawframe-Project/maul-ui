@@ -441,7 +441,12 @@ static muiAccessUpdate Build(Built* built)
 {
     *built = (Built){0};
     muiAccessNode* root = Add(built, 1, mui_roleWindow, "Main", 0, 0, 400, 300);
-    Add(built, 2, mui_roleButton, "OK", 10, 10, 100, 40)->flags = mui_accessFocusable;
+    muiAccessNode* ok = Add(built, 2, mui_roleButton, "OK", 10, 10, 100, 40);
+    ok->flags = mui_accessFocusable;
+    // Named by the text it shows, as the library reads a button's label.
+    ok->text[mui_accessLabel] = NULL;
+    ok->text[mui_accessValue] = "OK";
+    ok->textLength[mui_accessValue] = 2;
     muiAccessNode* generic = Add(built, 3, mui_roleGeneric, NULL, 10, 60, 100, 20);
     (void)Add(built, 4, mui_roleLabel, "Hello", 0, 0, 100, 20);
     Add(built, 5, mui_roleHeading, "Title", 10, 90, 100, 20)->values.level = 2;
@@ -670,6 +675,17 @@ static void CheckInvokeAndToggle(IUIAutomationElement** children)
               invoke != NULL && SUCCEEDED(IUIAutomationInvokePattern_Invoke(invoke)) &&
               Asked(mui_actionClick, 2),
           "a button invoked, a click asked of the host");
+    IUIAutomationValuePattern* value = NULL;
+    CHECK(NameIs(children[0], L"OK") &&
+              SUCCEEDED(IUIAutomationElement_GetCurrentPatternAs(children[0], UIA_ValuePatternId,
+                                                                 &IID_IUIAutomationValuePattern,
+                                                                 (void**)&value)) &&
+              value == NULL,
+          "a button named by its text, which is no value beside it");
+    if (value != NULL)
+    {
+        IUIAutomationValuePattern_Release(value);
+    }
     IUIAutomationTogglePattern* toggle = NULL;
     enum ToggleState state = ToggleState_Off;
     CHECK(SUCCEEDED(IUIAutomationElement_GetCurrentPatternAs(children[5], UIA_TogglePatternId,

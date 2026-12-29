@@ -5,6 +5,7 @@
 // attribute of a node's element from its record, written whole or where an
 // old record and the new one differ.
 
+#include "access_record.h"
 #include "access_text.h"
 #include "aria.h"
 #include "chars.h"
@@ -269,9 +270,7 @@ void muiAriaIdOf(int page, uint64_t id, char out[ARIA_ID_SIZE])
 // The text a node names itself by: its label, or a label node's value.
 static const char* NameOf(const muiAccessNode* node)
 {
-    return node->text[mui_accessLabel] == nullptr && node->role == mui_roleLabel
-               ? node->text[mui_accessValue]
-               : node->text[mui_accessLabel];
+    return node->text[muiRecordNameKindOf(node)];
 }
 
 // Whether a node's name is its element's text, as ARIA takes the name
@@ -417,7 +416,7 @@ static const char* TextOf(const muiAccessNode* node, uint32_t which)
         // A field holds its value as its own.
         return node->role == mui_roleLabel || muiAriaKindOf(node) >= mui_ariaLine
                    ? nullptr
-                   : node->text[mui_accessValue];
+                   : muiRecordValueTextOf(node);
     default:
         return nullptr;
     }

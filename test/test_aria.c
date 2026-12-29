@@ -365,6 +365,10 @@ static muiAccessUpdate Build(Built* built)
     *built = (Built){0};
     muiAccessNode* root = Add(built, 1, mui_roleWindow, "Main", 10, 10, 380, 280);
     muiAccessNode* ok = Add(built, 2, mui_roleButton, "OK", 10, 10, 100, 40);
+    // Named by the text it shows, as the library reads a button's label.
+    ok->text[mui_accessLabel] = NULL;
+    ok->text[mui_accessValue] = "OK";
+    ok->textLength[mui_accessValue] = 2;
     ok->flags = mui_accessFocusable;
     ok->actions = 1u << mui_actionClick;
     muiAccessNode* generic = Add(built, 3, mui_roleGeneric, NULL, 0, 50, 200, 20);
@@ -429,6 +433,8 @@ static void TestActions(muiAriaAdapter* adapter, Built* built, muiAccessNode* ro
     CHECK(Send(adapter, (const muiAccessNode*[]){&check}, 1, rootChildren) &&
               AttributeIs("#mui0-6", "aria-labelledby", NULL),
           "relations gone");
+    CHECK(TextIs("#mui0-2", "OK") && AttributeIs("#mui0-2", "aria-valuetext", NULL),
+          "a button named by its own text, which is no value beside it");
     // Clicks: the button's own; what expands, toggled.
     s_asked = (muiAccessRequest){0};
     s_reentry = adapter;

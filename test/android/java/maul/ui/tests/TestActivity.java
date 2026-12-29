@@ -167,6 +167,7 @@ public final class TestActivity extends Activity {
         info = provider.createAccessibilityNodeInfo(button);
         check(same(info.getClassName(), "android.widget.Button")
                 && same(info.getContentDescription(), "OK") && info.getText() == null
+                && info.getStateDescription() == null
                 && info.isFocusable() && info.isFocused() && info.isEnabled()
                 && info.isVisibleToUser(), "a button");
         int[] at = new int[2];
