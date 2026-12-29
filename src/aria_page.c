@@ -129,11 +129,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
     };
     document.addEventListener("selectionchange", page.selected);
     root.addEventListener("focusin", e => {
-        // Who had the focus before the adapter's elements, for giveBack.
-        if (e.relatedTarget && e.relatedTarget !== page.button &&
-            !root.contains(e.relatedTarget)) {
-            page.before = e.relatedTarget;
-        }
+        page.remember(e);
         // A field takes the program's selection before the client reads it.
         if (e.target.muiField) {
             page.select(e.target);
@@ -208,14 +204,29 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
         element.scrollLeft = 0;
     };
     element.addEventListener("scroll", page.unscroll);
-    // Gives the DOM focus to the canvas the host was put after, as Maul
-    // Window puts it, else back to who had it before the elements.
+    // Who had the focus before the adapter's elements, for giveBack.
+    page.remember = e => {
+        const from = e.relatedTarget;
+        if (from && from !== page.button && !root.contains(from)) {
+            page.before = from;
+        }
+    };
+    // Whether nothing has the DOM focus: a listener of the page's may have
+    // moved it as an element lost it, and then it is the page's.
+    page.unfocused = () => {
+        const active = document.activeElement;
+        return !active || active === document.body || active === document.documentElement;
+    };
+    // Gives a lost DOM focus to the canvas the host was put after, as Maul
+    // Window puts it, else back to who had it before the elements: the
+    // first that takes it, as one hidden or with no tabindex does not.
     page.giveBack = () => {
         const beside = element.previousElementSibling;
         const canvas = beside && beside.tagName === "CANVAS" ? beside : null;
-        const back = canvas || page.before;
-        if (back && back.isConnected) {
-            back.focus({preventScroll: true});
+        for (const back of [canvas, page.before]) {
+            if (back && page.unfocused()) {
+                back.focus({preventScroll: true});
+            }
         }
     };
     if (deferred) {
@@ -226,6 +237,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
                                "overflow:hidden;clip-path:inset(50%);white-space:nowrap;" +
                                "margin:0;padding:0;border:0";
         button.addEventListener("click", () => _muiAriaEnableFromPage(adapter));
+        button.addEventListener("focusin", page.remember);
         element.appendChild(button);
         page.button = button;
     }
@@ -239,7 +251,8 @@ EM_JS(void, muiAriaJsClosePage, (int handle), {
     document.removeEventListener("selectionchange", page.selected);
     page.polite.remove();
     page.assertive.remove();
-    const focused = page.root.contains(document.activeElement);
+    const active = document.activeElement;
+    const focused = active !== null && (active === page.button || page.root.contains(active));
     page.root.remove();
     if (page.button) {
         page.button.remove();
@@ -258,7 +271,7 @@ EM_JS(int, muiAriaJsDropButton, (int handle), {
         page.button.remove();
         page.button = null;
     }
-    return focused ? 1 : 0;
+    return focused && page.unfocused() ? 1 : 0;
 });
 
 // Moves the DOM focus to an element: only from within the adapter's
@@ -337,12 +350,13 @@ EM_JS(void, muiAriaJsRemove, (int handle, uint32_t slot), {
     page.elements[slot] = undefined;
 });
 
-// Whether the elements lost the DOM focus since the last call.
+// Whether the elements lost the DOM focus since the last call, and nothing
+// of the page's has taken it.
 EM_JS(int, muiAriaJsTakeLost, (int handle), {
     const page = Module.muiAria[handle];
     const lost = page.lost;
     page.lost = false;
-    return lost ? 1 : 0;
+    return lost && page.unfocused() ? 1 : 0;
 });
 
 EM_JS(void, muiAriaJsReturnFocus, (int handle), {
