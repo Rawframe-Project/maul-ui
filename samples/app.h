@@ -104,6 +104,8 @@ struct SampleApp
     bool headless;
     int frames;
     bool closing;
+    // Whether the window, made hidden, was asked to show.
+    bool visible;
     // Whether what lives on the window was let go.
     bool released;
     // Frames spent waiting for the last presented image's readback.
