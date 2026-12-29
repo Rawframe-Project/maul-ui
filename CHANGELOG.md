@@ -10,6 +10,134 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.5.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.1...v1.5.0) (2026-12-29)
+
+A button that shows its own text now has a name on the web, where it had
+none, and is no longer read with its name twice elsewhere. On Windows
+screen readers are told when nodes come and go, and a web program no
+longer loses the keyboard when the focused element leaves the page. The
+reference renderer moves to Maul RHI 0.52.0.
+
+No function or type of Maul UI changes, but as a minor release it has an
+ABI version of its own. Layouts, styles, draw lists, line breaks, shaped
+text, glyph images, motion curves and the accessibility tree built from a
+context are those of 1.4.1.
+
+**What an application does:**
+
+- **With only `maul-ui`:** compile the program again with the new
+  headers, as for every minor release: an object made with a def of 1.4
+  is refused with `mui_errorVersion`. Nothing else has to change in it.
+- **With `maul-ui-rhi`:** also take Maul RHI 0.52.0 and compile against
+  its headers. The renderer's API is unchanged, and its container is
+  inside the library, so there is nothing to cook for it.
+- **If its tests read the program through a platform's accessibility
+  API:** a button, link, tab, option or cell that shows its own text no
+  longer gives that text as its value too, so it has no Value pattern on
+  Windows. Read its name instead.
+- **If it ships the renderer, with any earlier release too:** pass on
+  `LICENSES/BSD-3-Clause-tlsf.txt` of Maul RHI, which was missing from
+  its notices until now.
+
+**If the program also calls Maul RHI itself**, it goes over sixteen minor
+releases, from 0.36.0 to 0.52.0. Follow the changes in
+[Maul RHI's changelog](https://github.com/Rawframe-Project/maul-rhi/blob/v0.52.0/CHANGELOG.md).
+These can stop it.
+
+Shaders and the cook:
+
+- 0.52.0: every container cooked before it is refused with
+  `mrhi_errorVersion`. Cook them all again: those shipped, those kept for
+  own materials, and any cache on a player's disk.
+- 0.52.0: `mrhiCreateShader` refuses, with `mrhi_errorFormat`, a shader
+  that reads a texture whose sample type is not `float` through a
+  filtering sampler. The cook refuses that since 0.43.0, and a texture
+  and sampler in one slot too. Since 0.52.0 it also refuses a comparison
+  sampler on a texture that is not `depth`.
+- 0.47.0: `mrhiCreateShader` refuses subgroup operations over clusters on
+  every device, with `mrhi_errorUnsupported`, and so does the cook. The
+  cook also refuses a binding whose stages leave out a use that only the
+  WGSL has.
+- 0.46.0: the cook refuses a binding whose stages leave out an entry
+  point that uses it, SPIR-V with a capability the library asks of no
+  device (`DrawParameters`, `Int16` and others), and one whose feature
+  the reflection does not ask for.
+- 0.38.2: Metal no longer fuses a multiply and an add, and uses the
+  precise math functions, so its results change in their last bits. An
+  own cook should open its MSL with `#pragma clang fp contract(off)`.
+
+At run time:
+
+- 0.51.2, Direct3D 12: a program that holds the queue with a fence of its
+  own must signal it before its next submission, or from another thread.
+  Otherwise that submission can wait for ever.
+- 0.50.1, Direct3D 12: a frame with indirect work is refused with
+  `mrhi_errorCapacity` where the card's driver refuses the library's own
+  program for it. Do not submit it again; ask with
+  `mrhiDevice_PrepareIndirect` (0.51.0) while the program loads.
+- 0.43.0, Vulkan: a native pass finds a sampled depth texture in
+  `VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL`.
+- 0.42.0: a buffer, or a part of a texture, that one draw or dispatch
+  binds both to be written and to be only read is refused with
+  `mrhi_errorInvalid`; so is a pass with targets that does it in its
+  draws together.
+- 0.40.0, Metal: source Metal refuses is told by the pipeline's answer,
+  `mrhi_errorPlatform`, and no longer by the shader's status.
+- 0.39.6, Metal: a part of a transient that no pass of the frame wrote no
+  longer reads as zeros. Clear what you read.
+- 0.39.0: `mrhiImportSharedTexture` answers a malformed description with
+  `mrhi_errorFormat`, not `mrhi_errorInvalid`.
+- 0.38.1 and 0.38.2: `interStageVariables` is one lower on Vulkan, and
+  adapters that lack what the library uses are no longer listed on Vulkan
+  and Direct3D 12 (0.46.0 again on Vulkan).
+
+A driver built outside Maul RHI's tree has to follow its driver interface
+up to version 35.
+
+### Changed
+
+- The reference renderer (`maul-ui-rhi`) builds with Maul RHI 0.52.0, and
+  its shader container is in Maul RHI's format version 6, which 0.52.0
+  requires. Its pictures are the same on Vulkan. On Metal a multiply and
+  an add are no longer fused: of 109 pictures compared one differs, in 2
+  of its 16,384 bytes, by 1 of 255. Direct3D 12 and WebGPU run the same
+  shader bytes as before; their pictures were not compared
+  ([#554](https://github.com/Rawframe-Project/maul-ui/pull/554)).
+
+### Fixed
+
+- The name of a button, link, tab, option or cell that shows its text
+  itself, with no label set. On the web it had no name, unless something
+  inside it had one. On Windows, macOS, iOS and Android the text was
+  given as its value too, so NVDA said "Cancel, button, Cancel". Now the
+  text is the name on all of them and no longer a value beside it; on the
+  web, a node with children keeps their names, as before. Linux was right
+  already. A text that differs from the label stays a value, and so does
+  a text being edited in place
+  ([#562](https://github.com/Rawframe-Project/maul-ui/issues/562),
+  [#563](https://github.com/Rawframe-Project/maul-ui/pull/563)).
+- The UI Automation adapter raises structure changed events: a node that
+  came, went or changed its place among its siblings. A screen reader
+  that keeps what it read had to look again by itself. It takes 52 bytes
+  a node more, 213 KB at the default 4,096 nodes
+  ([#551](https://github.com/Rawframe-Project/maul-ui/issues/551),
+  [#559](https://github.com/Rawframe-Project/maul-ui/pull/559)).
+- The ARIA adapter: when the element with the DOM focus leaves the page,
+  the program's focused node takes the focus. With none, the canvas just
+  before the host element takes it, or else the element that had it
+  before the adapter's. Before, it fell to the page's body, and the
+  program heard no key until the user clicked the canvas. Destroying the
+  adapter gives the focus back the same way, and a focus the page sets
+  itself is left alone. From the canvas, the program's next focused node
+  takes the focus again
+  ([#552](https://github.com/Rawframe-Project/maul-ui/issues/552),
+  [#555](https://github.com/Rawframe-Project/maul-ui/pull/555),
+  [#565](https://github.com/Rawframe-Project/maul-ui/pull/565)).
+- [Licenses](https://github.com/Rawframe-Project/maul-ui/blob/v1.5.0/docs/user/licenses.md)
+  names the BSD 3-Clause text of TLSF that a program with the renderer
+  passes on
+  ([#554](https://github.com/Rawframe-Project/maul-ui/pull/554)).
+
 ## [1.4.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.0...v1.4.1) (2026-12-27)
 
 This release brings the license texts that Maul UI owes. Some of its
