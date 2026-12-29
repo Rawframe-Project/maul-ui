@@ -138,6 +138,7 @@ extern "C"
     /// focused node takes the DOM focus. With none, it goes to the canvas
     /// just before the host element, else back to the element that had it
     /// before the adapter's, so that the program goes on hearing keys.
+    /// From that canvas the program's next focused node takes it again.
     /// Destroying the adapter gives it back the same way.
     ///
     /// @param adapter  The adapter.

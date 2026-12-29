@@ -1,8 +1,8 @@
 # Continuous integration: the pull request check, and the full check on
 # main and every night, which fuzzes longer, runs the iOS tests in the
-# simulator and walks the samples with screen readers. Each desktop build
-# cell is a CMake preset built by the organization's shared workflow; the
-# cells that need a simulator, an emulator or a browser, and the other
+# simulator and always walks the samples with screen readers. Each desktop
+# build cell is a CMake preset built by the organization's shared workflow;
+# the cells that need a simulator, an emulator or a browser, and the other
 # jobs, are here, each through its preset too. docs/operations/checks.md
 # explains each job, and tools/check.sh runs the Linux ones locally.
 name: ci
@@ -43,6 +43,35 @@ jobs:
     uses: Rawframe-Project/.github/.github/workflows/changes.yml@00f704173ae565f693f25f7c7fcdf646c75d0cc4 # v0.0.81
     permissions:
       pull-requests: read
+
+  # Whether a pull request changes what the screen readers walk: the
+  # adapters they read, the focus, the glue and Maul Window's pin, the two
+  # samples walked or the walks. On main, at night and on a manual run the answer is always yes.
+  walked:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      walk: ${{ steps.detect.outputs.walk }}
+    steps:
+      - id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          PATHS: >-
+            ^(src|include/maul-ui)/(access|aria|focus|navigate|ns[._]|text_access|uia|web_js)|^samples/(app|controls|harness|text)\.|^window/|^cmake/Window\.cmake$|^tools/screen_reader/
+        run: |
+          set -euo pipefail
+          if [ -z "$NUMBER" ]; then echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Both names of a renamed file count.
+          files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          walk=false
+          if grep -E "$PATHS" <<< "$files"; then walk=true; fi
+          echo "walk=$walk" >> "$GITHUB_OUTPUT"
+          echo "walked: $walk"
 
   # The organization's documentation check, run from the pinned commit of
   # .github.
@@ -658,17 +687,18 @@ jobs:
             grep -q "the presented frame checked" "$RUNNER_TEMP/canvas.log"
           done
 
-  # Screen readers walking the samples, on main and every night: VoiceOver
+  # Screen readers walking the samples, on main, every night and on a pull
+  # request that changes what they read (the walked job): VoiceOver
   # on a macOS runner and NVDA on a Windows runner, set up and driven by
   # Guidepup as tools/screen_reader_walk.sh walks them with Orca. Each walk
   # checks the phrases its steps file expects, in order, and is never
-  # retried: a miss turns main red and is investigated as a bug. A pull
-  # request skips them, since a reader's timing depends on the runner and
-  # a miss is not the pull request's to fix.
+  # retried: a miss is investigated as a bug. Other pull requests skip
+  # them, since a reader's timing depends on the runner and a miss there is
+  # not the pull request's to fix.
   screen-readers:
     name: ${{ matrix.reader }}
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
+    needs: [changes, walked]
+    if: needs.changes.outputs.code == 'true' && needs.walked.outputs.walk == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
@@ -732,8 +762,8 @@ jobs:
   # steps of their own, which first enable the page's accessibility tree as a
   # screen reader user does.
   nvda-chrome:
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'pull_request'
+    needs: [changes, walked]
+    if: needs.changes.outputs.code == 'true' && needs.walked.outputs.walk == 'true'
     runs-on: windows-2025
     timeout-minutes: 45
     permissions:
@@ -926,6 +956,7 @@ jobs:
     if: always()
     needs:
       - changes
+      - walked
       - docs
       - zizmor
       - checks

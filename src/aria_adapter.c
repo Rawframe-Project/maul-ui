@@ -653,7 +653,9 @@ static void Enable(muiAriaAdapter* adapter, bool pressed)
     adapter->enabled = true;
     bool focused = muiAriaPageDropButton(adapter->page);
     Restructure(adapter);
-    TellFocus(adapter, focused || pressed, focused);
+    // With no node focused the page keeps it: a screen reader reads on from
+    // where it was, into the elements, and from the canvas it could not.
+    TellFocus(adapter, focused || pressed, false);
 }
 
 static void AriaAdapterEnable(muiAriaAdapter* adapter)
