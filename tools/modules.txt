@@ -51,6 +51,7 @@ access_tree_store:
 chars:
 access_tree: access_tree_store allocator chars host_call invariant outputs fpenv
 access_apply: access_text access_tree access_tree_store allocator host_call invariant fpenv
+access_shown: access_tree_store invariant
 access_view: access_text access_tree_store allocator host_call invariant outputs fpenv
 id_map: invariant
 dbus_api:
@@ -86,11 +87,11 @@ atspi_objects: allocator atspi chars invariant
 atspi_properties: allocator atspi chars host_call
 atspi_roles: access_record atspi invariant
 atspi_text: access_text allocator atspi host_call invariant
-uia: id_map uia_com uia_ids
+uia: access_shown id_map uia_com uia_ids
 uia_com:
 uia_ids:
-uia_adapter: allocator host_call id_map uia fpenv
-uia_events: access_record access_text uia fpenv
+uia_adapter: access_shown allocator host_call id_map uia fpenv
+uia_events: access_record access_shown access_text uia fpenv
 uia_node: access_record uia fpenv
 uia_patterns: access_text uia
 uia_props: access_record allocator host_call uia

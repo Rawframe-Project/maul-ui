@@ -300,6 +300,11 @@ static_assert(AMOUNT_LARGE_BACK == ScrollAmount_LargeDecrement, "ScrollAmount_La
 static_assert(AMOUNT_SMALL_BACK == ScrollAmount_SmallDecrement, "ScrollAmount_SmallDecrement");
 static_assert(AMOUNT_LARGE_FORWARD == ScrollAmount_LargeIncrement, "ScrollAmount_LargeIncrement");
 static_assert(AMOUNT_SMALL_FORWARD == ScrollAmount_SmallIncrement, "ScrollAmount_SmallIncrement");
+static_assert(STRUCTURE_CHILD_ADDED == StructureChangeType_ChildAdded &&
+                  STRUCTURE_CHILD_REMOVED == StructureChangeType_ChildRemoved &&
+                  STRUCTURE_CHILDREN_INVALIDATED == StructureChangeType_ChildrenInvalidated &&
+                  STRUCTURE_CHILDREN_REORDERED == StructureChangeType_ChildrenReordered,
+              "StructureChangeType");
 static_assert(sizeof(muiUiaRect) == sizeof(struct UiaRect) &&
                   offsetof(muiUiaRect, height) == offsetof(struct UiaRect, height),
               "UiaRect");
@@ -502,6 +507,12 @@ typedef struct Program
     volatile LONG focusSeen;
     volatile LONG activeSeen;
     volatile LONG toggleSeen;
+    // Set by the client: the structure to change; the changes seen.
+    HANDLE restructure;
+    volatile LONG childRemoved;
+    volatile LONG childAdded;
+    volatile LONG childrenMany;
+    volatile LONG childrenReordered;
     HANDLE done;
     // What the host was asked last, by the window's thread.
     volatile LONG focusAsked;
@@ -1044,6 +1055,81 @@ static HRESULT STDMETHODCALLTYPE PropertyChanged(IUIAutomationPropertyChangedEve
 static IUIAutomationPropertyChangedEventHandlerVtbl s_propertyTable = {
     PropertyQuery, PropertyAddRef, PropertyRelease, PropertyChanged};
 
+typedef struct StructureHandler
+{
+    IUIAutomationStructureChangedEventHandler iface;
+    LONG references;
+} StructureHandler;
+
+static HRESULT STDMETHODCALLTYPE StructureQuery(IUIAutomationStructureChangedEventHandler* self,
+                                                REFIID id, void** out)
+{
+    if (IsEqualIID(id, &IID_IUnknown) ||
+        IsEqualIID(id, &IID_IUIAutomationStructureChangedEventHandler))
+    {
+        *out = self;
+        InterlockedIncrement(&((StructureHandler*)self)->references);
+        return S_OK;
+    }
+    *out = NULL;
+    return E_NOINTERFACE;
+}
+
+static ULONG STDMETHODCALLTYPE StructureAddRef(IUIAutomationStructureChangedEventHandler* self)
+{
+    return (ULONG)InterlockedIncrement(&((StructureHandler*)self)->references);
+}
+
+static ULONG STDMETHODCALLTYPE StructureRelease(IUIAutomationStructureChangedEventHandler* self)
+{
+    return (ULONG)InterlockedDecrement(&((StructureHandler*)self)->references);
+}
+
+// Whether a runtime id ends in the node's, as a client is given it whole.
+static bool EndsInNode(SAFEARRAY* runtimeId, int node)
+{
+    LONG last = -1;
+    int parts[2] = {0};
+    if (runtimeId == NULL || FAILED(SafeArrayGetUBound(runtimeId, 1, &last)) || last < 1)
+    {
+        return false;
+    }
+    for (LONG i = 0; i < 2; i++)
+    {
+        LONG at = last - 1 + i;
+        (void)SafeArrayGetElement(runtimeId, &at, &parts[i]);
+    }
+    return parts[0] == node && parts[1] == 0;
+}
+
+static HRESULT STDMETHODCALLTYPE StructureChanged(IUIAutomationStructureChangedEventHandler* self,
+                                                  IUIAutomationElement* sender,
+                                                  enum StructureChangeType change,
+                                                  SAFEARRAY* runtimeId)
+{
+    (void)self;
+    if (change == StructureChangeType_ChildRemoved && EndsInNode(runtimeId, 2))
+    {
+        InterlockedExchange(&s_program.childRemoved, 1);
+    }
+    if (change == StructureChangeType_ChildAdded && sender != NULL && NameIs(sender, L"OK"))
+    {
+        InterlockedExchange(&s_program.childAdded, 1);
+    }
+    if (change == StructureChangeType_ChildrenInvalidated)
+    {
+        InterlockedExchange(&s_program.childrenMany, 1);
+    }
+    if (change == StructureChangeType_ChildrenReordered)
+    {
+        InterlockedExchange(&s_program.childrenReordered, 1);
+    }
+    return S_OK;
+}
+
+static IUIAutomationStructureChangedEventHandlerVtbl s_structureTable = {
+    StructureQuery, StructureAddRef, StructureRelease, StructureChanged};
+
 // Waits for a flag the handlers set.
 static bool Seen(volatile LONG* flag)
 {
@@ -1071,6 +1157,20 @@ static void CheckEvents(IUIAutomation* automation, IUIAutomationElement* check)
     (void)IUIAutomation_RemoveAllEventHandlers(automation);
 }
 
+static void CheckStructure(IUIAutomation* automation, IUIAutomationElement* root)
+{
+    static StructureHandler s_structure = {{&s_structureTable}, 1};
+    CHECK(SUCCEEDED(IUIAutomation_AddStructureChangedEventHandler(
+              automation, root, TreeScope_Subtree, NULL, &s_structure.iface)),
+          "a structure handler added");
+    SetEvent(s_program.restructure);
+    CHECK(Seen(&s_program.childRemoved), "a node hidden raised by its runtime id");
+    CHECK(Seen(&s_program.childAdded), "a node shown raised");
+    CHECK(Seen(&s_program.childrenMany), "two nodes hidden raised at once");
+    CHECK(Seen(&s_program.childrenReordered), "nodes in another order raised");
+    (void)IUIAutomation_RemoveAllEventHandlers(automation);
+}
+
 static void Inspect(IUIAutomation* automation)
 {
     IUIAutomationElement* root = NULL;
@@ -1091,6 +1191,7 @@ static void Inspect(IUIAutomation* automation)
         CheckScrollAndValue(automation, children);
         CheckText(children);
         CheckEvents(automation, children[5]);
+        CheckStructure(automation, root);
     }
     if (count != 0)
     {
@@ -1168,18 +1269,54 @@ static void Change(const Built* built)
     CHECK(muiUiaAdapter_Apply(s_program.adapter, &active) == mui_success, "an active descendant");
 }
 
+// The button hidden, and shown; it and the checkbox hidden together, and
+// shown; the root's first two children the other way round, and back.
+static void Restructure(const Built* built)
+{
+    muiAccessNode nodes[2] = {built->nodes[1], built->nodes[7]};
+    const muiAccessNode* sent[2] = {&nodes[0], &nodes[1]};
+    const muiAccessUpdate one = {sent, 1, NULL, 0, 11, 0};
+    const muiAccessUpdate both = {sent, 2, NULL, 0, 11, 0};
+    const uint32_t shown = nodes[0].flags;
+    for (int round = 0; round < 4; round++)
+    {
+        uint32_t hidden = round % 2 == 0 ? mui_accessHidden : 0;
+        nodes[0].flags = shown | hidden;
+        nodes[1].flags = mui_accessCheckable | (round >= 2 ? hidden : 0);
+        CHECK(muiUiaAdapter_Apply(s_program.adapter, round < 2 ? &one : &both) == mui_success,
+              "hidden or shown");
+    }
+    const muiAccessNode* root[1] = {&built->nodes[0]};
+    uint64_t children[16];
+    memcpy(children, built->children, sizeof(children));
+    uint32_t first = built->nodes[0].firstChild;
+    children[first] = built->children[first + 1];
+    children[first + 1] = built->children[first];
+    const muiAccessUpdate swapped = {root, 1, children, 0, 11, 0};
+    const muiAccessUpdate back = {root, 1, built->children, 0, 11, 0};
+    CHECK(muiUiaAdapter_Apply(s_program.adapter, &swapped) == mui_success &&
+              muiUiaAdapter_Apply(s_program.adapter, &back) == mui_success,
+          "children in another order");
+}
+
 // Pumps the window's messages until the client is done, changing the
-// checkbox and removing the button when the client asks.
+// checkbox, the structure and removing the button when the client asks.
 static void Pump(Built* built)
 {
-    const HANDLE waits[3] = {s_program.done, s_program.removal, s_program.change};
+    const HANDLE waits[4] = {s_program.done, s_program.removal, s_program.change,
+                             s_program.restructure};
     ULONGLONG start = GetTickCount64();
     while (GetTickCount64() - start < DEADLINE_MS)
     {
-        DWORD woke = MsgWaitForMultipleObjects(3, waits, FALSE, 100, QS_ALLINPUT);
+        DWORD woke = MsgWaitForMultipleObjects(4, waits, FALSE, 100, QS_ALLINPUT);
         if (woke == WAIT_OBJECT_0)
         {
             return;
+        }
+        if (woke == WAIT_OBJECT_0 + 3)
+        {
+            ResetEvent(s_program.restructure);
+            Restructure(built);
         }
         if (woke == WAIT_OBJECT_0 + 2)
         {
@@ -1368,6 +1505,7 @@ int main(void)
     CheckUnnamedValues();
     s_program.removal = CreateEventW(NULL, TRUE, FALSE, NULL);
     s_program.change = CreateEventW(NULL, TRUE, FALSE, NULL);
+    s_program.restructure = CreateEventW(NULL, TRUE, FALSE, NULL);
     s_program.removed = CreateEventW(NULL, TRUE, FALSE, NULL);
     s_program.done = CreateEventW(NULL, TRUE, FALSE, NULL);
     HANDLE client = CreateThread(NULL, 0, Client, NULL, 0, NULL);

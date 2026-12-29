@@ -7,9 +7,11 @@
 // update, as native controls raise it before the caret of the field they
 // focus; a node updated raises a property change for each property whose
 // value differs from the record it replaced; a live region's text changing
-// raises the live region event.
+// raises the live region event. The structure's changes come last, one for
+// each parent whose shown children changed.
 
 #include "access_record.h"
+#include "access_shown.h"
 #include "access_text.h"
 #include "fpenv.h"
 #include "uia.h"
@@ -234,5 +236,40 @@ void muiUiaTellFocus(muiUiaAdapter* adapter)
     if (adapter->listening && focus != 0 && muiAccessTree_IsShown(adapter->tree, focus))
     {
         Raise(adapter, focus, EVENT_AUTOMATION_FOCUS_CHANGED);
+    }
+}
+
+void muiUiaShownChanged(void* user, const muiAccessTree* tree)
+{
+    (void)tree;
+    ((muiUiaAdapter*)user)->reshaped = true;
+}
+
+// Raises one parent's change: a child that came at the child, everything
+// else at the parent, a child that went by its runtime id, as its object
+// may be gone.
+static void RaiseStructure(void* user, muiShownChange change, uint64_t parent, uint64_t child)
+{
+    muiUiaAdapter* adapter = user;
+    int type = change == mui_shownAdded       ? STRUCTURE_CHILD_ADDED
+               : change == mui_shownRemoved   ? STRUCTURE_CHILD_REMOVED
+               : change == mui_shownReordered ? STRUCTURE_CHILDREN_REORDERED
+                                              : STRUCTURE_CHILDREN_INVALIDATED;
+    muiUiaNode* node = muiUiaNodeOf(adapter, change == mui_shownAdded ? child : parent);
+    int parts[RUNTIME_ID_PARTS];
+    muiUiaRuntimeIdOf(child, parts);
+    bool removed = change == mui_shownRemoved;
+    if (node != nullptr)
+    {
+        (void)adapter->uia.raiseStructureChanged(&node->simple, type, removed ? parts : nullptr,
+                                                 removed ? RUNTIME_ID_PARTS : 0);
+    }
+}
+
+void muiUiaTellStructure(muiUiaAdapter* adapter)
+{
+    if (adapter->listening && adapter->reshaped)
+    {
+        muiShownCompare(&adapter->shown, adapter->tree, adapter->scratch, RaiseStructure, adapter);
     }
 }
