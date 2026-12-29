@@ -1284,6 +1284,12 @@ static int Red(const uint8_t* pixels, uint32_t side, int x, int y)
     return pixels[((size_t)y * side + (size_t)x) * 4];
 }
 
+// A linear coverage as the target's sRGB holds it, in steps of 255.
+static float Encoded(float coverage)
+{
+    return 255.0f * (1.055f * powf(coverage, 1.0f / 2.4f) - 0.055f);
+}
+
 // Each corner of the square magnified: scaled by 40, its em drawn at 400
 // pixels from a field of 128, so a field pixel spans 3 device pixels and
 // more, and moved so the corner is at 32, 32. Coverage grows with the
@@ -1299,6 +1305,15 @@ static void TestFieldCorners(Gpu* gpu, muiRhiRenderer* renderer, uint64_t font, 
     const muiGlyph square = {4, 0, 0};
     const int red[4] = {255, 0, 0, 255};
     const int c = 32 * scale;
+    // How far off a side may be read. A GPU places a sample between two
+    // texels in steps, 256 of them where it has the 8 bits of Direct3D 12
+    // and of most Vulkan drivers, and a field pixel here is 400 / 128
+    // device pixels. lavapipe is off by one step and an Apple GPU by
+    // two; three, 0.037 of a pixel, are allowed. Half a byte of the
+    // field, 0.049, is an error and is told.
+    const float step = 400.0f / 128.0f / 256.0f;
+    const int least = (int)ceilf(Encoded(3.0f * step));
+    const int most = (int)floorf(Encoded(1.0f - 3.0f * step));
     for (int corner = 0; corner < 4; corner++)
     {
         // Which way the square lies from the corner, and its corner in
@@ -1353,12 +1368,12 @@ static void TestFieldCorners(Gpu* gpu, muiRhiRenderer* renderer, uint64_t font, 
                   Near(pixels, side, farX, farY, red, 2),
               "a magnified corner kept");
         // At device scale 1 each side falls on a pixel edge: the pixels
-        // either side of it are covered and not, to a byte step of the
-        // field, a 32nd of a field pixel, 3 device pixels and more.
-        bool placed = scale != 1 || (Red(pixels, side, inside, farY) >= 250 &&
-                                     Red(pixels, side, inside - inX, farY) <= 40 &&
-                                     Red(pixels, side, farX, insideY) >= 250 &&
-                                     Red(pixels, side, farX, insideY - inY) <= 40);
+        // either side of it are covered and not, as near as the filter
+        // tells.
+        bool placed = scale != 1 || (Red(pixels, side, inside, farY) >= most &&
+                                     Red(pixels, side, inside - inX, farY) <= least &&
+                                     Red(pixels, side, farX, insideY) >= most &&
+                                     Red(pixels, side, farX, insideY - inY) <= least);
         CHECK(placed, "a magnified side where the outline is");
     }
 }
