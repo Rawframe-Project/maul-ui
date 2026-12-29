@@ -588,6 +588,47 @@ static void TestEnablingFocus(void)
     muiDestroyAriaAdapter(adapter);
 }
 
+// A node's own text beside what is inside it: a tree item with a label,
+// which keeps its name, and a cell, named by its text until that is edited.
+static void TestOwnText(void)
+{
+    muiAriaAdapterDef def = muiDefaultAriaAdapterDef();
+    def.host = "#host";
+    def.action = Act;
+    def.deferred = false;
+    muiAriaAdapter* adapter = NULL;
+    const muiAccessNode root = {.id = 1, .role = mui_roleWindow, .childCount = 2};
+    muiAccessNode item = {.id = 5, .role = mui_roleTreeItem, .childCount = 1};
+    item.text[mui_accessValue] = "3 unread";
+    item.textLength[mui_accessValue] = 8;
+    muiAccessNode label = {.id = 6, .role = mui_roleLabel};
+    label.text[mui_accessValue] = "Inbox";
+    label.textLength[mui_accessValue] = 5;
+    muiAccessNode cell = {.id = 7, .role = mui_roleGridCell};
+    cell.text[mui_accessValue] = "12";
+    cell.textLength[mui_accessValue] = 2;
+    const uint64_t children[3] = {5, 7, 6};
+    item.firstChild = 2;
+    muiAccessUpdate update = {
+        (const muiAccessNode*[]){&root, &item, &cell, &label}, 4, children, 1, 1, 3};
+    CHECK(muiCreateAriaAdapter(&def, &adapter) == mui_success &&
+              muiAriaAdapter_Apply(adapter, &update) == mui_success,
+          "an item and a cell");
+    CHECK(AttributeIs("#mui0-5", "aria-label", NULL) && TextIs("#mui0-5", "Inbox") &&
+              AttributeIs("#mui0-5", "aria-valuetext", "3 unread"),
+          "an item keeps the name inside it beside its own text");
+    CHECK(AttributeIs("#mui0-7", "aria-label", "12") &&
+              AttributeIs("#mui0-7", "aria-valuetext", NULL),
+          "a cell named by its text");
+    cell.marks.selected = true;
+    update = (muiAccessUpdate){(const muiAccessNode*[]){&cell}, 1, NULL, 0, 1, 0};
+    CHECK(muiAriaAdapter_Apply(adapter, &update) == mui_success &&
+              AttributeIs("#mui0-7", "aria-label", NULL) &&
+              AttributeIs("#mui0-7", "aria-valuetext", "12"),
+          "a cell edited in place: its text a value");
+    muiDestroyAriaAdapter(adapter);
+}
+
 // The element with the DOM focus leaves: the program's next focus takes it,
 // and with none the canvas, or who had it, so the program hears keys.
 static void TestLostFocus(void)
@@ -1050,6 +1091,7 @@ int main(void)
     muiDestroyAriaAdapter(adapter);
     CHECK(TreeIs(""), "destroyed");
     TestEnablingFocus();
+    TestOwnText();
     TestLostFocus();
     TestLostFocusTaken();
     TestFields();

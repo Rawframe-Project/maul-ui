@@ -21,9 +21,10 @@ MUI_NODISCARD bool muiRecordTextDiffers(const muiAccessNode* old, const muiAcces
 // name is its author's alone.
 MUI_NODISCARD bool muiRecordIsNamedByContents(muiRole role);
 
-// Whether a node's value text is its name: a button's own text, say, with
-// no label, or one that says the same, and no node that labels it. Given
-// as a value too, it would be said twice.
+// Whether a node's value text is its name, or the start of it: a button's
+// own text, say, with no label, or one that says the same, and no node
+// that labels it. Given as a value too, it would be said twice. Text being
+// edited is a value, whatever the role.
 MUI_NODISCARD bool muiRecordValueIsName(const muiAccessNode* node);
 
 // The value text to give a platform: NULL for none, or where it is the
@@ -34,7 +35,7 @@ const char* muiRecordValueTextOf(const muiAccessNode* node);
 MUI_NODISCARD bool muiRecordValueDiffers(const muiAccessNode* old, const muiAccessNode* now);
 
 // The text a record names its node by: its label, or the value of a label
-// node or of one its value names.
+// node or of one its value names, while that is edited too.
 muiAccessTextKind muiRecordNameKindOf(const muiAccessNode* node);
 
 // Whether the record's own name changed: its text, or which text it is.

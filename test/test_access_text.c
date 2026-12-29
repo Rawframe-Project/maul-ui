@@ -611,9 +611,37 @@ static void TestValueIsName(void)
     CHECK(!muiRecordValueIsName(&numeric), "a number's text");
 }
 
+// Text edited in place, in a cell say: a value while it is, and told as
+// one, though the cell is named by it before, meanwhile and after.
+static void TestEditedValueIsName(void)
+{
+    muiAccessNode cell = {.id = 2, .role = mui_roleGridCell};
+    cell.text[mui_accessValue] = "12";
+    cell.textLength[mui_accessValue] = 2;
+    muiAccessNode edited = cell;
+    edited.marks.selected = true;
+    CHECK(muiRecordValueIsName(&cell) && !muiRecordValueIsName(&edited) &&
+              muiRecordNameKindOf(&edited) == mui_accessValue,
+          "edited, a value as well as the name");
+    CHECK(muiRecordValueDiffers(&cell, &edited) && !muiRecordNameDiffers(&cell, &edited),
+          "editing begun: a value come, the name the same");
+    muiAccessNode typed = edited;
+    typed.text[mui_accessValue] = "123";
+    typed.textLength[mui_accessValue] = 3;
+    CHECK(muiRecordValueDiffers(&edited, &typed) && !muiRecordNameDiffers(&edited, &typed),
+          "typed into: the value told alone");
+    muiAccessNode done = typed;
+    done.marks.selected = false;
+    CHECK(muiRecordNameDiffers(&typed, &done) && muiRecordValueIsName(&done),
+          "editing ended: the name told");
+    edited.text[mui_accessLabel] = "12";
+    CHECK(!muiRecordValueIsName(&edited), "a label that says the same as edited text");
+}
+
 int main(void)
 {
     TestValueIsName();
+    TestEditedValueIsName();
     TestBoundaries();
     TestParagraphBreaks();
     TestGeometry();

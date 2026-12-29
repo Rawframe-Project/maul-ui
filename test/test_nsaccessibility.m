@@ -376,6 +376,22 @@ static void TestLongTitle(muiNsAdapter* adapter, id root, const Built* built)
         "the short name back");
 }
 
+// Text being edited is a value whatever the role: the button as a cell,
+// its own text under a caret.
+static void TestEditedCell(muiNsAdapter* adapter, id root, const Built* built)
+{
+    muiAccessNode cell = built->nodes[1];
+    cell.role = mui_roleGridCell;
+    CHECK(Send(adapter, &cell, built->children, 0) &&
+              [[[root accessibilityChildren] firstObject] accessibilityValue] == nil,
+          "a cell named by its text");
+    cell.marks.selected = true;
+    CHECK(Send(adapter, &cell, built->children, 0) &&
+              [[[[root accessibilityChildren] firstObject] accessibilityValue] isEqual:@"OK"],
+          "edited, its text a value");
+    CHECK(Send(adapter, &built->nodes[1], built->children, 0), "the button back");
+}
+
 // The def carries the headers' version: another release's, or a zeroed
 // one, is refused before anything past it is read (the default has no view), the
 // cookie first.
@@ -522,6 +538,7 @@ int main(void)
         TestNotifications(adapter, &s_built);
         TestText(adapter, root, &s_built);
         TestLongTitle(adapter, root, &s_built);
+        TestEditedCell(adapter, root, &s_built);
         id button = [[[root accessibilityChildren] firstObject] retain];
         CHECK(muiNsAdapter_SetScale(adapter, 2.0f) == mui_success &&
                   Same([button accessibilityFrame], OnScreen(view, NSMakeRect(40, 40, 200, 80))),

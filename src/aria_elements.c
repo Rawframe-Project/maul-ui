@@ -267,10 +267,14 @@ void muiAriaIdOf(int page, uint64_t id, char out[ARIA_ID_SIZE])
     muiPutHex(&chars, id, 1, false);
 }
 
-// The text a node names itself by: its label, or a label node's value.
+// The text a node names itself by: its label, or the value of a label node
+// or of one its value names. Not of one with children, whose names the
+// browser joins and an aria-label would replace, nor text being edited.
 static const char* NameOf(const muiAccessNode* node)
 {
-    return node->text[muiRecordNameKindOf(node)];
+    muiAccessTextKind kind = muiRecordNameKindOf(node);
+    bool whole = node->role == mui_roleLabel || (node->childCount == 0 && !node->marks.selected);
+    return kind == mui_accessValue && !whole ? nullptr : node->text[kind];
 }
 
 // Whether a node's name is its element's text, as ARIA takes the name
@@ -414,9 +418,9 @@ static const char* TextOf(const muiAccessNode* node, uint32_t which)
         return node->text[mui_accessKeyboardShortcut];
     case A_valueText:
         // A field holds its value as its own.
-        return node->role == mui_roleLabel || muiAriaKindOf(node) >= mui_ariaLine
-                   ? nullptr
-                   : muiRecordValueTextOf(node);
+        return node->role == mui_roleLabel || muiAriaKindOf(node) >= mui_ariaLine ? nullptr
+               : NameOf(node) == nullptr ? node->text[mui_accessValue]
+                                         : muiRecordValueTextOf(node);
     default:
         return nullptr;
     }

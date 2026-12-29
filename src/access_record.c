@@ -56,16 +56,24 @@ MUI_NODISCARD static bool HasLabeller(const muiAccessNode* node)
     return false;
 }
 
+// Whether a node with no label takes its name from its value text.
+MUI_NODISCARD static bool IsNamedByValue(const muiAccessNode* node)
+{
+    return node->text[mui_accessLabel] == nullptr && node->text[mui_accessValue] != nullptr &&
+           (node->flags & mui_accessNumeric) == 0 && muiRecordIsNamedByContents(node->role) &&
+           !HasLabeller(node);
+}
+
 bool muiRecordValueIsName(const muiAccessNode* node)
 {
     const char* value = node->text[mui_accessValue];
     const char* label = node->text[mui_accessLabel];
-    if (value == nullptr || (node->flags & mui_accessNumeric) != 0 ||
+    if (value == nullptr || node->marks.selected || (node->flags & mui_accessNumeric) != 0 ||
         !muiRecordIsNamedByContents(node->role))
     {
         return false;
     }
-    return label != nullptr ? strcmp(label, value) == 0 : !HasLabeller(node);
+    return label != nullptr ? strcmp(label, value) == 0 : IsNamedByValue(node);
 }
 
 const char* muiRecordValueTextOf(const muiAccessNode* node)
@@ -82,13 +90,21 @@ bool muiRecordValueDiffers(const muiAccessNode* old, const muiAccessNode* now)
 
 muiAccessTextKind muiRecordNameKindOf(const muiAccessNode* node)
 {
-    bool own = node->role == mui_roleLabel || muiRecordValueIsName(node);
+    bool own = node->role == mui_roleLabel || IsNamedByValue(node);
     return node->text[mui_accessLabel] == nullptr && own ? mui_accessValue : mui_accessLabel;
 }
 
 bool muiRecordNameDiffers(const muiAccessNode* old, const muiAccessNode* now)
 {
     muiAccessTextKind kind = muiRecordNameKindOf(now);
+    if (muiRecordNameKindOf(old) == kind && IsNamedByValue(now))
+    {
+        // Typed into, it tells of its value; the name when that ends.
+        if (now->marks.selected || old->marks.selected)
+        {
+            return !now->marks.selected;
+        }
+    }
     return muiRecordNameKindOf(old) != kind || muiRecordTextDiffers(old, now, kind);
 }
 
