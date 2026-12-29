@@ -18,8 +18,8 @@
 //   input rhi/shaders/quad.json 4e9902cfa50ab1002b263e4ae054a9a5bdc556105ad2b9aa158db108d3e843c6
 //   input rhi/shaders/quad.vert 109ab1908eca76dd7014005314e0ddf4a6d273e8fffd0b2d6fd50d60598335f8
 //   input rhi/shaders/quad.wgsl 008765ec801be01d43c28aee603f44c70c59a610b523c027b86af972d45c61bf
-//   input tools/gen_rhi_shaders.py e2765bee43699a36c8e0123bd72884dcf518e3d12229c409da89c983bd858c59
-//   maul-rhi v0.52.0
+//   input tools/gen_rhi_shaders.py d571a16d3139e65f4b01e7366579c8e9ca38e3d59a45b5a8d6922679f5405882
+//   maul-rhi v0.52.1
 //   dxc-flags -Gis -Qstrip_reflect -Qstrip_debug
 //   container 99a78da92205fa2369cc345f26338848d5f8974098dacab4e27e5e0aca066985
 //   tool glslang 16.2.0
