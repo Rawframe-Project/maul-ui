@@ -67,7 +67,7 @@ After any such change, regenerate on a machine with the tools. Other versions wr
 | Maul RHI | the release `cmake/Rhi.cmake` pins | a clean checkout at its tag |
 
 ```sh
-git clone --depth 1 --branch v0.36.0 https://github.com/Rawframe-Project/maul-rhi /tmp/maul-rhi
+git clone --depth 1 --branch v0.52.0 https://github.com/Rawframe-Project/maul-rhi /tmp/maul-rhi
 python3 /tmp/maul-rhi/tools/fetch_shader_tools.py <tools>   # once: the SDK's tools, checked against LunarG's SHA-256
 PATH=<tools>/1.4.341.1/x86_64/bin:$PATH python3 tools/gen_rhi_shaders.py /tmp/maul-rhi
 python3 tools/gen_rhi_shaders.py --check
