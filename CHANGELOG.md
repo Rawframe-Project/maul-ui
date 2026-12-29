@@ -10,6 +10,21 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.5.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.1...v1.5.0) (2026-12-29)
+
+
+### Added
+
+* **rhi:** take Maul RHI 0.52.0 and cook the container at version 6 ([#554](https://github.com/Rawframe-Project/maul-ui/issues/554)) ([325c439](https://github.com/Rawframe-Project/maul-ui/commit/325c439604cabbcdbb4198b631f0e244d75160de))
+
+
+### Fixed
+
+* **access:** say a button's name once when its own text names it ([#563](https://github.com/Rawframe-Project/maul-ui/issues/563)) ([6f5980c](https://github.com/Rawframe-Project/maul-ui/commit/6f5980cc6813e7496acce0362478d4cfcd744119))
+* **aria:** keep the keyboard when the focused element leaves the page ([#555](https://github.com/Rawframe-Project/maul-ui/issues/555)) ([55756a5](https://github.com/Rawframe-Project/maul-ui/commit/55756a5b11be93ef1a6885c74b1b4de2719ec702))
+* **aria:** let a screen reader reach the controls after enabling ([#565](https://github.com/Rawframe-Project/maul-ui/issues/565)) ([33027a3](https://github.com/Rawframe-Project/maul-ui/commit/33027a32aedd56a0433dd62c3468ace56a818d3c))
+* **uia:** raise an event when nodes come, go or change their order ([#559](https://github.com/Rawframe-Project/maul-ui/issues/559)) ([242c0a9](https://github.com/Rawframe-Project/maul-ui/commit/242c0a97ee9906497db57450e7996b6a156c935d))
+
 ## [1.4.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.0...v1.4.1) (2026-12-27)
 
 This release brings the license texts that Maul UI owes. Some of its
