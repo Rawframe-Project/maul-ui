@@ -45,8 +45,8 @@ jobs:
       pull-requests: read
 
   # Whether a pull request changes what the screen readers walk: the
-  # adapters they read, the focus, the glue, the two samples walked or the
-  # walks. On main, at night and on a manual run the answer is always yes.
+  # adapters they read, the focus, the glue and Maul Window's pin, the two
+  # samples walked or the walks. On main, at night and on a manual run the answer is always yes.
   walked:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -61,7 +61,7 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
           PATHS: >-
-            ^(src|include/maul-ui)/(access|aria|focus|navigate|ns[._]|text_access|uia|web_js)|^samples/(app|controls|harness|text)\.|^window/|^tools/screen_reader/
+            ^(src|include/maul-ui)/(access|aria|focus|navigate|ns[._]|text_access|uia|web_js)|^samples/(app|controls|harness|text)\.|^window/|^cmake/Window\.cmake$|^tools/screen_reader/
         run: |
           set -euo pipefail
           if [ -z "$NUMBER" ]; then echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0; fi

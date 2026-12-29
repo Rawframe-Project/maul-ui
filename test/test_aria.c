@@ -209,6 +209,21 @@ EM_JS(void, TakeOnBlur, (const char* selector), {
     });
 });
 
+// A field no screen reader reads takes the focus from what has it, as
+// Maul Window's does from its canvas.
+EM_JS(void, MakeHiddenField, (void), {
+    const field = document.createElement("textarea");
+    field.id = "hidden";
+    field.setAttribute("aria-hidden", "true");
+    document.body.appendChild(field);
+    field.focus();
+});
+
+// Another window takes the focus: the active element stays, and is told.
+EM_JS(void, LeaveWindow, (void), {
+    document.activeElement.dispatchEvent(new FocusEvent("blur"));
+});
+
 EM_JS(void, MakeButton, (void), {
     const button = document.createElement("button");
     button.id = "elsewhere";
@@ -615,6 +630,22 @@ static void TestLostFocus(void)
           "the program's next focus takes it back from the canvas");
     CHECK(muiAriaAdapter_Apply(adapter, &gone) == mui_success && IsActive("#canvas"),
           "the focus to the canvas again");
+    LeaveWindow();
+    CHECK(muiAriaAdapter_Apply(adapter, &again) == mui_success && IsActive("#mui0-6"),
+          "taken back too after another window had the focus");
+    CHECK(muiAriaAdapter_Apply(adapter, &gone) == mui_success && IsActive("#canvas"),
+          "the focus to the canvas a third time");
+    MakeHiddenField();
+    CHECK(muiAriaAdapter_Apply(adapter, &again) == mui_success && IsActive("#mui0-6"),
+          "taken back from the hidden field the canvas gave it to");
+    CHECK(muiAriaAdapter_Apply(adapter, &gone) == mui_success && IsActive("#canvas"),
+          "the focus to the canvas a fourth time");
+    FocusOn("#hidden");
+    FocusOn("#canvas");
+    CHECK(muiAriaAdapter_Apply(adapter, &again) == mui_success && IsActive("#mui0-6"),
+          "taken back from the canvas the hidden field gave it back to");
+    CHECK(muiAriaAdapter_Apply(adapter, &gone) == mui_success && IsActive("#canvas"),
+          "the focus to the canvas a fifth time");
     Blur();
     FocusOn("#canvas");
     CHECK(muiAriaAdapter_Apply(adapter, &again) == mui_success && IsActive("#canvas"),

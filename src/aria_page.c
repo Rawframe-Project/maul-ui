@@ -84,7 +84,7 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
         return live;
     };
     const page = {host: element, root, elements: [], button: null, requested: null,
-                  before: null, lost: false, following: null,
+                  before: null, lost: false, holder: null,
                   polite: region("polite"), assertive: region("assertive")};
     // The node an event is for: the nearest element of the adapter's.
     const slotOf = target => {
@@ -220,9 +220,9 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
     // Gives a lost DOM focus to the canvas the host was put after, as Maul
     // Window puts it, else back to who had it before the elements: the
     // first that takes it, as one hidden or with no tabindex does not. The
-    // canvas has it in the elements' place then: until it leaves the
-    // canvas, the program's next focus takes it back into them
-    // (muiAriaJsFocus), as a screen reader hears nothing of the canvas.
+    // canvas holds it in the elements' place then: the program's next
+    // focus takes it back into them (muiAriaJsFocus), as a screen reader
+    // hears nothing of the canvas.
     page.giveBack = () => {
         const beside = element.previousElementSibling;
         const canvas = beside && beside.tagName === "CANVAS" ? beside : null;
@@ -232,8 +232,29 @@ EM_JS(int, muiAriaJsOpenPage, (const char* host, int deferred, const char* label
             }
         }
         if (canvas && document.activeElement === canvas) {
-            page.following = canvas;
-            canvas.addEventListener("blur", () => { page.following = null; }, {once: true});
+            page.canvas = canvas;
+            page.hold(canvas);
+        }
+    };
+    // Holding goes on while another window has the focus, when the canvas
+    // stays the active element, and in what a screen reader skips: Maul
+    // Window's hidden text field, which takes the focus from the canvas
+    // when a text field has the program's, and gives it back. Any other
+    // move is the user's or the page's, and ends it.
+    page.hold = holder => {
+        if (page.holder) {
+            page.holder.removeEventListener("blur", page.moved);
+        }
+        page.holder = holder;
+        if (holder) {
+            holder.addEventListener("blur", page.moved);
+        }
+    };
+    page.moved = e => {
+        const to = e.relatedTarget;
+        if (document.activeElement !== page.holder) {
+            const on = to && (to === page.canvas || to.closest('[aria-hidden="true"]'));
+            page.hold(on ? to : null);
         }
     };
     if (deferred) {
@@ -267,6 +288,7 @@ EM_JS(void, muiAriaJsClosePage, (int handle), {
     if (focused) {
         page.giveBack();
     }
+    page.hold(null);
     Module.muiAria[handle] = null;
 });
 
@@ -282,8 +304,8 @@ EM_JS(int, muiAriaJsDropButton, (int handle), {
 });
 
 // Moves the DOM focus to an element: only from within the adapter's
-// elements, from the canvas that has it in their place, or when asked, as
-// the canvas keeps it for the keys otherwise. Whether the element has it:
+// elements, from what holds it in their place, or when asked, as the
+// canvas keeps it for the keys otherwise. Whether the element has it:
 // one that takes no focus, as the root's where nothing is focused, does
 // not.
 EM_JS(int, muiAriaJsFocus, (int handle, uint32_t slot, int always), {
@@ -291,7 +313,7 @@ EM_JS(int, muiAriaJsFocus, (int handle, uint32_t slot, int always), {
     const element = page.elements[slot];
     const active = document.activeElement;
     if (element && active !== element &&
-        (always || page.root.contains(active) || (active && active === page.following))) {
+        (always || page.root.contains(active) || (active && active === page.holder))) {
         page.requested = element;
         element.focus({preventScroll: true});
         if (document.activeElement !== element) {
