@@ -166,10 +166,12 @@ static MUI_NOINLINE void UiaUpdatedWorker(void* user, const muiAccessTree* tree,
     {
         VARIANT before;
         VARIANT after;
+        bool named = s_properties[i] == PROPERTY_NAME;
         if (SUCCEEDED(ValueOf(old, s_properties[i], &before)) &&
-            SUCCEEDED(ValueOf(now, s_properties[i], &after)) && !Same(&before, &after))
+            SUCCEEDED(ValueOf(now, s_properties[i], &after)) &&
+            (named ? muiRecordNameDiffers(old, now) : !Same(&before, &after)))
         {
-            spoken |= s_properties[i] == PROPERTY_NAME || s_properties[i] == PROPERTY_VALUE_VALUE;
+            spoken |= named || s_properties[i] == PROPERTY_VALUE_VALUE;
             RaiseChange(adapter, now, s_properties[i], &before, &after);
         }
         (void)VariantClear(&before);

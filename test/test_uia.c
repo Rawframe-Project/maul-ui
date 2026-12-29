@@ -486,7 +486,10 @@ static muiAccessUpdate Build(Built* built)
     slider->value = 30.0f;
     slider->maximum = 100.0f;
     slider->step = 1.0f;
-    Add(built, 10, mui_roleTreeItem, "Section", 220, 70, 100, 20)->flags = mui_accessExpandable;
+    muiAccessNode* section = Add(built, 10, mui_roleTreeItem, NULL, 220, 70, 100, 20);
+    section->flags = mui_accessExpandable;
+    section->text[mui_accessValue] = "Section";
+    section->textLength[mui_accessValue] = 7;
     muiAccessNode* list = Add(built, 11, mui_roleList, "Items", 220, 100, 100, 100);
     list->flags = mui_accessScrolls | mui_accessClipsChildren;
     list->scrollY = 50.0f;
@@ -512,6 +515,9 @@ typedef struct Program
     volatile LONG focusSeen;
     volatile LONG activeSeen;
     volatile LONG toggleSeen;
+    // Changes of the tree item's name and of its value, counted.
+    volatile LONG nameSeen;
+    volatile LONG valueSeen;
     // Set by the client: the structure to change; the changes seen.
     HANDLE restructure;
     volatile LONG childRemoved;
@@ -1065,6 +1071,14 @@ static HRESULT STDMETHODCALLTYPE PropertyChanged(IUIAutomationPropertyChangedEve
     {
         InterlockedExchange(&s_program.toggleSeen, 1);
     }
+    if (property == UIA_NamePropertyId)
+    {
+        InterlockedIncrement(&s_program.nameSeen);
+    }
+    if (property == UIA_ValueValuePropertyId)
+    {
+        InterlockedIncrement(&s_program.valueSeen);
+    }
     return S_OK;
 }
 
@@ -1157,19 +1171,27 @@ static bool Seen(volatile LONG* flag)
     return *flag != 0;
 }
 
-static void CheckEvents(IUIAutomation* automation, IUIAutomationElement* check)
+static void CheckEvents(IUIAutomation* automation, IUIAutomationElement* check,
+                        IUIAutomationElement* item)
 {
     static FocusHandler s_focus = {{&s_focusTable}, 1};
     static PropertyHandler s_property = {{&s_propertyTable}, 1};
+    static PropertyHandler s_edited = {{&s_propertyTable}, 1};
     PROPERTYID properties[1] = {UIA_ToggleToggleStatePropertyId};
+    PROPERTYID texts[2] = {UIA_NamePropertyId, UIA_ValueValuePropertyId};
     CHECK(SUCCEEDED(IUIAutomation_AddFocusChangedEventHandler(automation, NULL, &s_focus.iface)) &&
               SUCCEEDED(IUIAutomation_AddPropertyChangedEventHandlerNativeArray(
-                  automation, check, TreeScope_Element, NULL, &s_property.iface, properties, 1)),
+                  automation, check, TreeScope_Element, NULL, &s_property.iface, properties, 1)) &&
+              SUCCEEDED(IUIAutomation_AddPropertyChangedEventHandlerNativeArray(
+                  automation, item, TreeScope_Element, NULL, &s_edited.iface, texts, 2)),
           "handlers added");
     SetEvent(s_program.change);
     CHECK(Seen(&s_program.toggleSeen), "the checkbox's state change raised");
     CHECK(Seen(&s_program.focusSeen), "the focus moving raised");
     CHECK(Seen(&s_program.activeSeen), "a focused list's active descendant raised as the focus");
+    CHECK(Seen(&s_program.valueSeen), "a tree item's text typed into raised as its value");
+    CHECK(Seen(&s_program.nameSeen) && s_program.nameSeen == 1,
+          "its name raised once, when the editing ended, and with no letter");
     (void)IUIAutomation_RemoveAllEventHandlers(automation);
 }
 
@@ -1206,7 +1228,7 @@ static void Inspect(IUIAutomation* automation)
         CheckRangeAndExpand(children);
         CheckScrollAndValue(automation, children);
         CheckText(children);
-        CheckEvents(automation, children[5]);
+        CheckEvents(automation, children[5], children[7]);
         CheckStructure(automation, root);
     }
     if (count != 0)
@@ -1266,9 +1288,30 @@ static HWND MakeWindow(void)
     return window;
 }
 
-// The checkbox unchecked and focused.
+// The tree item, named by its own text, edited in place: the caret in it,
+// three letters typed, and the caret gone.
+static void EditItem(const Built* built)
+{
+    static const char* const s_typed[5] = {"Section", "Section ", "Section 2", "Section 21",
+                                           "Section 21"};
+    for (int step = 0; step < 5; step++)
+    {
+        muiAccessNode item = built->nodes[9];
+        item.text[mui_accessValue] = s_typed[step];
+        item.textLength[mui_accessValue] = strlen(s_typed[step]);
+        item.marks.selected = step < 4;
+        item.marks.anchor = item.marks.selected ? strlen(s_typed[step]) : 0;
+        item.marks.focus = item.marks.anchor;
+        const muiAccessNode* sent[1] = {&item};
+        const muiAccessUpdate update = {sent, 1, NULL, 0, 7, 0};
+        CHECK(muiUiaAdapter_Apply(s_program.adapter, &update) == mui_success, "edited in place");
+    }
+}
+
+// The tree item edited, then the checkbox unchecked and focused.
 static void Change(const Built* built)
 {
+    EditItem(built);
     muiAccessNode check = built->nodes[7];
     check.flags = mui_accessCheckable;
     const muiAccessNode* sent[1] = {&check};
