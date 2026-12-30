@@ -638,8 +638,57 @@ static void TestEditedValueIsName(void)
     CHECK(!muiRecordValueIsName(&edited), "a label that says the same as edited text");
 }
 
+// Each sequence, well-formed as Unicode defines it or not, at every place
+// of a text long enough for the check to take eight bytes at a time around
+// it.
+static void TestUtf8(void)
+{
+    static const struct
+    {
+        const char* bytes;
+        size_t length;
+        bool formed;
+    } cases[] = {
+        {"a", 1, true},
+        {"\x01", 1, true},
+        {"\x7F", 1, true},
+        {"\0", 1, false},
+        {"\x80", 1, false},
+        {"\xFF", 1, false},
+        {"\xC3\xA9", 2, true},
+        {"\xC1\xBF", 2, false},
+        {"\xC3", 1, false},
+        {"\xE2\x82\xAC", 3, true},
+        {"\xE0\x9F\xBF", 3, false},
+        {"\xED\xA0\x80", 3, false},
+        {"\xE2\x82", 2, false},
+        {"\xF0\x9F\x98\x80", 4, true},
+        {"\xF0\x8F\xBF\xBF", 4, false},
+        {"\xF4\x90\x80\x80", 4, false},
+        {"\xF0\x9F\x98", 3, false},
+        {"\x01\0", 2, false},
+        {"\0\x01", 2, false},
+    };
+    for (size_t c = 0; c < sizeof cases / sizeof cases[0]; c++)
+    {
+        for (size_t length = 0; length <= 40; length++)
+        {
+            for (size_t at = 0; at <= length; at++)
+            {
+                unsigned char text[48];
+                memset(text, 'x', sizeof text);
+                memcpy(text + at, cases[c].bytes, cases[c].length);
+                CHECK(muiAccessIsUtf8(text, length + cases[c].length) == cases[c].formed,
+                      "a sequence among eight bytes at a time");
+            }
+        }
+    }
+    CHECK(muiAccessIsUtf8((const unsigned char*)"", 0), "no text is well-formed");
+}
+
 int main(void)
 {
+    TestUtf8();
     TestValueIsName();
     TestEditedValueIsName();
     TestBoundaries();

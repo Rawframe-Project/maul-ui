@@ -133,11 +133,12 @@ MUI_NODISCARD static bool Refresh(muiParagraph* paragraph, muiLineCache* cache, 
         }
         widths[i] = glyphs.width;
     }
-    cache->widest = 0.0f;
+    float widest = 0.0f;
     for (uint32_t i = 0; i < cache->count; i++)
     {
-        cache->widest = fmaxf(cache->widest, widths[i]);
+        widest = widths[i] > widest ? widths[i] : widest;
     }
+    cache->widest = widest;
     cache->length = block->length;
     cache->stale.on = false;
     return true;

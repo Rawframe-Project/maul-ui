@@ -61,7 +61,9 @@ typedef struct Renumbering
 // An index of a span moved to base, or entry for one outside the span.
 static uint32_t Moved(muiDrawRange own, uint32_t base, uint32_t entry, uint32_t index)
 {
-    return index >= own.first && index < own.end ? index - own.first + base : entry;
+    // Below the span the difference wraps past every length.
+    uint32_t at = index - own.first;
+    return at < own.end - own.first ? at + base : entry;
 }
 
 // Whether a span runs forward and ends within a table of count entries.
@@ -135,10 +137,13 @@ MUI_NODISCARD static bool CopyCommands(Build* build, const muiPaintState* old,
     uint32_t glyphFirst = 0;
     uint32_t glyphEnd = 0;
     bool glyphs = false;
-    for (uint32_t i = old->commands.first; i < old->commands.end; i++)
+    muiDrawCommand* commands = &to->commands[to->commandCount];
+    uint32_t commandCount = old->commands.end - old->commands.first;
+    memcpy(commands, &from->commands[old->commands.first], commandCount * sizeof *commands);
+    to->commandCount += commandCount;
+    for (uint32_t i = 0; i < commandCount; i++)
     {
-        muiDrawCommand* command = &to->commands[to->commandCount++];
-        memcpy(command, &from->commands[i], sizeof *command);
+        muiDrawCommand* command = &commands[i];
         command->clip = ClipOf(renumbering, command->clip);
         command->transform = TransformOf(renumbering, command->transform);
         if (command->kind == mui_drawBox && command->box.gradient != 0)
