@@ -12,25 +12,123 @@ release could change the API, the ABI and every data format.
 
 ## [1.6.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.5.0...v1.6.0) (2026-12-31)
 
+A long list no longer fights the finger. When a player flicked up through
+a chat or a log whose rows have different heights, the list jumped as it
+met rows it had not measured yet, and it jumped by the height of whatever
+was added when older messages loaded above. What is on the screen now
+stays where it is, and a flick, a wheel step or a drag goes on from there.
+
+Layout is faster, most of all in a build with GCC, and telling a screen
+reader about a long text takes about half the time on x64. A layout and a
+draw list are now the same to the last bit with every compiler and on
+every platform we test; until now the sign of a zero could differ.
+
+No function or type of Maul UI changes, but as a minor release it has an
+ABI version of its own.
+
+**What an application does:**
+
+- **With only `maul-ui`:** compile the program again with the new
+  headers, as for every minor release: an object made with a def of 1.5
+  is refused with `mui_errorVersion`. Nothing else has to change in it.
+- **With `maul-ui-rhi`:** also take Maul RHI 0.52.1. There is nothing to
+  cook. If the program compares the numbers of `mrhiDevice_GetMemory`
+  with a limit of its own, look at that limit again: they count memory
+  they did not count before.
+- **With `maul-ui-window`:** also take Maul Window 0.18.5 and compile
+  against its headers: `mwinWindowDef` has a new last field,
+  `background`. A def from `mwinDefaultWindowDef` needs no other change.
+  A new window is black until the first picture on Windows and macOS too,
+  or has the color `background` gives. For screen readers on Windows,
+  make the window hidden, give it its accessibility root, and show it
+  right before the first picture; the
+  [guide](https://github.com/Rawframe-Project/maul-ui/blob/v1.6.0/docs/user/maul-window.md#accessibility)
+  has the order, and the samples follow it.
+- **If it ships the window glue, with any earlier release too:** pass on
+  the texts of Maul Window that
+  [Licenses](https://github.com/Rawframe-Project/maul-ui/blob/v1.6.0/docs/user/licenses.md)
+  names. They were missing from its notices until now.
+
+**Which results change:**
+
+- A zero in a rectangle, in what is drawn and in what assistive
+  technology is told may have the other sign, -0 for 0 or 0 for -0. No
+  value changes. It matters only to a program that compares or hashes the
+  bytes.
+- In Tibetan text, a vowel sign right after a space, a slip in writing,
+  now stands on a dotted circle instead of over the next letter, and the
+  text after it moves by about half an em. In the Universal Declaration
+  of Human Rights in 43 languages and scripts nothing else moved. HarfBuzz
+  lists more changes for text that has none there, such as malformed
+  syllables and some Khmer and Hangul.
+- The scroll offset of a virtual list after an edit above what it shows,
+  as below.
+- The padding of a node that kept safe-area insets which had gone, as
+  below.
+
+Styles, line breaks, glyph images and motion curves are those of 1.5.0.
 
 ### Added
 
-* **text:** take HarfBuzz 15.2.0 ([#569](https://github.com/Rawframe-Project/maul-ui/issues/569)) ([163ab59](https://github.com/Rawframe-Project/maul-ui/commit/163ab59f99d546d325c07427ec82f7b636b156b4))
-* **window:** take Maul Window 0.18.5 ([#571](https://github.com/Rawframe-Project/maul-ui/issues/571)) ([bcbf9f1](https://github.com/Rawframe-Project/maul-ui/commit/bcbf9f16056869b1497bdf9ef985e92d9f3e51d3))
-
-
-### Fixed
-
-* **glyph:** take FreeType 2.15.0, which mends two faults ([#566](https://github.com/Rawframe-Project/maul-ui/issues/566)) ([9490b57](https://github.com/Rawframe-Project/maul-ui/commit/9490b57263112dcd93e93c5bbdf14d1d041ddb83))
-* **layout:** give a zero the same sign on every compiler ([#574](https://github.com/Rawframe-Project/maul-ui/issues/574)) ([74a850a](https://github.com/Rawframe-Project/maul-ui/commit/74a850a6d8fa3401880b62ca267ee7cbf0f4a056))
-* **layout:** give new safe-area insets to every root ([#580](https://github.com/Rawframe-Project/maul-ui/issues/580)) ([6bfc405](https://github.com/Rawframe-Project/maul-ui/commit/6bfc4051dcee3223c03d5f0a1d4c9648c49d5ca3))
-* **rhi:** take Maul RHI 0.52.1 ([#572](https://github.com/Rawframe-Project/maul-ui/issues/572)) ([7b241aa](https://github.com/Rawframe-Project/maul-ui/commit/7b241aa3c27829cd664b7e23a29fef5c18b816e5))
-* **virtual:** keep what a list shows in place when items above it change ([#578](https://github.com/Rawframe-Project/maul-ui/issues/578)) ([0ac09fa](https://github.com/Rawframe-Project/maul-ui/commit/0ac09fa99d3aa70d43abe0524d86d3cce32c80a1)), refs [#577](https://github.com/Rawframe-Project/maul-ui/issues/577)
-
+- Text: HarfBuzz 15.2.0 shapes it
+  ([#569](https://github.com/Rawframe-Project/maul-ui/pull/569)).
+- Window glue: `maul-ui-window` builds with Maul Window 0.18.5. Its own
+  API is unchanged
+  ([#571](https://github.com/Rawframe-Project/maul-ui/pull/571)).
 
 ### Changed
 
-* **layout:** make layout and accessibility updates faster ([#567](https://github.com/Rawframe-Project/maul-ui/issues/567)) ([bb8e7df](https://github.com/Rawframe-Project/maul-ui/commit/bb8e7df251d4c182805de5a5e1ddfda4a6e9d441))
+- Layout takes less time: 4 to 24 % for a list of 40,001 nodes, 2 to 30 %
+  for a deep tree and 2 to 24 % for a game's HUD. GCC on x64 gains most,
+  ARM least
+  ([#567](https://github.com/Rawframe-Project/maul-ui/pull/567)).
+- Accessibility: an update of 1 MB of text takes 52 % less time with GCC
+  and 59 % less with Clang, on a Ryzen 9 9950X. The version released was
+  not timed on Windows or ARM
+  ([#567](https://github.com/Rawframe-Project/maul-ui/pull/567)).
+- Text: a glyph larger than about 68 pixels of width and height together
+  takes a block of memory from the text service's allocator while it is
+  drawn. If the allocator refuses, the call answers `mui_errorCapacity`
+  ([#566](https://github.com/Rawframe-Project/maul-ui/pull/566)).
+- Building Maul UI for the first time takes 3 to 6 seconds less on a
+  machine with 4 cores
+  ([#573](https://github.com/Rawframe-Project/maul-ui/pull/573)).
+
+### Fixed
+
+- Virtual lists: what a list shows stays in place when items above it
+  are inserted, removed, measured or set anew. Near the end of a list,
+  more items inserted above than were left below made it jump, as when a
+  chat loads its older messages; and any change above pulled the view
+  back while a wheel step, a flick or a finger moved the list. In a list
+  of estimated heights a flick up was enough. Input that comes between
+  such an edit and the next layout counts too, and `muiNode_GetRect` of a
+  bound item is up to date right after the edit
+  ([#577](https://github.com/Rawframe-Project/maul-ui/issues/577),
+  [#578](https://github.com/Rawframe-Project/maul-ui/pull/578)).
+- Layouts and draw lists have the same bits with every compiler. The sign
+  of a zero could differ: of 40,200 random trees, 356 differed between
+  GCC and Clang, and now none does. A test holds every platform to one
+  recorded result. Lengths so large that their sums overflow can still
+  give a NaN, whose bits are the processor's
+  ([#575](https://github.com/Rawframe-Project/maul-ui/issues/575),
+  [#574](https://github.com/Rawframe-Project/maul-ui/pull/574)).
+- Layout: new safe-area insets reach every node that pads by them. A page
+  that was out of the tree when the status bar went away came back with a
+  gap at its top, and so could a second surface of the same context
+  ([#580](https://github.com/Rawframe-Project/maul-ui/pull/580)).
+- Text: FreeType 2.15.0, which mends CVE-2026-50811 and CVE-2026-95512.
+  Neither can be reached through Maul UI; a program that uses the
+  FreeType Maul UI fetches for other things may reach the first
+  ([#561](https://github.com/Rawframe-Project/maul-ui/issues/561),
+  [#566](https://github.com/Rawframe-Project/maul-ui/pull/566)).
+- Renderer: with Maul RHI 0.52.1, a program on Direct3D 12 or Vulkan no
+  longer makes all the textures its frames declare again whenever a frame
+  needs a little more memory than any before, which showed as a stutter
+  ([#572](https://github.com/Rawframe-Project/maul-ui/pull/572)).
+- Samples: NVDA reads their windows from the start. It could miss the
+  accessibility tree of a window that showed before the tree was given
+  ([#571](https://github.com/Rawframe-Project/maul-ui/pull/571)).
 
 ## [1.5.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.1...v1.5.0) (2026-12-29)
 
