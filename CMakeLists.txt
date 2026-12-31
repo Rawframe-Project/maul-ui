@@ -351,6 +351,7 @@ if(MAUL_UI_BUILD_TESTS)
     if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND
        NOT EMSCRIPTEN AND NOT CMAKE_SYSTEM_NAME STREQUAL "WASI")
         maul_add_test(virtual_long)
+        maul_add_test(virtual_sums)
     endif()
     maul_add_test(work)
     maul_add_test(access)

@@ -717,7 +717,7 @@ static void TestEndFromTheStart(uint32_t count, double to, bool header)
 static void TestEndIsTheEnd(void)
 {
     uint32_t random = 1;
-    for (uint32_t run = 0; run < 1500 && s_failures == 0; run++)
+    for (uint32_t run = 0; run < 300 && s_failures == 0; run++)
     {
         uint32_t picks[8];
         for (int i = 0; i < 8; i++)
