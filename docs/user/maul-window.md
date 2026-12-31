@@ -28,6 +28,14 @@ One glue per Maul Window context can take the gamepads (`enableGamepads` in its 
 
 A `muiWindowAccess` (`muiCreateWindowAccess`) makes the adapter for the window's platform over Maul Window's native handles, enables the glue's root, and hands the window the adapter's root whenever it changes. Each frame, `muiWindowAccess_Update` sends the update and performs what assistive technology asked, unless the program takes a request itself. `muiWindowAccess_HandleEvent` follows the window's scale and accessibility records.
 
+Give the window its root before it shows. A screen reader asks a window for its tree as the window gets the focus, and NVDA may read a bare window until its focus moves when the root comes in the half second after that:
+
+1. Create the window hidden (`visible` false in `mwinWindowDef`).
+2. Once the window is made, create the `muiWindowAccess`, lay the UI out and call `muiWindowAccess_Update` once.
+3. Ask for the window to be shown (`mwinWindow_RequestVisible`), right before the first picture.
+
+The samples do it so (`Step` in `samples/app.c`).
+
 On Maul Window's test backend there is no adapter (`muiWindowAccess_IsAdapterCreated` is false), and `muiWindowAccess_GetTree` gives the tree a screen reader would read, which tests can check.
 
 ## The samples

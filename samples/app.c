@@ -194,6 +194,8 @@ static mwinResult Init(mwinContext* windows, void* user)
     app->windows = windows;
     mwinWindowDef window = mwinDefaultWindowDef();
     window.size = (mwinSize){(float)app->def->width, (float)app->def->height};
+    // Shown by the first frame that has a picture for it (Show).
+    window.visible = app->headless;
     SampleAppCheck(app, mwinCreateWindow(windows, &window, &app->window, NULL) == mwin_success,
                    "a window");
     MakeContext(app);
@@ -421,6 +423,19 @@ static bool Act(void* user, const muiAccessRequest* request)
     return done && (request->action == mui_actionSetSelection || outcome.changed);
 }
 
+// Shows the window, once, with its accessibility root given and its first
+// picture ready: a screen reader asks a window for its tree as the window
+// gets the focus, and may read a bare window where the root comes later.
+static void Show(SampleApp* app)
+{
+    if (!app->visible)
+    {
+        app->visible = true;
+        mwinResult asked = mwinWindow_RequestVisible(app->windows, app->window, true, NULL);
+        SampleAppCheck(app, asked == mwin_success, "the window asked to show");
+    }
+}
+
 // One frame: the records, the access once the window has its surface
 // (which its first records bring), layout at now, the accessibility
 // tree's changes, the list painted and drawn, into a texture headless,
@@ -480,6 +495,7 @@ static bool Step(SampleApp* app)
                        "a frame drawn");
         return true;
     }
+    Show(app);
     // Nothing asked for paint since the list the window shows: the
     // surface keeps it, and a frame drawn again would keep the machine
     // busy for no change (a browser's frames on a CPU renderer took the
