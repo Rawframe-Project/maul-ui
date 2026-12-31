@@ -621,6 +621,63 @@ static void TestReaders(void)
     muiDestroyContext(context);
 }
 
+// A list set anew far down with its rows bound to the same items again, so
+// many fewer above that it now ends where its origin was.
+static void TestSetAnewToItsOrigin(void)
+{
+    enum
+    {
+        SHOWN = 50000,
+        GONE = 313 * ROWS
+    };
+    muiVirtualList list = Fixed(mui_axisVertical);
+    list.extent = 16.0f;
+    list.itemCount = 60000;
+    Scene scene;
+    MakeScene(&scene, &s_ways[0], &list);
+    GoTo(&scene, PlaceOf(&scene, SHOWN) + 5.0);
+    Layout(&scene);
+    list.itemCount = 524288 / 16;
+    CHECK(muiNode_SetVirtualList(scene.context, scene.list, &list) == mui_success, "set anew");
+    for (int i = 0; i < ROWS; i++)
+    {
+        uint32_t item = 0;
+        if (muiNode_GetBoundVirtualItem(scene.context, scene.rows[i], &item) == mui_success &&
+            item >= GONE)
+        {
+            CHECK(muiNode_BindVirtualItem(scene.context, scene.rows[i], item - GONE) == mui_success,
+                  "the same item");
+        }
+    }
+    Layout(&scene);
+    CHECK(fabs(Offset(&scene) - PlaceOf(&scene, SHOWN - GONE) - 5.0) <= 0.01 &&
+              Worst(&scene) <= NEAR,
+          "shows what it showed");
+    muiDestroyContext(scene.context);
+}
+
+// A list at its end set anew with no row bound any more, then given items
+// above: it moves on past where it ended before.
+static void TestSetAnewThenLonger(void)
+{
+    muiVirtualList list = Fixed(mui_axisVertical);
+    list.itemCount = 30000;
+    Scene scene;
+    MakeScene(&scene, &s_ways[0], &list);
+    GoTo(&scene, 1e9);
+    Layout(&scene);
+    double before = Offset(&scene);
+    CHECK(muiNode_SetVirtualList(scene.context, scene.list, &list) == mui_success, "set anew");
+    for (int i = 0; i < ROWS; i++)
+    {
+        CHECK(muiNode_UnbindVirtualItem(scene.context, scene.rows[i]) == mui_success, "unbound");
+    }
+    CHECK(muiNode_InsertVirtualItems(scene.context, scene.list, 0, 1000) == mui_success, "insert");
+    Compute(&scene);
+    CHECK(fabs(Offset(&scene) - before - 1000.0 * (double)EXTENT) <= 0.05, "on by what came above");
+    muiDestroyContext(scene.context);
+}
+
 int main(void)
 {
     for (size_t i = 0; i < sizeof s_ways / sizeof s_ways[0]; i++)
@@ -636,6 +693,8 @@ int main(void)
         TestEnds(COUNT - k);
     }
     TestEdits();
+    TestSetAnewToItsOrigin();
+    TestSetAnewThenLonger();
     TestOtherChild();
     TestReaders();
     return s_failures == 0 ? 0 : 1;

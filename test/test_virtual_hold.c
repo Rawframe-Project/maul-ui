@@ -163,19 +163,25 @@ static float Offset(const Scene* scene)
 // The key of the item at the middle of the list's viewport.
 static int32_t Shown(const Scene* scene)
 {
-    for (uint32_t i = 0; i < 40000; i++)
+    float middle = Offset(scene) + PORT / 2.0f;
+    uint32_t low = 0;
+    uint32_t high = 40000;
+    while (low < high)
     {
+        uint32_t at = low + (high - low) / 2;
         float offset = 0.0f;
         float extent = 0.0f;
-        if (muiNode_GetVirtualItem(scene->context, scene->list, i, &offset, &extent) ==
-                mui_success &&
-            offset + extent > Offset(scene) + PORT / 2.0f)
-        {
-            return (int32_t)i - scene->above;
-        }
+        bool before = muiNode_GetVirtualItem(scene->context, scene->list, at, &offset, &extent) ==
+                          mui_success &&
+                      offset + extent <= middle;
+        low = before ? at + 1 : low;
+        high = before ? high : at;
     }
-    CHECK(false, "an item at the middle");
-    return 0;
+    float offset = 0.0f;
+    float extent = 0.0f;
+    CHECK(muiNode_GetVirtualItem(scene->context, scene->list, low, &offset, &extent) == mui_success,
+          "an item at the middle");
+    return (int32_t)low - scene->above;
 }
 
 // Where the item of a key stands on the surface.
@@ -845,6 +851,9 @@ int main(void)
     {
         TestAnyOrder(seed);
     }
+    // Far down, a step whose target is where the list ends for a moment,
+    // set anew, while the origin moves.
+    TestAnyOrder(59660);
     TestAtRest(true, false);
     TestAtRest(false, false);
     TestAtRest(false, true);

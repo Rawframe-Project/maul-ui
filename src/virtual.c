@@ -742,7 +742,8 @@ static void SetExtent(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     }
 }
 
-// Brings the offset of the list at slot along its axis within its extent.
+// Brings the offset of the list at slot along its axis within its extent,
+// and places its items.
 static void HoldWithin(muiContext* context, uint32_t slot, muiVirtualEntry* entry)
 {
     const muiLayoutNode* layout = &context->layout[slot - 1];
@@ -814,9 +815,8 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
         shift = muiVirtualOffset(store, entry, held - 1) - entry->anchorPlace;
     }
     Shift(context, slot, entry, shift);
-    Position(context, slot, entry);
-    // The length its items now need, longer or shorter, and its offset
-    // brought within.
+    // The length its items now need, longer or shorter, its offset brought
+    // within, and its items placed.
     SetLength(context, slot, entry);
     SetExtent(context, slot, entry);
     HoldWithin(context, slot, entry);
