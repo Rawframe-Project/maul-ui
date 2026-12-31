@@ -220,7 +220,7 @@ bool muiMeasureLines(muiParagraph* paragraph, muiBreakMode mode, float width, fl
             {
                 return false;
             }
-            widest = fmaxf(widest, glyphs.width);
+            widest = muiMax(widest, glyphs.width);
         }
         *widestOut = widest;
         *heightOut = muiParagraphHeight(lines, count);

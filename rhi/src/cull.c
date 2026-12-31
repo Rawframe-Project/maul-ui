@@ -6,6 +6,7 @@
 #include "cull.h"
 
 #include "allocator.h"
+#include "minmax.h"
 
 #include <math.h>
 #include <stdalign.h>
@@ -35,16 +36,16 @@ static muiRhiBounds Through(muiRect rect, muiDrawTransform t)
     {
         float x = t.a * xs[i & 1] + t.c * ys[i >> 1] + t.e;
         float y = t.b * xs[i & 1] + t.d * ys[i >> 1] + t.f;
-        box =
-            (muiRhiBounds){fminf(box.x0, x), fminf(box.y0, y), fmaxf(box.x1, x), fmaxf(box.y1, y)};
+        box = (muiRhiBounds){muiRhiMin(box.x0, x), muiRhiMin(box.y0, y), muiRhiMax(box.x1, x),
+                             muiRhiMax(box.y1, y)};
     }
     return box;
 }
 
 static muiRhiBounds Meet(muiRhiBounds a, muiRhiBounds b)
 {
-    return (muiRhiBounds){fmaxf(a.x0, b.x0), fmaxf(a.y0, b.y0), fminf(a.x1, b.x1),
-                          fminf(a.y1, b.y1)};
+    return (muiRhiBounds){muiRhiMax(a.x0, b.x0), muiRhiMax(a.y0, b.y0), muiRhiMin(a.x1, b.x1),
+                          muiRhiMin(a.y1, b.y1)};
 }
 
 muiResult muiRhiPrepareCull(muiRhiCull* cull, const muiDrawList* list, uint32_t width,
