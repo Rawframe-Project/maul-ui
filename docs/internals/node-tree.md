@@ -28,6 +28,8 @@ For each stage (style, layout, paint and accessibility) a node keeps two flags: 
 
 A pass descends only into subtrees whose flag is set. It clears both flags on every node it reaches, whether it worked there or not, so no flag outlives a frame and a static frame reaches no node. Every edit that marks a stage also marks accessibility, so an update visits the same subtrees.
 
+One more pair of flags is no stage's: new safe-area insets are noted on the nodes that pad by them, and a root's next layout turns the notes below it into requests ([Layout](layout.md#right-to-left-and-the-safe-area)).
+
 ## Re-entry
 
 The host's measure, baseline, paint and accessibility text functions run inside the context's own calls. The tree is half-updated at those points, so the context refuses edits made from them with `mui_errorBusy` ([host_call.h](../../src/host_call.h)). The event function runs between routing steps and may edit the tree; routing writes its route down before the first call, so an edit changes neither who hears the event nor in what order ([Interaction](interaction.md#routing)).

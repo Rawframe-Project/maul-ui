@@ -462,6 +462,7 @@ if(MAUL_UI_BUILD_TESTS)
     maul_add_test(layout)
     maul_add_test(layout_bound)
     maul_add_test(layout_fixtures)
+    maul_add_test(safe_area)
     maul_add_test(motion WHITEBOX)
     # The family's float environment module, and the shared library's
     # exports: the public functions and no others, less the adapters
