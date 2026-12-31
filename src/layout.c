@@ -108,9 +108,10 @@ MUI_NODISCARD static bool IsSafeArea(const muiSides* safe)
            IsLength(safe->left);
 }
 
-// Lays out again the nodes below a root that pad by the safe area, when
-// it is not the one last given.
-static void NoteSafeArea(muiContext* context, uint32_t root, const muiSides* safe)
+// Lays out again the nodes that pad by the safe area, when it is not the
+// one last given: every root's and those outside a tree, whose next layout
+// may come with these insets and so not find them new.
+static void NoteSafeArea(muiContext* context, const muiSides* safe)
 {
     const muiSides* last = &context->safeArea;
     if (safe->top == last->top && safe->right == last->right && safe->bottom == last->bottom &&
@@ -119,9 +120,9 @@ static void NoteSafeArea(muiContext* context, uint32_t root, const muiSides* saf
         return;
     }
     context->safeArea = *safe;
-    for (uint32_t at = root; at != 0; at = muiTreeNextIn(&context->tree, root, at))
+    for (uint32_t at = 1; at <= context->tree.used; at++)
     {
-        if (context->layout[at - 1].style.safeArea != 0)
+        if (muiTreeAt(&context->tree, at)->live && context->layout[at - 1].style.safeArea != 0)
         {
             muiTreeMarkLayout(&context->tree, at);
         }
@@ -259,7 +260,7 @@ static muiResult ComputeLayout(muiContext* context, muiNodeId rootId, const muiL
     muiAdvanceAnimations(&motion, now, finish);
     // Exits whose transitions have ended, or never began, are reported.
     muiExitAdvance(context, root);
-    NoteSafeArea(context, root, &input->safeArea);
+    NoteSafeArea(context, &input->safeArea);
     // Popups start where layout put them, so that a clean subtree keeps
     // the place a layout from nothing gives it.
     muiUnplacePopups(context, root);
