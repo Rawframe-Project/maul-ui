@@ -235,7 +235,8 @@ bool muiVirtualMoveTo(muiContext* context, uint32_t slot, muiVirtualEntry* entry
         SetOrigin(context, slot, entry, wanted, carry ? by : 0.0);
     }
     float moved = (float)(offset - wanted);
-    if (wanted != 0.0 && offset == muiVirtualLimit(context, slot, entry))
+    if ((wanted != 0.0 || origin != 0.0 || !carry) &&
+        offset == muiVirtualLimit(context, slot, entry))
     {
         // The end as scrolling reads it, whose rounding may be another:
         // short of it, a list at its end could still move.

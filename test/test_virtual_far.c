@@ -572,8 +572,9 @@ static void TestEdits(void)
     list.itemCount = 100;
     CHECK(muiNode_SetVirtualList(context, scene.list, &list) == mui_success, "set anew");
     Layout(&scene);
-    CHECK(fabs(Offset(&scene) - (PlaceOf(&scene, 99) + (double)EXTENT - (double)PORT)) <= 0.01 &&
-              Worst(&scene) <= NEAR,
+    muiSize extent = {0.0f, 0.0f};
+    CHECK(muiNode_GetScrollExtent(context, scene.list, &extent) == mui_success &&
+              Offset(&scene) == (double)(extent.height - PORT) && Worst(&scene) <= NEAR,
           "a short list, at its end");
     muiDestroyContext(context);
 }
@@ -676,9 +677,10 @@ static void TestRects(const Way* way)
     muiDestroyContext(scene.context);
 }
 
-// "To the end" as a large number, in a short list: exactly the end, from
-// where neither End nor the wheel moves it.
-static void TestShortEnd(uint32_t count, double to)
+// "To the end" as a large number, in a list whose origin stays at its
+// start, being short or having a header: exactly the end, and End moves it
+// no further.
+static void TestEndFromTheStart(uint32_t count, double to, bool header)
 {
     muiVirtualList list = Fixed(mui_axisVertical);
     list.itemCount = count;
@@ -690,6 +692,15 @@ static void TestShortEnd(uint32_t count, double to)
                                        MUI_PROPERTY_BIT(mui_propertyFocusMode)) == mui_success &&
               muiContext_SetFocus(scene.context, 0, scene.list, mui_focusByCode) == mui_success,
           "focus");
+    if (header)
+    {
+        muiLayoutStyle style = muiDefaultLayoutStyle();
+        style.sizing.height = (muiDimension){0.0f, 30.0f, mui_dimensionValue};
+        CHECK(muiNode_SetLayoutValues(scene.context, Node(scene.context, scene.list), &style,
+                                      MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success,
+              "header");
+        Compute(&scene);
+    }
     GoTo(&scene, to);
     muiSize extent = {0.0f, 0.0f};
     CHECK(muiNode_GetScrollExtent(scene.context, scene.list, &extent) == mui_success &&
@@ -697,6 +708,109 @@ static void TestShortEnd(uint32_t count, double to)
           "at the end");
     CHECK(!Key(&scene, mui_codeEnd), "nowhere further");
     muiDestroyContext(scene.context);
+}
+
+// Lists of any length in a container that scrolls too, sent to their end by
+// a large offset, by End, or by being set anew shorter than where they
+// stand, with and without a header: there they are at the end, exactly. End
+// does nothing more, and a notch goes to the container.
+static void TestEndIsTheEnd(void)
+{
+    uint32_t random = 1;
+    for (uint32_t run = 0; run < 1500 && s_failures == 0; run++)
+    {
+        uint32_t picks[8];
+        for (int i = 0; i < 8; i++)
+        {
+            random ^= random << 13;
+            random ^= random >> 17;
+            random ^= random << 5;
+            picks[i] = random;
+        }
+        static const uint32_t s_most[] = {200, 24000, 60000, COUNT};
+        static const float s_extents[] = {EXTENT, 20.0f, 33.37f, 19.3f};
+        muiVirtualList list = Fixed(mui_axisVertical);
+        list.extent = s_extents[picks[0] % 4];
+        list.gap = picks[1] % 3 == 0 ? 1.7f : 0.0f;
+        list.itemCount = 80 + picks[2] % s_most[picks[3] % 4];
+        Scene scene;
+        MakeScene(&scene, &s_ways[0], &list);
+        muiContext* context = scene.context;
+        muiLayoutStyle style = muiDefaultLayoutStyle();
+        style.scrollAxes = mui_scrollVertical;
+        style.container.direction = mui_flexColumn;
+        style.sizing.height = (muiDimension){0.0f, PORT, mui_dimensionValue};
+        muiNodeId outer = Node(context, scene.root);
+        CHECK(muiNode_SetLayoutValues(context, outer, &style,
+                                      MUI_PROPERTY_BIT(mui_propertyScrollAxes) |
+                                          MUI_PROPERTY_BIT(mui_propertyFlexDirection) |
+                                          MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success &&
+                  muiNode_Detach(context, scene.list) == mui_success &&
+                  muiNode_InsertChild(context, outer, scene.list, s_nullNode) == mui_success,
+              "a container around it");
+        style.item.shrink = 0.0f;
+        CHECK(muiNode_SetLayoutValues(context, Node(context, outer), &style,
+                                      MUI_PROPERTY_BIT(mui_propertyHeight) |
+                                          MUI_PROPERTY_BIT(mui_propertyShrink)) == mui_success,
+              "more below it");
+        if (picks[4] % 3 == 0)
+        {
+            style.sizing.height = (muiDimension){0.0f, 31.7f, mui_dimensionValue};
+            CHECK(muiNode_SetLayoutValues(context, Node(context, scene.list), &style,
+                                          MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success,
+                  "a header");
+        }
+        muiInteractionStyle focusable = muiDefaultInteractionStyle();
+        focusable.focusMode = mui_focusAll;
+        CHECK(muiNode_SetInteractionValues(context, scene.list, &focusable,
+                                           MUI_PROPERTY_BIT(mui_propertyFocusMode)) ==
+                      mui_success &&
+                  muiContext_SetFocus(context, 0, scene.list, mui_focusByCode) == mui_success,
+              "focus");
+        Compute(&scene);
+        uint32_t way = picks[5] % 3;
+        if (way == 0)
+        {
+            GoTo(&scene, picks[6] % 2 == 0 ? 1e9 : 1e30);
+        }
+        else if (way == 1)
+        {
+            CHECK(Key(&scene, mui_codeEnd), "End");
+            for (int i = 0; i < 12; i++)
+            {
+                scene.timeNs += 16000000;
+                Compute(&scene);
+            }
+        }
+        else
+        {
+            GoTo(&scene, 1e9);
+            Compute(&scene);
+            list.itemCount = 40 + picks[7] % (list.itemCount - 40);
+            CHECK(muiNode_SetVirtualList(context, scene.list, &list) == mui_success, "set anew");
+        }
+        Compute(&scene);
+        bool still = !Key(&scene, mui_codeEnd);
+        const muiWheelEvent wheel = {
+            .timeNs = scene.timeNs, .x = 300.0f, .y = 300.0f, .deltaY = -1.0f};
+        bool handled = false;
+        float x = 0.0f;
+        float y = 0.0f;
+        CHECK(muiNode_RouteWheel(context, scene.root, &wheel, &handled) == mui_success && handled,
+              "a notch");
+        scene.timeNs += 1000000000;
+        Compute(&scene);
+        CHECK(muiNode_GetScroll(context, outer, &x, &y) == mui_success, "read");
+        if (!still || y != 100.0f)
+        {
+            printf("run %u, way %u, %u items of %g and %g%s: %.10g\n", run, way, list.itemCount,
+                   (double)list.extent, (double)list.gap, picks[4] % 3 == 0 ? ", a header" : "",
+                   Offset(&scene));
+        }
+        CHECK(still, "End does nothing at the end");
+        CHECK(y == 100.0f, "a notch goes to the container");
+        muiDestroyContext(context);
+    }
 }
 
 // A list set anew far down with its rows bound to the same items again, so
@@ -773,9 +887,11 @@ int main(void)
     }
     for (uint32_t count = 100; count < 130; count++)
     {
-        TestShortEnd(count, 1e6);
-        TestShortEnd(count, 1e30);
+        TestEndFromTheStart(count, 1e6, false);
+        TestEndFromTheStart(count, 1e30, false);
+        TestEndFromTheStart(49130 + count, 1e9, true);
     }
+    TestEndIsTheEnd();
     TestEdits();
     TestSetAnewToItsOrigin();
     TestSetAnewThenLonger();
