@@ -12,7 +12,7 @@ How fast Maul UI does its work next to the libraries a program would otherwise u
 | Work | Maul UI | Rivals |
 |---|---|---|
 | Layout | `muiNode_ComputeLayout` | Yoga 3.2.2, retained and incremental as Maul UI is; Clay 0.14, which declares and lays out the whole tree every frame |
-| Text | a text block laid out by `muiMeasureText`: fonts found, bidirectional text ordered, shaped and broken into lines | `hb_shape` of HarfBuzz 14.5.1, the version Maul UI pins, on the same paragraph as one buffer |
+| Text | a text block laid out by `muiMeasureText`: fonts found, bidirectional text ordered, shaped and broken into lines | `hb_shape` of HarfBuzz 14.5.1, the version Maul UI pinned when this was measured, on the same paragraph as one buffer |
 | A whole frame | `muiNode_ComputeLayout` and `muiNode_BuildDrawList`, text as glyph runs | Clay 0.14; Dear ImGui 1.93.0, immediate mode, into its draw lists; RmlUi 6.3, retained, HTML and CSS-like, into the geometry its render interface is given |
 
 Every rival is fetched at a fixed commit in `tools/compare/CMakeLists.txt` and built from source in Release: Yoga with its own CMake file and flags (`-O2`), Clay's single header compiled into the harness. Maul UI is built from the checkout as it ships, with floating-point contraction off.

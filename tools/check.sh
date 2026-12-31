@@ -87,6 +87,7 @@ labels_for() {
     *.md | LICENSE | LICENSES/* | .github/* | docs/* | bench/* | java/* | test/android/* | test/ios/*) ;;
     tools/check_*.py | tools/build_docs.py | tools/gen_api.py | tools/run_* | tools/build_android_app.sh) ;;
     tools/screen_reader* | tools/random_layouts.py | tools/layout_oracle.mjs | tools/size_report.py) ;;
+    tools/compare_text_pins.py | tools/text_pins.c) ;;
     test/fuzz_* | tools/fuzz_seed.py) ;;
     src/uia_* | src/ns_* | src/uikit_* | src/android_* | src/aria_* | src/web_js.h) ;;
     test/test_uia.c | test/test_*.m | test/test_android_* | test/test_aria.c | test/test_windows_*) ;;

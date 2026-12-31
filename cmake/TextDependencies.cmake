@@ -15,8 +15,8 @@
 
 include(FetchContent)
 
-set(MAUL_UI_FREETYPE_VERSION 2.14.3)
-set(MAUL_UI_HARFBUZZ_VERSION 14.5.1)
+set(MAUL_UI_FREETYPE_VERSION 2.15.0)
+set(MAUL_UI_HARFBUZZ_VERSION 15.2.0)
 
 if(MAUL_UI_TEXT_SYSTEM_LIBRARIES)
     find_package(Freetype REQUIRED)
@@ -46,14 +46,14 @@ else()
     FetchContent_Declare(maul_ui_freetype
         URL https://downloads.sourceforge.net/project/freetype/freetype2/${ft_version}/freetype-${ft_version}.tar.xz
             https://download.savannah.gnu.org/releases/freetype/freetype-${ft_version}.tar.xz
-        URL_HASH SHA256=36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
+        URL_HASH SHA256=93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5
         ${kept}
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         SOURCE_SUBDIR maul-ui-builds-it)
     FetchContent_Declare(maul_ui_harfbuzz
         URL https://github.com/harfbuzz/harfbuzz/releases/download/${hb_version}/harfbuzz-${hb_version}.tar.xz
             https://ftp.osuosl.org/pub/blfs/conglomeration/harfbuzz/harfbuzz-${hb_version}.tar.xz
-        URL_HASH SHA256=7e2fa4e8c7c98e8d8140671f5772542afaaa6acccfbd746506886b6d85f7f8d6
+        URL_HASH SHA256=e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb
         ${kept}
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
         SOURCE_SUBDIR maul-ui-builds-it)
