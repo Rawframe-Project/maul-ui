@@ -127,6 +127,58 @@ static void TestRead(void)
     muiDestroyContext(context);
 }
 
+static const char* s_changing;
+
+static bool ReadChanging(void* user, muiNodeId nodeId, uint64_t hostKey, const muiRect* shown,
+                         muiAccessContent* contentOut)
+{
+    (void)user;
+    (void)nodeId;
+    (void)hostKey;
+    (void)shown;
+    *contentOut = (muiAccessContent){.text = s_changing, .length = strlen(s_changing)};
+    return true;
+}
+
+// A text that changed is told by its fingerprint alone. Here the change is
+// one high bit of three bytes, '.' for 'n', placed so that the first of
+// them can cancel the other two in a fingerprint that mixes high bits too
+// little; whether it does depends on the rest of the text.
+static void TestSmallChange(void)
+{
+    static const char* const s_texts[][2] = {
+        {"Version.1.2.3.4.", "Versionn1.2n3.4n"}, {"section.see.4.1.", "sectionnseen4.1n"},
+        {"Chapter.the.end.", "Chapternthenendn"}, {"0123456.890.234.", "0123456n890n234n"},
+        {"Press E.or .hit.", "Press Enor nhitn"}, {"a b c d. e . f .", "a b c dn e n f n"},
+        {"loading.12 .000.", "loadingn12 n000n"}, {"Quest 7.Go .now.", "Quest 7nGo nnown"},
+        {"player1.won.the.", "player1nwonnthen"}, {"New map.six.out.", "New mapnsixnoutn"},
+        {"Restart.or .not.", "Restartnor nnotn"}, {"12 of 9.ok .yes.", "12 of 9nok nyesn"},
+    };
+    muiContextDef def = muiDefaultContextDef();
+    muiContext* context = NULL;
+    CHECK(muiCreateContext(&def, &context) == mui_success, "context");
+    muiNodeId root = Content(context, s_nullNode);
+    s_changing = "first";
+    CHECK(muiContext_SetAccessTextFunction(context, ReadChanging, NULL) == mui_success &&
+              muiNode_EnableAccess(context, root, true) == mui_success,
+          "reading");
+    (void)Build(context, root);
+    for (size_t i = 0; i < sizeof s_texts / sizeof s_texts[0]; i++)
+    {
+        for (size_t k = 0; k < 2; k++)
+        {
+            s_changing = s_texts[i][k];
+            CHECK(muiNode_MarkAccessChanged(context, root) == mui_success, "changed");
+            muiAccessUpdate update = Build(context, root);
+            const muiAccessNode* node = Sent(&update, root);
+            CHECK(node != NULL && node->textLength[mui_accessValue] == strlen(s_changing) &&
+                      memcmp(node->text[mui_accessValue], s_changing, strlen(s_changing)) == 0,
+                  "a changed text is sent");
+        }
+    }
+    muiDestroyContext(context);
+}
+
 // Marks that do not fit the text are left out, each part alone.
 static void TestUnfit(void)
 {
@@ -638,14 +690,64 @@ static void TestEditedValueIsName(void)
     CHECK(!muiRecordValueIsName(&edited), "a label that says the same as edited text");
 }
 
+// Each sequence, well-formed as Unicode defines it or not, at every place
+// of a text long enough for the check to take eight bytes at a time around
+// it.
+static void TestUtf8(void)
+{
+    static const struct
+    {
+        const char* bytes;
+        size_t length;
+        bool formed;
+    } cases[] = {
+        {"a", 1, true},
+        {"\x01", 1, true},
+        {"\x7F", 1, true},
+        {"\0", 1, false},
+        {"\x80", 1, false},
+        {"\xFF", 1, false},
+        {"\xC3\xA9", 2, true},
+        {"\xC1\xBF", 2, false},
+        {"\xC3", 1, false},
+        {"\xE2\x82\xAC", 3, true},
+        {"\xE0\x9F\xBF", 3, false},
+        {"\xED\xA0\x80", 3, false},
+        {"\xE2\x82", 2, false},
+        {"\xF0\x9F\x98\x80", 4, true},
+        {"\xF0\x8F\xBF\xBF", 4, false},
+        {"\xF4\x90\x80\x80", 4, false},
+        {"\xF0\x9F\x98", 3, false},
+        {"\x01\0", 2, false},
+        {"\0\x01", 2, false},
+    };
+    for (size_t c = 0; c < sizeof cases / sizeof cases[0]; c++)
+    {
+        for (size_t length = 0; length <= 40; length++)
+        {
+            for (size_t at = 0; at <= length; at++)
+            {
+                unsigned char text[48];
+                memset(text, 'x', sizeof text);
+                memcpy(text + at, cases[c].bytes, cases[c].length);
+                CHECK(muiAccessIsUtf8(text, length + cases[c].length) == cases[c].formed,
+                      "a sequence among eight bytes at a time");
+            }
+        }
+    }
+    CHECK(muiAccessIsUtf8((const unsigned char*)"", 0), "no text is well-formed");
+}
+
 int main(void)
 {
+    TestUtf8();
     TestValueIsName();
     TestEditedValueIsName();
     TestBoundaries();
     TestParagraphBreaks();
     TestGeometry();
     TestRead();
+    TestSmallChange();
     TestUnfit();
     TestActions();
     TestEmpty();
