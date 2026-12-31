@@ -343,6 +343,7 @@ if(MAUL_UI_BUILD_TESTS)
     maul_add_test(popup)
     maul_add_test(exit)
     maul_add_test(virtual)
+    maul_add_test(virtual_hold)
     # A list long enough that its sums round, some 310 MB: not on the cells
     # whose devices or runtimes have little memory.
     if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND

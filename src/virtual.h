@@ -33,10 +33,15 @@ void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry);
 // Where item i begins: the extents and gaps of the items before it.
 double muiVirtualOffset(const muiVirtualStore* store, const muiVirtualEntry* entry, uint32_t i);
 
+// Sets the length the list at slot's items need on its scroll state, 0 for
+// a NULL entry: the next layout keeps the offset within it.
+void muiVirtualSetLength(muiContext* context, uint32_t slot, const muiVirtualEntry* entry);
+
 // Where the list at slot's viewport begins in its items' coordinates.
 double muiVirtualViewStart(const muiContext* context, uint32_t slot, const muiVirtualEntry* entry);
 
-// Moves the list at slot's offset along its axis by delta, not below 0.
+// Moves the list at slot's offset along its axis by delta, not below 0,
+// and a step, a fling or a drag under way with it.
 void muiVirtualShift(muiContext* context, uint32_t slot, const muiVirtualEntry* entry,
                      double delta);
 

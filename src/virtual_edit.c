@@ -164,6 +164,9 @@ static muiResult NodeInsertVirtualItems(muiContext* context, muiNodeId nodeId, u
         muiVirtualBuild(store, entry);
     }
     Rebind(context, slot, index, total, count, 0, 0);
+    // Longer before the offset moves on: layout keeps the offset within the
+    // length it finds.
+    muiVirtualSetLength(context, slot, entry);
     if (before < viewStart)
     {
         muiVirtualShift(context, slot, entry,

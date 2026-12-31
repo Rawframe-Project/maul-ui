@@ -276,8 +276,7 @@ static uint32_t IndexAt(const muiVirtualStore* store, const muiVirtualEntry* ent
     return at;
 }
 
-// Sets the content the list's items need on its scroll state.
-static void SetLength(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
+void muiVirtualSetLength(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
 {
     muiScrollState* scroll = &context->scrolls[slot - 1];
     float total = entry != nullptr ? (float)TotalOf(&context->lists, entry) : 0.0f;
@@ -301,6 +300,8 @@ void muiVirtualShift(muiContext* context, uint32_t slot, const muiVirtualEntry* 
     float moved = muiMax((float)((double)*offset + delta), 0.0f);
     if (moved != *offset)
     {
+        muiScrollCarry(&context->scrolling, slot, entry->list.axis == mui_axisHorizontal,
+                       moved - *offset);
         *offset = moved;
         muiNoteScrolled(context, slot);
     }
@@ -407,7 +408,7 @@ static muiResult NodeSetVirtualList(muiContext* context, muiNodeId nodeId,
         }
         muiVirtualBuild(store, entry);
     }
-    SetLength(context, slot, entry);
+    muiVirtualSetLength(context, slot, entry);
     muiTreeMarkLayout(&context->tree, slot);
     return mui_success;
 }
@@ -448,7 +449,7 @@ static muiResult NodeClearVirtualList(muiContext* context, muiNodeId nodeId)
     {
         uint32_t slot = muiTreeResolve(&context->tree, nodeId);
         *entry = context->lists.entries[--context->lists.count];
-        SetLength(context, slot, nullptr);
+        muiVirtualSetLength(context, slot, nullptr);
         muiTreeMarkLayout(&context->tree, slot);
     }
     return status == mui_empty ? mui_success : status;
@@ -706,7 +707,7 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     entry->anchoring = false;
     muiVirtualShift(context, slot, entry, shift);
     Position(context, slot, entry);
-    SetLength(context, slot, entry);
+    muiVirtualSetLength(context, slot, entry);
     // The length its items now need, longer or shorter, with what its
     // children reached at its last layout; its offset brought within.
     const muiEdges* padding = &context->paddings[slot - 1];
