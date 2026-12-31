@@ -4,7 +4,8 @@
 // Undo against a model of it. Random runs type, paste, erase, select,
 // compose as an input method does, commit, give up, undo, redo and change
 // the text from outside, in any order, in emoji, combining marks, right to
-// left text and bytes that are no characters. The model keeps every step's
+// left text and bytes that are no characters, in fields of one line, of a
+// number and of a maximum length too. The model keeps every step's
 // whole text and selection before and after it, and knows from the guide
 // where a step ends: typing at the next word, a run of deletions at
 // anything else. Every undo and redo must give exactly what it kept, a
@@ -65,6 +66,7 @@ typedef struct Model
     uint32_t count;
     uint32_t done;
     uint32_t limit;
+    muiTextEditRules rules;
     Run open;
     // Whether the last typed text ends in white space.
     bool spaced;
@@ -126,6 +128,8 @@ static const char* const s_pieces[] = {
     "\xED\xA0\xBD",
     "\xF0\x9F",
     "\x91\x8D",
+    "1",
+    "-2.5",
 };
 
 enum
@@ -141,6 +145,40 @@ static bool IsSpace(char byte)
 static bool Same(const Text* a, const char* bytes, size_t length)
 {
     return a->length == length && memcmp(a->bytes, bytes, length) == 0;
+}
+
+// The bytes from at on that are one character: a code point's, or the most
+// of one that is cut short, as Unicode groups ill-formed UTF-8.
+static size_t CharacterLength(const Text* text, size_t at)
+{
+    const unsigned char* bytes = (const unsigned char*)text->bytes;
+    unsigned lead = bytes[at];
+    size_t length = lead >= 0xC2 && lead <= 0xDF   ? 2
+                    : lead >= 0xE0 && lead <= 0xEF ? 3
+                    : lead >= 0xF0 && lead <= 0xF4 ? 4
+                                                   : 1;
+    unsigned low = lead == 0xE0 ? 0xA0 : lead == 0xF0 ? 0x90 : 0x80;
+    unsigned high = lead == 0xED ? 0x9F : lead == 0xF4 ? 0x8F : 0xBF;
+    size_t held = 1;
+    while (held < length && at + held < text->length && bytes[at + held] >= low &&
+           bytes[at + held] <= high)
+    {
+        held++;
+        low = 0x80;
+        high = 0xBF;
+    }
+    return held;
+}
+
+// The first start of a character at or after a place, or the text's end.
+static size_t Onward(const Text* text, size_t place)
+{
+    size_t at = 0;
+    while (at < place)
+    {
+        at += CharacterLength(text, at);
+    }
+    return at;
 }
 
 // The text with the bytes from start up to end replaced.
@@ -243,10 +281,61 @@ static bool AgreesOnSteps(const Scene* scene)
            undo == (scene->model->done != 0) && redo == (scene->model->done != scene->model->count);
 }
 
-// Types or pastes text. Whether what the block then holds is the text put
-// over the selection, or where a composition shown began; bytes that are
-// no characters can put that place some bytes further on, after the
-// character the composition's two sides make.
+static void PlaceCaret(Model* model, size_t place)
+{
+    model->now.anchor = place;
+    model->now.caret = place;
+}
+
+// Takes a composition the block no longer shows out of the model: the text
+// as if it had never been, no step more, the caret where it began or after
+// the character its two sides make there. With none nothing changes.
+static bool Uncompose(Scene* scene)
+{
+    Model* model = scene->model;
+    if (model->composing)
+    {
+        PlaceCaret(model, Onward(&model->now.text, model->now.caret));
+        model->open = runNone;
+        model->composing = false;
+    }
+    const State state = Read(scene);
+    return SameState(&state, &model->now);
+}
+
+// Whether a field's rules may have let kept in of bytes: all of it, a line
+// break as a space where there is one line; no more than its start under a
+// maximum length; under a filter a number's characters among it, in order.
+static bool MayKeep(const Model* model, const char* kept, size_t keptLength, const char* bytes,
+                    size_t length)
+{
+    bool filtered = model->rules.filter != mui_filterNone;
+    size_t at = 0;
+    for (size_t i = 0; i < length && at < keptLength; i++)
+    {
+        bool breaks = bytes[i] == '\n' && (model->rules.flags & mui_editMultiline) == 0;
+        if (kept[at] == (breaks ? ' ' : bytes[i]) &&
+            (!filtered || strchr("0123456789+-.", kept[at]) != NULL))
+        {
+            at++;
+        }
+        else if (!filtered)
+        {
+            return false;
+        }
+    }
+    return at == keptLength && (filtered || model->rules.maxLength != 0 || keptLength == length);
+}
+
+// Whether the block's selection is a caret at the first character's start
+// from a place on.
+static bool CaretAt(const State* state, size_t place)
+{
+    return state->anchor == state->caret && state->caret == Onward(&state->text, place);
+}
+
+// Types or pastes text: over the selection, or where a composition shown
+// began, after the character its two sides make there.
 static bool Put(Scene* scene, const char* bytes, size_t length, bool typed)
 {
     Model* model = scene->model;
@@ -258,42 +347,57 @@ static bool Put(Scene* scene, const char* bytes, size_t length, bool typed)
     {
         return false;
     }
+    if (!changed)
+    {
+        // The rules let nothing in: the selection stays, a composition goes.
+        return MayKeep(model, "", 0, bytes, length) && Uncompose(scene);
+    }
     const State state = Read(scene);
+    if (model->composing)
+    {
+        PlaceCaret(model, Onward(&model->now.text, model->now.caret));
+    }
     size_t start = First(&model->now);
     size_t end = Last(&model->now);
+    size_t rest = model->now.text.length - (end - start);
+    if (state.text.length < rest || state.text.length - rest > length)
+    {
+        return false;
+    }
+    const char* kept = state.text.bytes + start;
+    size_t keptLength = state.text.length - rest;
     static Text expected;
-    bool found = false;
-    for (size_t on = 0;
-         !found && on < (model->composing ? 4u : 1u) && end + on <= model->now.text.length; on++)
-    {
-        Splice(&expected, &model->now.text, start + on, end + on, bytes, length);
-        found = Same(&expected, state.text.bytes, state.text.length);
-        if (found && on != 0)
-        {
-            model->now.anchor = start + on;
-            model->now.caret = start + on;
-        }
-    }
-    start = First(&model->now);
+    Splice(&expected, &model->now.text, start, end, kept, keptLength);
+    bool well = Same(&expected, state.text.bytes, state.text.length) &&
+                MayKeep(model, kept, keptLength, bytes, length) &&
+                CaretAt(&state, start + keptLength);
+    bool startsWord = model->spaced && keptLength != 0 && !IsSpace(kept[0]);
+    Record(model, &state, typed ? runTyping : runNone, startsWord);
+    // Where bytes joined those after them the caret went on, and the run
+    // ends.
+    model->open = state.caret == start + keptLength ? model->open : runNone;
+    model->spaced = typed && keptLength != 0 && IsSpace(kept[keptLength - 1]);
     model->composing = false;
-    if (found && (length != 0 || start != end))
-    {
-        bool startsWord = model->spaced && length != 0 && !IsSpace(bytes[0]);
-        Record(model, &state, typed ? runTyping : runNone, startsWord);
-        // Where bytes joined those after them the caret went on, and the
-        // run ends.
-        model->open = state.caret == start + length ? model->open : runNone;
-        model->spaced = typed && length != 0 && IsSpace(bytes[length - 1]);
-        return changed && state.anchor == state.caret && state.caret >= start + length;
-    }
-    // Nothing went in or out but the composition.
-    model->now.anchor = state.anchor;
-    model->now.caret = state.caret;
-    return found && !changed;
+    return well;
 }
 
-// Deletes backward or forward by a character or a word. What went must be
-// one piece beside the caret, or the selection.
+// Takes the bytes from start up to end out of the model, as a deletion of a
+// kind did from the block.
+static bool Erased(Scene* scene, size_t start, size_t end, Run run)
+{
+    Model* model = scene->model;
+    const State state = Read(scene);
+    static Text expected;
+    Splice(&expected, &model->now.text, start, end, "", 0);
+    bool well = Same(&expected, state.text.bytes, state.text.length) && CaretAt(&state, start);
+    Record(model, &state, run, false);
+    model->open = state.caret == start ? model->open : runNone;
+    model->composing = false;
+    return well;
+}
+
+// Deletes backward or forward: the selection, or what the library takes for
+// one character beside the caret, or beside where a composition shown began.
 static bool Erase(Scene* scene, muiTextDeletion deletion)
 {
     Model* model = scene->model;
@@ -303,34 +407,52 @@ static bool Erase(Scene* scene, muiTextDeletion deletion)
     {
         return false;
     }
-    const State state = Read(scene);
     bool selected = model->now.anchor != model->now.caret;
-    model->composing = false;
     if (!changed)
     {
-        model->now.anchor = state.anchor;
-        model->now.caret = state.caret;
-        return Same(&model->now.text, state.text.bytes, state.text.length) && !selected;
+        return !selected && Uncompose(scene);
     }
-    size_t gone = model->now.text.length - state.text.length;
-    size_t start = First(&model->now);
-    static Text expected;
-    bool found = false;
-    for (size_t on = 0; !found && on < 4 && gone != 0; on++)
+    if (model->composing)
     {
-        size_t from = selected || !backward ? start + on : start + on - gone;
-        if (from > model->now.text.length || from + gone > model->now.text.length)
-        {
-            continue;
-        }
-        Splice(&expected, &model->now.text, from, from + gone, "", 0);
-        found = Same(&expected, state.text.bytes, state.text.length);
-        start = found ? from : start;
+        PlaceCaret(model, Onward(&model->now.text, model->now.caret));
     }
-    size_t chosen = Last(&model->now) - First(&model->now);
-    Record(model, &state, selected ? runNone : backward ? runBackward : runForward, false);
-    model->open = state.caret == start ? model->open : runNone;
-    return found && (!selected || gone == chosen);
+    size_t start = First(&model->now);
+    size_t end = Last(&model->now);
+    if (selected)
+    {
+        return Erased(scene, start, end, runNone);
+    }
+    size_t left = Read(scene).text.length;
+    size_t gone = left < model->now.text.length ? model->now.text.length - left : 0;
+    if (gone == 0 || gone > (backward ? start : model->now.text.length - start))
+    {
+        return false;
+    }
+    return backward ? Erased(scene, start - gone, start, runBackward)
+                    : Erased(scene, start, start + gone, runForward);
+}
+
+// Deletes from the caret to a place, as to a word's start: the selection
+// where there is one, and nothing while a composition shows.
+static bool EraseTo(Scene* scene)
+{
+    Model* model = scene->model;
+    const State shown = Read(scene);
+    size_t to = Onward(&shown.text, Next((uint32_t)shown.text.length + 1));
+    bool changed = false;
+    if (muiTextBlock_EraseTo(scene->service, scene->block, to, &changed) != mui_success)
+    {
+        return false;
+    }
+    bool selected = model->now.anchor != model->now.caret;
+    size_t caret = model->now.caret;
+    if (model->composing || (!selected && to == caret))
+    {
+        return !changed;
+    }
+    return changed && (selected     ? Erased(scene, First(&model->now), Last(&model->now), runNone)
+                       : to < caret ? Erased(scene, to, caret, runNone)
+                                    : Erased(scene, caret, to, runNone));
 }
 
 // Selects between two places the block takes as such.
@@ -386,27 +508,14 @@ static bool Compose(Scene* scene, const char* bytes, size_t length)
     return true;
 }
 
-// Gives a composition up: the text as if it had never been, no step more.
+// Gives a composition up.
 static bool GiveUp(Scene* scene)
 {
-    Model* model = scene->model;
+    bool composing = scene->model->composing;
     bool changed = false;
-    if (muiTextBlock_Compose(scene->service, scene->block, NULL, 0, 0, NULL, 0, &changed) !=
-        mui_success)
-    {
-        return false;
-    }
-    const State state = Read(scene);
-    bool well =
-        changed == model->composing &&
-        Same(&model->now.text, state.text.bytes, state.text.length) &&
-        (!model->composing || (state.anchor == state.caret && state.caret >= model->now.caret &&
-                               state.caret < model->now.caret + 4));
-    model->now.anchor = state.anchor;
-    model->now.caret = state.caret;
-    model->open = model->composing ? runNone : model->open;
-    model->composing = false;
-    return well;
+    muiResult result =
+        muiTextBlock_Compose(scene->service, scene->block, NULL, 0, 0, NULL, 0, &changed);
+    return result == mui_success && changed == composing && Uncompose(scene);
 }
 
 // Undoes or redoes a step: exactly what the model kept, or nothing where
@@ -421,16 +530,19 @@ static bool Step(Scene* scene, bool back)
     if (has)
     {
         model->now = back ? model->before[model->done - 1] : model->after[model->done];
-        size_t caret = !back && model->parted[model->done] ? Read(scene).caret : model->now.caret;
-        if (caret > model->now.caret && caret < model->now.caret + 4)
+        if (!back && model->parted[model->done])
         {
-            model->now.anchor = caret;
-            model->now.caret = caret;
+            PlaceCaret(model, Onward(&model->now.text, model->now.caret));
         }
         model->done = back ? model->done - 1 : model->done + 1;
         model->open = runNone;
     }
-    // The block takes its own selection: both ends start a character.
+    // The block takes its own selection: both ends start a character. Not
+    // at every step, as selecting ends a run that an undo should have.
+    if (Next(4) != 0)
+    {
+        return result == mui_success && changed == has;
+    }
     const State state = Read(scene);
     muiTextSelection selection = {state.anchor, {state.caret, mui_affinityDownstream}};
     return result == mui_success && changed == has &&
@@ -474,7 +586,7 @@ static bool Operate(Scene* scene)
     size_t length = strlen(bytes);
     // Room for what a step puts in.
     bool full = model->now.text.length + 2 * length > MAX_TEXT / 2;
-    uint32_t kind = full ? 4 + Next(2) : Next(16);
+    uint32_t kind = full ? 4 + Next(2) : Next(17);
     Note(kind < 4    ? "type"
          : kind == 4 ? "backspace"
          : kind == 5 ? "delete"
@@ -484,7 +596,8 @@ static bool Operate(Scene* scene)
          : kind < 12 ? "give-up"
          : kind < 14 ? "undo"
          : kind < 15 ? "redo"
-                     : "outside",
+         : kind < 16 ? "outside"
+                     : "erase-to",
          kind, piece);
     switch (kind)
     {
@@ -512,8 +625,10 @@ static bool Operate(Scene* scene)
         return Step(scene, true);
     case 14:
         return Step(scene, false);
-    default:
+    case 15:
         return Next(6) == 0 ? FromOutside(scene, bytes, length) : Step(scene, true);
+    default:
+        return EraseTo(scene);
     }
 }
 
@@ -526,7 +641,9 @@ static bool Check(const Scene* scene, uint32_t run, bool well)
     if (wrong != NULL)
     {
         const State state = Read(scene);
-        printf("run %u, limit %u: %s;%s\n", run, scene->model->limit, wrong, s_steps);
+        printf("run %u, limit %u, flags %u, filter %d, most %u: %s;%s\n", run, scene->model->limit,
+               scene->model->rules.flags, scene->model->rules.filter, scene->model->rules.maxLength,
+               wrong, s_steps);
         printf("text of %zu, selected %zu to %zu; the model's of %zu, %zu to %zu%s\n",
                state.text.length, state.anchor, state.caret, scene->model->now.text.length,
                scene->model->now.anchor, scene->model->now.caret,
@@ -549,12 +666,15 @@ static void TestRun(muiTextService* service, uint32_t run)
     s_model.spaced = false;
     s_model.composing = false;
     s_model.limit = s_limits[Next(sizeof s_limits / sizeof s_limits[0])];
-    muiTextBlockDef def = muiDefaultTextBlockDef();
-    def.text = "two words";
-    def.length = 9;
     muiTextEditRules rules = muiDefaultTextEditRules();
-    rules.flags = mui_editMultiline;
+    rules.flags = Next(3) == 0 ? 0 : mui_editMultiline;
+    rules.filter = Next(6) == 0 ? mui_filterDecimal : mui_filterNone;
+    rules.maxLength = Next(4) == 0 ? 12 : 0;
     rules.undoLimit = s_model.limit;
+    s_model.rules = rules;
+    muiTextBlockDef def = muiDefaultTextBlockDef();
+    def.text = rules.filter != mui_filterNone ? "12" : "two words";
+    def.length = strlen(def.text);
     CHECK(muiCreateTextBlock(service, &def, &scene.block) == mui_success &&
               muiTextBlock_SetEditing(service, scene.block, &rules) == mui_success,
           "block");
