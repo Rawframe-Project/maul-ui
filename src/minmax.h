@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Sirac Ozmen
 //
-// fmaxf and fminf for the solver's and the painter's inner loops, where
-// GCC calls the C library for each. A NaN, which lengths that overflow
+// fmaxf and fminf for the solver's and the line breaker's inner loops,
+// where GCC calls the C library for each. A NaN, which lengths that overflow
 // can give, loses to a number as it does there; of two zeros the second
 // is taken, where a C library's choice of sign is its own.
 
