@@ -363,9 +363,7 @@ static void TestDragAndFling(bool tall, uint32_t insert)
     muiDestroyContext(scene.context);
 }
 
-// Sets the list anew with count items, change more of them above, and
-// binds each row to its item again.
-static void Reload(Scene* scene, bool fixed, uint32_t count, int32_t change)
+static void SetCount(Scene* scene, bool fixed, uint32_t count)
 {
     muiVirtualList list = muiDefaultVirtualList();
     list.itemCount = count;
@@ -373,6 +371,13 @@ static void Reload(Scene* scene, bool fixed, uint32_t count, int32_t change)
     list.fixed = fixed;
     list.overscan = scene->overscan;
     CHECK(muiNode_SetVirtualList(scene->context, scene->list, &list) == mui_success, "set anew");
+}
+
+// Sets the list anew with count items, change more of them above, and
+// binds each row to its item again.
+static void Reload(Scene* scene, bool fixed, uint32_t count, int32_t change)
+{
+    SetCount(scene, fixed, count);
     for (int i = 0; i < ROWS; i++)
     {
         uint32_t bound = 0;
@@ -426,6 +431,36 @@ static void TestSetAnewShorter(void)
     Layout(&scene);
     moved += Watch(&scene, 12, 1.0f, 40.0f, 0);
     CHECK(Near(moved, 100.0f) && Near(Offset(&scene), 1000.0f), "at 1,000");
+    muiDestroyContext(scene.context);
+}
+
+// Destroys every row and makes new ones, bound to nothing.
+static void Renew(Scene* scene)
+{
+    for (int i = 0; i < ROWS; i++)
+    {
+        CHECK(muiDestroyNode(scene->context, scene->rows[i]) == mui_success, "destroyed");
+        scene->rows[i] = Node(scene->context, scene->list);
+    }
+}
+
+// Set anew and edited before the layout: emptied and filled again, its
+// rows still bound, and near its end with its rows destroyed and more items
+// inserted above than are left below.
+static void TestSetAnewThenEdited(bool fixed)
+{
+    Scene scene;
+    MakeScene(&scene, fixed, false, 60.0f);
+    GoTo(&scene, 1700.0f);
+    SetCount(&scene, fixed, 0);
+    CHECK(muiNode_InsertVirtualItems(scene.context, scene.list, 0, 100) == mui_success, "filled");
+    Layout(&scene);
+    CHECK(Offset(&scene) == 1700.0f, "filled again: where it was");
+    SetCount(&scene, fixed, 100);
+    Renew(&scene);
+    Insert(&scene, 50);
+    Layout(&scene);
+    CHECK(Offset(&scene) == 2700.0f, "fifty more above: 1,000 further on");
     muiDestroyContext(scene.context);
 }
 
@@ -528,6 +563,9 @@ typedef struct Pair
     // Set anew since the last layout: until the next, its offset and its
     // items' places are the old list's.
     bool reloaded;
+    // And its rows destroyed: the list no longer knows what it showed, so
+    // only its own edits may change it before the next layout.
+    bool lost;
     bool touching;
     float finger;
 } Pair;
@@ -570,6 +608,29 @@ static void Page(Pair* pair)
     }
 }
 
+// Loads the same items again: emptied and filled by an insertion, its rows
+// left bound, or set anew with every row destroyed. The latter not where
+// items are measured: their sizes above would be lost with it.
+static void LoadAgain(Pair* pair)
+{
+    Scene* scene = &pair->changed;
+    uint32_t count = CountOf(scene);
+    bool renew = !scene->tall && !pair->reloaded && Next(2) == 0;
+    Note(renew ? "renew" : "refill", count, 0);
+    SetCount(scene, pair->fixed, renew ? count : 0);
+    if (renew)
+    {
+        Renew(scene);
+    }
+    else
+    {
+        CHECK(muiNode_InsertVirtualItems(scene->context, scene->list, 0, count) == mui_success,
+              "filled again");
+    }
+    pair->reloaded = true;
+    pair->lost = renew;
+}
+
 // One edit: above what is shown, or below it, far enough from both that no
 // motion of the run meets a limit of the list but the one it begins at.
 static void Edit(Pair* pair, int32_t key)
@@ -579,7 +640,7 @@ static void Edit(Pair* pair, int32_t key)
     uint32_t count = CountOf(scene);
     uint32_t some = 1 + Next(60);
     bool more = shown < 400 || (Next(2) == 0 && shown < 900);
-    switch (Next(4))
+    switch (pair->lost ? 1 + Next(3) : Next(5))
     {
     case 0:
     {
@@ -610,7 +671,7 @@ static void Edit(Pair* pair, int32_t key)
             break;
         }
         [[fallthrough]];
-    default:
+    case 3:
     {
         uint32_t at = Next(shown - 60);
         muiResult result = mui_success;
@@ -628,6 +689,9 @@ static void Edit(Pair* pair, int32_t key)
         scene->above += more ? (int32_t)some : -(int32_t)some;
         break;
     }
+    default:
+        LoadAgain(pair);
+        break;
     }
 }
 
@@ -750,6 +814,7 @@ static void TestAnyOrder(uint32_t seed)
         Layout(&pair.changed);
         Layout(&pair.still);
         pair.reloaded = false;
+        pair.lost = false;
         float moved = Stands(&pair.changed, key) - stood;
         float alone = still - Offset(&pair.still);
         if (fabsf(moved - alone) > 0.1f)
@@ -785,5 +850,7 @@ int main(void)
     TestSetAnew();
     TestSetAnewShorter();
     TestInputBeforeLayout();
+    TestSetAnewThenEdited(true);
+    TestSetAnewThenEdited(false);
     return s_failures == 0 ? 0 : 1;
 }

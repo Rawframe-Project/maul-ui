@@ -33,7 +33,8 @@ void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry);
 // Where item i begins: the extents and gaps of the items before it.
 double muiVirtualOffset(const muiVirtualStore* store, const muiVirtualEntry* entry, uint32_t i);
 
-// Where the list at slot's viewport begins in its items' coordinates.
+// Where the list at slot's viewport begins in its items' coordinates, as
+// the edits since it was set anew will have moved it.
 double muiVirtualViewStart(const muiContext* context, uint32_t slot, const muiVirtualEntry* entry);
 
 // After an edit of the list at slot's items that moved what it shows by

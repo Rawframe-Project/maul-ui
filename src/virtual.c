@@ -291,8 +291,10 @@ double muiVirtualViewStart(const muiContext* context, uint32_t slot, const muiVi
 {
     const muiScrollState* scroll = &context->scrolls[slot - 1];
     const muiEdges* padding = &context->paddings[slot - 1];
-    return entry->list.axis == mui_axisHorizontal ? (double)scroll->x - (double)padding->start
-                                                  : (double)scroll->y - (double)padding->top;
+    double offset = entry->list.axis == mui_axisHorizontal
+                        ? (double)scroll->x - (double)padding->start
+                        : (double)scroll->y - (double)padding->top;
+    return offset + entry->pending;
 }
 
 // Moves the list at slot's offset along its axis by delta, not below 0,
@@ -745,8 +747,10 @@ void muiVirtualEdited(muiContext* context, uint32_t slot, muiVirtualEntry* entry
 {
     if (entry->anchoring)
     {
-        // The offset and the rectangles are still those of the list as it
-        // was before it was set anew.
+        // The offset, the extent and the rectangles are still those of the
+        // list as it was before it was set anew. Its length is not: layout
+        // reads it before it places the list.
+        SetLength(context, slot, entry);
         entry->pending += delta;
         return;
     }
@@ -772,9 +776,12 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     uint32_t anchor = entry->anchoring ? muiTreeResolve(&context->tree, entry->anchor) : 0;
     uint32_t held = anchor != 0 ? store->items[anchor - 1] : 0;
     bool holds = held != 0 && held <= entry->list.itemCount;
+    double pending = entry->pending;
+    entry->anchoring = false;
+    entry->pending = 0.0;
     if (!holds)
     {
-        Shift(context, slot, entry, entry->anchoring ? entry->pending : 0.0);
+        Shift(context, slot, entry, pending);
         HoldWithin(context, slot, entry);
     }
     double shift = Measure(context, slot, entry, muiVirtualViewStart(context, slot, entry));
@@ -782,8 +789,6 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     {
         shift = muiVirtualOffset(store, entry, held - 1) - entry->anchorPlace;
     }
-    entry->anchoring = false;
-    entry->pending = 0.0;
     Shift(context, slot, entry, shift);
     Position(context, slot, entry);
     // The length its items now need, longer or shorter, and its offset
