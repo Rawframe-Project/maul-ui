@@ -107,9 +107,12 @@ muiResult muiSetNodeScroll(muiContext* context, muiNodeId nodeId, double x, doub
         return status;
     }
     muiScrollState* scroll = &context->scrolls[slot - 1];
-    bool far = scroll->farX || scroll->farY || x > MUI_ORIGIN_FAR || y > MUI_ORIGIN_FAR;
-    muiVirtualEntry* entry = far ? muiVirtualEntryOf(context, slot) : nullptr;
-    if (entry != nullptr)
+    bool far = scroll->farX || scroll->farY;
+    muiVirtualEntry* entry = far || x > MUI_ORIGIN_FAR || y > MUI_ORIGIN_FAR
+                                 ? muiVirtualEntryOf(context, slot)
+                                 : nullptr;
+    // A list that ends nearer is held within its end as any scroller is.
+    if (entry != nullptr && (far || muiVirtualLimit(context, slot, entry) > MUI_ORIGIN_FAR))
     {
         MoveList(context, slot, entry, &x, &y);
     }
@@ -697,12 +700,13 @@ bool muiScrollPage(muiContext* context, uint32_t container, muiKeyCode code, boo
     float down = 0.0f;
     switch (code)
     {
-    // From anywhere, to the ends.
+    // From anywhere within the limit, to the ends; from its origin a long
+    // list's start lies further off than its limit.
     case mui_codeHome:
-        down = -INFINITY;
+        down = scroll->farY ? -INFINITY : -limit;
         break;
     case mui_codeEnd:
-        down = INFINITY;
+        down = scroll->farY ? INFINITY : limit;
         break;
     default:
         down = backward ? -page : page;

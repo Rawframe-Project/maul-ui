@@ -25,6 +25,7 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
 
 enum
 {
@@ -92,10 +93,41 @@ static void Compute(Scene* scene)
     CHECK(muiNode_ComputeLayout(scene->context, scene->root, &input) == mui_success, "layout");
 }
 
+static double Offset(const Scene* scene)
+{
+    double x = 0.0;
+    double y = 0.0;
+    CHECK(muiNode_GetScrollPosition(scene->context, scene->list, &x, &y) == mui_success, "read");
+    return Down(scene) ? y : x;
+}
+
+// Lays out twice from the same state: the second changes nothing. While a
+// step is under way whose origin the first moved, it may round otherwise,
+// by a unit where End or Home crosses the whole list in a few frames.
+static void Settle(Scene* scene)
+{
+    Compute(scene);
+    double before = Offset(scene);
+    muiRect rects[ROWS];
+    for (int i = 0; i < ROWS; i++)
+    {
+        rects[i] = muiNode_GetRect(scene->context, scene->rows[i]);
+    }
+    Compute(scene);
+    bool moving = muiNode_IsUpdatePending(scene->context, scene->root);
+    CHECK(fabs(Offset(scene) - before) <= (moving ? 1.0 : 0.0),
+          "one layout is enough for the offset");
+    for (int i = 0; i < ROWS; i++)
+    {
+        muiRect rect = muiNode_GetRect(scene->context, scene->rows[i]);
+        CHECK(memcmp(&rect, &rects[i], sizeof rect) == 0, "and for a row");
+    }
+}
+
 // Lays out, binds a row to every item of the window, and lays out again.
 static void Layout(Scene* scene)
 {
-    Compute(scene);
+    Settle(scene);
     uint32_t first = 0;
     uint32_t end = 0;
     CHECK(muiNode_GetVirtualWindow(scene->context, scene->list, &first, &end) == mui_success &&
@@ -106,7 +138,7 @@ static void Layout(Scene* scene)
         CHECK(muiNode_BindVirtualItem(scene->context, scene->rows[i % ROWS], i) == mui_success,
               "bind");
     }
-    Compute(scene);
+    Settle(scene);
 }
 
 static void MakeScene(Scene* scene, const Way* way, const muiVirtualList* list)
@@ -163,14 +195,6 @@ static muiVirtualList Fixed(muiAxis axis)
     list.extent = EXTENT;
     list.fixed = true;
     return list;
-}
-
-static double Offset(const Scene* scene)
-{
-    double x = 0.0;
-    double y = 0.0;
-    CHECK(muiNode_GetScrollPosition(scene->context, scene->list, &x, &y) == mui_success, "read");
-    return Down(scene) ? y : x;
 }
 
 static void GoTo(Scene* scene, double offset)
@@ -564,13 +588,21 @@ static void TestOtherChild(void)
     muiContext* context = scene.context;
     GoTo(&scene, 9000000.0);
     Layout(&scene);
-    CHECK(muiNode_GetRect(context, scene.rows[0]).y < 600000.0f, "rows from an origin");
+    CHECK(Worst(&scene) <= NEAR, "rows from an origin");
     muiNodeId header = Node(context, scene.list);
     muiLayoutStyle style = muiDefaultLayoutStyle();
     style.sizing.height = (muiDimension){0.0f, 30.0f, mui_dimensionValue};
     CHECK(muiNode_SetLayoutValues(context, header, &style, MUI_PROPERTY_BIT(mui_propertyHeight)) ==
               mui_success,
           "header");
+    // After one layout: it is placed from the list's start, as the list is
+    // from then on.
+    Compute(&scene);
+    CHECK(muiNode_GetRect(context, header).y == 0.0f, "the header, after one layout");
+    double was = Offset(&scene);
+    CHECK(muiNode_ScrollIntoView(context, header) == mui_success && Offset(&scene) == 0.0,
+          "scrolled to the header");
+    GoTo(&scene, was);
     Layout(&scene);
     float x = 0.0f;
     float y = 0.0f;
@@ -619,6 +651,52 @@ static void TestReaders(void)
               fabs(Offset(&scene) - (double)COUNT * (double)EXTENT + (double)PORT) <= 0.05,
           "the last row at the far edge");
     muiDestroyContext(context);
+}
+
+// A row's rectangle is measured from the list's start, as in a short list.
+static void TestRects(const Way* way)
+{
+    muiVirtualList list = Fixed(way->axis);
+    Scene scene;
+    MakeScene(&scene, way, &list);
+    GoTo(&scene, 9000000.0);
+    Layout(&scene);
+    uint32_t first = 0;
+    uint32_t end = 0;
+    CHECK(muiNode_GetVirtualWindow(scene.context, scene.list, &first, &end) == mui_success,
+          "window");
+    for (uint32_t i = first; i < end; i++)
+    {
+        muiRect rect = muiNode_GetRect(scene.context, scene.rows[i % ROWS]);
+        double place = PlaceOf(&scene, i);
+        double exact = way->far ? (double)PORT - place - (double)EXTENT : place;
+        CHECK(fabs((double)(Down(&scene) ? rect.y : rect.x) - exact) <= 1.0,
+              "a row's rectangle from the list's start");
+    }
+    muiDestroyContext(scene.context);
+}
+
+// "To the end" as a large number, in a short list: exactly the end, from
+// where neither End nor the wheel moves it.
+static void TestShortEnd(uint32_t count, double to)
+{
+    muiVirtualList list = Fixed(mui_axisVertical);
+    list.itemCount = count;
+    Scene scene;
+    MakeScene(&scene, &s_ways[0], &list);
+    muiInteractionStyle focusable = muiDefaultInteractionStyle();
+    focusable.focusMode = mui_focusAll;
+    CHECK(muiNode_SetInteractionValues(scene.context, scene.list, &focusable,
+                                       MUI_PROPERTY_BIT(mui_propertyFocusMode)) == mui_success &&
+              muiContext_SetFocus(scene.context, 0, scene.list, mui_focusByCode) == mui_success,
+          "focus");
+    GoTo(&scene, to);
+    muiSize extent = {0.0f, 0.0f};
+    CHECK(muiNode_GetScrollExtent(scene.context, scene.list, &extent) == mui_success &&
+              Offset(&scene) == (double)(extent.height - PORT),
+          "at the end");
+    CHECK(!Key(&scene, mui_codeEnd), "nowhere further");
+    muiDestroyContext(scene.context);
 }
 
 // A list set anew far down with its rows bound to the same items again, so
@@ -687,10 +765,16 @@ int main(void)
         TestDrawnAtOnce(&s_ways[i]);
         TestScrollbar(&s_ways[i]);
         TestMotion(&s_ways[i]);
+        TestRects(&s_ways[i]);
     }
     for (uint32_t k = 0; k < 4; k++)
     {
         TestEnds(COUNT - k);
+    }
+    for (uint32_t count = 100; count < 130; count++)
+    {
+        TestShortEnd(count, 1e6);
+        TestShortEnd(count, 1e30);
     }
     TestEdits();
     TestSetAnewToItsOrigin();

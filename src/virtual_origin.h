@@ -35,6 +35,10 @@ float muiVirtualLeast(const muiContext* context, uint32_t slot, bool horizontal)
 // scrolls rather than from its origin.
 float muiVirtualWhole(const muiContext* context, uint32_t slot, bool horizontal, float kept);
 
+// A node's rectangle in its parent's border box: an item's of a long list
+// from the list's start, not from its origin.
+muiRect muiVirtualWholeRect(const muiContext* context, uint32_t slot);
+
 // Sets the length of the list at slot's items on its scroll state, from
 // its origin; 0 for a NULL entry.
 void muiVirtualKeepLength(muiContext* context, uint32_t slot, muiVirtualEntry* entry,

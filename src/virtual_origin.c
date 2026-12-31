@@ -64,6 +64,37 @@ float muiVirtualWhole(const muiContext* context, uint32_t slot, bool horizontal,
     return origin == 0.0 ? kept : (float)(origin + (double)kept);
 }
 
+// Whether a list places a child from its origin: its item, or a node that
+// exits where it was. Layout places any other from the list's start.
+MUI_NODISCARD static bool IsFromOrigin(const muiLayoutNode* child)
+{
+    return child->listed || child->popped;
+}
+
+muiRect muiVirtualWholeRect(const muiContext* context, uint32_t slot)
+{
+    const muiLayoutNode* node = &context->layout[slot - 1];
+    muiRect rect = node->rect;
+    uint32_t parent = muiTreeAt(&context->tree, slot)->links.parent;
+    if (parent == 0 || !IsFromOrigin(node))
+    {
+        return rect;
+    }
+    const muiScrollState* scroll = &context->scrolls[parent - 1];
+    double x = muiVirtualOrigin(context, parent, true);
+    double y = muiVirtualOrigin(context, parent, false);
+    // From the far edge, items lie the other way.
+    if (x != 0.0)
+    {
+        rect.x = (float)((double)rect.x + (scroll->right ? -x : x));
+    }
+    if (y != 0.0)
+    {
+        rect.y = (float)((double)rect.y + (scroll->bottom ? -y : y));
+    }
+    return rect;
+}
+
 void muiVirtualKeepLength(muiContext* context, uint32_t slot, muiVirtualEntry* entry, double length)
 {
     muiScrollState* scroll = &context->scrolls[slot - 1];
@@ -111,13 +142,13 @@ static double OriginFor(double offset, double origin)
     return muiMaxDouble(floor(offset / MUI_ORIGIN_STEP) - 1.0, 0.0) * MUI_ORIGIN_STEP;
 }
 
-// Whether the list at slot has children that are not its items: layout
-// places those from the list's start, so its origin stays there.
+// Whether the list at slot has children placed from its start: its origin
+// then stays there.
 MUI_NODISCARD static bool HasOthers(const muiContext* context, uint32_t slot)
 {
     const muiTree* tree = &context->tree;
     uint32_t c = muiTreeAt(tree, slot)->links.firstChild;
-    while (c != 0 && (context->layout[c - 1].listed || context->layout[c - 1].popped))
+    while (c != 0 && IsFromOrigin(&context->layout[c - 1]))
     {
         c = muiTreeAt(tree, c)->links.next;
     }
@@ -142,7 +173,7 @@ static muiScrollEase* StepTo(muiScrollStore* store, uint32_t slot, bool horizont
 
 // Moves the origin of the list at slot, and with it all that is measured
 // from it: the offset, the motion under way, which goes by carry more, and
-// the children, which layout places anew. What was at the list's end, or
+// the children placed from it. What was at the list's end, or
 // goes there, stays at the end, which the floats of a far origin could not
 // name.
 static void SetOrigin(muiContext* context, uint32_t slot, muiVirtualEntry* entry, double origin,
@@ -177,6 +208,10 @@ static void SetOrigin(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     for (uint32_t c = muiTreeAt(&context->tree, slot)->links.firstChild; c != 0;
          c = muiTreeAt(&context->tree, c)->links.next)
     {
+        if (!IsFromOrigin(&context->layout[c - 1]))
+        {
+            continue;
+        }
         muiRect* rect = &context->layout[c - 1].rect;
         float* place = horizontal ? &rect->x : &rect->y;
         *place = (float)((double)*place + (far ? -shift : shift));
@@ -212,7 +247,7 @@ bool muiVirtualMoveTo(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     {
         if (carry && wanted == origin)
         {
-            muiScrollCarry(&context->scrolling, slot, horizontal, (double)moved - (double)*kept);
+            muiScrollCarry(&context->scrolling, slot, horizontal, (double)(moved - *kept));
         }
         *kept = moved;
         muiNoteScrolled(context, slot);

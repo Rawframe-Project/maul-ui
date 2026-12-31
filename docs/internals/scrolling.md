@@ -60,7 +60,7 @@ A long list has an origin ([virtual_origin.c](../../src/virtual_origin.c)). An i
 
 - The origin lies on a multiple of 262,144 units, one to two such steps behind the offset when it moves. It stays until the offset is more than 524,288 past it or less than 131,072, so items keep their rectangles while the list scrolls. An offset from it steps by 1/32 of a unit at most.
 - It moves after a layout, and when an offset is set. A step, a fling and a drag under way move with it, and an offset at the list's end stays at the end.
-- Painting, hit testing and accessibility add an item's rectangle and its list's offset, and know nothing of it. Only what reads an offset from the list's start adds it back (`muiVirtualWhole`).
+- Painting, hit testing and accessibility add an item's rectangle and its list's offset, and know nothing of it. Only what reads an offset or an item's rectangle from the list's start adds it back (`muiVirtualWhole`, `muiVirtualWholeRect`).
 - A list shorter than that, and one with a child that is no item, which layout places from the list's start, keep their start as the origin.
 
 Accessibility reads a virtual list's children in item order and gives each bound item its position in the set ([Accessibility](accessibility.md)).

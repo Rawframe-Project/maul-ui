@@ -329,12 +329,7 @@ static void TestFixed(void)
     Layout(context, scene.root);
     float offset = 0.0f;
     float extent = 0.0f;
-    // Its rectangle is from an origin near what is shown, a multiple of
-    // 262,144.
-    float x = 0.0f;
-    float y = 0.0f;
-    CHECK(muiNode_GetRect(context, row[0]).y == 1000000.0f - 2.0f * 262144.0f &&
-              muiNode_MapToRoot(context, row[0], 0.0f, 0.0f, &x, &y) == mui_success && y == 0.0f &&
+    CHECK(muiNode_GetRect(context, row[0]).y == 1000000.0f &&
               muiNode_GetVirtualItem(context, scene.list, 50001, &offset, &extent) == mui_success &&
               offset == 1000020.0f && extent == 20.0f,
           "fixed stays fixed");
