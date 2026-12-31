@@ -3,7 +3,8 @@
 //
 // New safe-area insets reach every node that pads by them, whichever root
 // was laid out when they came: two surfaces with insets of their own, and
-// a page taken out of the tree while the insets change.
+// a page taken out of the tree while the insets change. A surface whose
+// own layout is done is at rest, whatever insets another one gets.
 
 #include "test_harness.h"
 
@@ -88,6 +89,9 @@ static void TestTwoSurfaces(void)
         LayOut(context, roots[1], 200.0f, s_none);
         CHECK(HeightOf(context, bars[0]) == 40.0f && HeightOf(context, bars[1]) == 0.0f,
               "each surface's own inset");
+        CHECK(!muiNode_IsUpdatePending(context, roots[0]) &&
+                  !muiNode_IsUpdatePending(context, roots[1]),
+              "both at rest");
     }
     muiDestroyContext(context);
 }
@@ -116,10 +120,82 @@ static void TestPageOutWhileTheInsetGoes(void)
     }
 }
 
+static uint32_t s_random = 1;
+
+static uint32_t Next(uint32_t bound)
+{
+    s_random ^= s_random << 13;
+    s_random ^= s_random >> 17;
+    s_random ^= s_random << 5;
+    return s_random % bound;
+}
+
+// Pages move between two surfaces and out of both while the insets of each
+// change, in any order: a bar is as high as the inset its surface was last
+// laid out with, and with both laid out neither has an update pending.
+static void TestAnyOrder(void)
+{
+    enum
+    {
+        PAGES = 6,
+        STEPS = 20000
+    };
+    muiContext* context = MakeContext();
+    muiNodeId roots[2] = {MakeNode(context, s_null, 0), MakeNode(context, s_null, mui_edgeTop)};
+    muiNodeId pages[PAGES];
+    muiNodeId bars[PAGES];
+    int under[PAGES];
+    float insets[2] = {0.0f, 0.0f};
+    for (int i = 0; i < PAGES; i++)
+    {
+        pages[i] = MakeNode(context, s_null, 0);
+        bars[i] = MakeNode(context, MakeNode(context, pages[i], 0), mui_edgeTop);
+        under[i] = 2;
+    }
+    for (int step = 0; step < STEPS && s_failures == 0; step++)
+    {
+        uint32_t page = Next(PAGES);
+        uint32_t surface = Next(2);
+        if (Next(3) == 0)
+        {
+            int to = (int)Next(3);
+            CHECK(muiNode_Detach(context, pages[page]) == mui_success, "out");
+            CHECK(to == 2 ||
+                      muiNode_InsertChild(context, roots[to], pages[page], s_null) == mui_success,
+                  "in");
+            under[page] = to;
+        }
+        if (Next(3) == 0)
+        {
+            insets[surface] = (float)(Next(3) * 20);
+        }
+        uint32_t count = 1 + Next(2);
+        for (uint32_t i = 0; i < count; i++)
+        {
+            uint32_t root = (surface + i) % 2;
+            LayOut(context, roots[root], 200.0f, (muiSides){insets[root], 0.0f, 0.0f, 0.0f});
+            for (int at = 0; at < PAGES; at++)
+            {
+                CHECK(under[at] != (int)root || HeightOf(context, bars[at]) == insets[root],
+                      "as high as its surface's inset");
+            }
+            CHECK(!muiNode_IsUpdatePending(context, roots[root]), "laid out, nothing pending");
+        }
+        CHECK(count == 1 || !muiNode_IsUpdatePending(context, roots[surface]),
+              "both laid out, both at rest");
+        if (s_failures != 0)
+        {
+            printf("step %d\n", step);
+        }
+    }
+    muiDestroyContext(context);
+}
+
 int main(void)
 {
     TestInsetsGivenToAnotherRoot();
     TestTwoSurfaces();
     TestPageOutWhileTheInsetGoes();
+    TestAnyOrder();
     return s_failures == 0 ? 0 : 1;
 }

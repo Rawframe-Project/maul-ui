@@ -108,25 +108,36 @@ MUI_NODISCARD static bool IsSafeArea(const muiSides* safe)
            IsLength(safe->left);
 }
 
-// Lays out again the nodes that pad by the safe area, when it is not the
-// one last given: every root's and those outside a tree, whose next layout
-// may come with these insets and so not find them new.
-static void NoteSafeArea(muiContext* context, const muiSides* safe)
+// Lays out again the nodes below a root that pad by the safe area, when
+// other insets came since the root was last laid out. New ones are noted on
+// every node that names an edge, another root's and a detached one's too:
+// their own next layout may come with these insets and would not find them
+// new. Until then those roots owe nothing.
+static void NoteSafeArea(muiContext* context, uint32_t root, const muiSides* safe)
 {
+    muiTree* tree = &context->tree;
     const muiSides* last = &context->safeArea;
-    if (safe->top == last->top && safe->right == last->right && safe->bottom == last->bottom &&
-        safe->left == last->left)
+    if (safe->top != last->top || safe->right != last->right || safe->bottom != last->bottom ||
+        safe->left != last->left)
     {
-        return;
-    }
-    context->safeArea = *safe;
-    for (uint32_t at = 1; at <= context->tree.used; at++)
-    {
-        if (muiTreeAt(&context->tree, at)->live && context->layout[at - 1].style.safeArea != 0)
+        context->safeArea = *safe;
+        for (uint32_t at = 1; at <= tree->used; at++)
         {
-            muiTreeMarkLayout(&context->tree, at);
+            if (muiTreeAt(tree, at)->live && context->layout[at - 1].style.safeArea != 0)
+            {
+                muiTreeNoteInsets(tree, at);
+            }
         }
     }
+    for (uint32_t at = muiTreeNextOwing(tree, root, 0, mui_stageInsets); at != 0;
+         at = muiTreeNextOwing(tree, root, at, mui_stageInsets))
+    {
+        if ((muiTreeAt(tree, at)->dirty.request & mui_stageInsets) != 0)
+        {
+            muiTreeMarkLayout(tree, at);
+        }
+    }
+    muiTreeSweep(tree, root, mui_stageInsets);
 }
 
 // Forgets what the solver remembers about every node on a path to a
@@ -260,7 +271,7 @@ static muiResult ComputeLayout(muiContext* context, muiNodeId rootId, const muiL
     muiAdvanceAnimations(&motion, now, finish);
     // Exits whose transitions have ended, or never began, are reported.
     muiExitAdvance(context, root);
-    NoteSafeArea(context, &input->safeArea);
+    NoteSafeArea(context, root, &input->safeArea);
     // Popups start where layout put them, so that a clean subtree keeps
     // the place a layout from nothing gives it.
     muiUnplacePopups(context, root);
