@@ -7,8 +7,13 @@
 // update. The three recorded values are the same on every platform,
 // compiler and architecture, so a build that differs from the others, if
 // only in the sign of a zero, fails here. The edits make a frame keep what
-// it can of the last, and one tree in twelve holds lengths so large that
-// sums overflow.
+// it can of the last. One tree in twelve holds lengths of up to 2^127, but
+// in none of these trees does a rectangle end infinite or a NaN. A NaN
+// would count as one whatever its bits, which are the processor's.
+//
+// The text is shaped by the pinned FreeType and HarfBuzz: a build with the
+// system's own may fail here with nothing wrong, and a new pin may need new
+// values.
 //
 // A change that means to change a result records new values, which a
 // failure prints, and its pull request says who sees the change. With
@@ -123,6 +128,23 @@ static void Mix(uint64_t* hash, const void* bytes, size_t count)
 }
 
 #define MIX(hash, value) Mix(hash, &(value), sizeof(value))
+
+// Structs of floats, with integers among them, by their 4-byte words, every
+// NaN taken as one: a sum that overflowed gives a NaN whose sign and payload
+// are the processor's. An integer here is far below a NaN's pattern.
+static void MixFloats(uint64_t* hash, const void* bytes, size_t count)
+{
+    const unsigned char* at = bytes;
+    for (size_t i = 0; i + 4 <= count; i += 4)
+    {
+        uint32_t word;
+        memcpy(&word, at + i, 4);
+        word = (word & 0x7FFFFFFFu) > 0x7F800000u ? 0x7FC00000u : word;
+        MIX(hash, word);
+    }
+}
+
+#define MIX_FLOATS(hash, value) MixFloats(hash, &(value), sizeof(value))
 
 // Offsets and lengths, whose type is 4 bytes wide on some platforms.
 static void MixSize(uint64_t* hash, size_t value)
@@ -564,13 +586,13 @@ static void PrintLayout(World* world)
         float y = 0.0f;
         muiResult scrolls = muiNode_GetScrollExtent(world->context, id, &extent);
         muiResult scrolled = muiNode_GetScroll(world->context, id, &x, &y);
-        MIX(&world->layout, rect);
-        MIX(&world->layout, content);
+        MIX_FLOATS(&world->layout, rect);
+        MIX_FLOATS(&world->layout, content);
         MIX(&world->layout, scrolls);
-        MIX(&world->layout, extent);
+        MIX_FLOATS(&world->layout, extent);
         MIX(&world->layout, scrolled);
-        MIX(&world->layout, x);
-        MIX(&world->layout, y);
+        MIX_FLOATS(&world->layout, x);
+        MIX_FLOATS(&world->layout, y);
     }
 }
 
@@ -585,15 +607,15 @@ static void PrintDraw(World* world, float scale)
         return;
     }
     MIX(&world->draw, list.header.generation);
-    MIX(&world->draw, list.header.width);
-    MIX(&world->draw, list.header.height);
-    MIX(&world->draw, list.header.scale);
+    MIX_FLOATS(&world->draw, list.header.width);
+    MIX_FLOATS(&world->draw, list.header.height);
+    MIX_FLOATS(&world->draw, list.header.scale);
     MIX(&world->draw, list.commandCount);
-    Mix(&world->draw, list.commands, list.commandCount * sizeof(muiDrawCommand));
-    Mix(&world->draw, list.clips, list.clipCount * sizeof(muiDrawClip));
-    Mix(&world->draw, list.gradients, list.gradientCount * sizeof(muiDrawGradient));
-    Mix(&world->draw, list.transforms, list.transformCount * sizeof(muiDrawTransform));
-    Mix(&world->draw, list.glyphs, list.glyphCount * sizeof(muiGlyph));
+    MixFloats(&world->draw, list.commands, list.commandCount * sizeof(muiDrawCommand));
+    MixFloats(&world->draw, list.clips, list.clipCount * sizeof(muiDrawClip));
+    MixFloats(&world->draw, list.gradients, list.gradientCount * sizeof(muiDrawGradient));
+    MixFloats(&world->draw, list.transforms, list.transformCount * sizeof(muiDrawTransform));
+    MixFloats(&world->draw, list.glyphs, list.glyphCount * sizeof(muiGlyph));
     world->commands += list.commandCount;
 }
 
@@ -617,8 +639,8 @@ static void PrintMarks(World* world, const muiAccessTextMarks* marks)
     }
     for (uint32_t i = 0; marks->lineBoxes != NULL && i < marks->lineCount; i++)
     {
-        MIX(hash, marks->lineBoxes[i].top);
-        MIX(hash, marks->lineBoxes[i].bottom);
+        MIX_FLOATS(hash, marks->lineBoxes[i].top);
+        MIX_FLOATS(hash, marks->lineBoxes[i].bottom);
         MIX(hash, marks->lineBoxes[i].firstCluster);
         MIX(hash, marks->lineBoxes[i].omitted);
     }
@@ -626,8 +648,8 @@ static void PrintMarks(World* world, const muiAccessTextMarks* marks)
     {
         MixSize(hash, marks->clusters[i].start);
         MixSize(hash, marks->clusters[i].end);
-        MIX(hash, marks->clusters[i].left);
-        MIX(hash, marks->clusters[i].right);
+        MIX_FLOATS(hash, marks->clusters[i].left);
+        MIX_FLOATS(hash, marks->clusters[i].right);
     }
 }
 
@@ -638,16 +660,16 @@ static void PrintAccessNode(World* world, const muiAccessNode* node)
     MIX(hash, node->role);
     MIX(hash, node->flags);
     MIX(hash, node->actions);
-    MIX(hash, node->bounds);
-    MIX(hash, node->transform);
-    MIX(hash, node->value);
-    MIX(hash, node->minimum);
-    MIX(hash, node->maximum);
-    MIX(hash, node->step);
-    MIX(hash, node->scrollX);
-    MIX(hash, node->scrollY);
-    MIX(hash, node->scrollXMax);
-    MIX(hash, node->scrollYMax);
+    MIX_FLOATS(hash, node->bounds);
+    MIX_FLOATS(hash, node->transform);
+    MIX_FLOATS(hash, node->value);
+    MIX_FLOATS(hash, node->minimum);
+    MIX_FLOATS(hash, node->maximum);
+    MIX_FLOATS(hash, node->step);
+    MIX_FLOATS(hash, node->scrollX);
+    MIX_FLOATS(hash, node->scrollY);
+    MIX_FLOATS(hash, node->scrollXMax);
+    MIX_FLOATS(hash, node->scrollYMax);
     MIX(hash, node->values);
     MIX(hash, node->firstChild);
     MIX(hash, node->childCount);
