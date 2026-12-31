@@ -10,6 +10,28 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.6.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.5.0...v1.6.0) (2026-12-31)
+
+
+### Added
+
+* **text:** take HarfBuzz 15.2.0 ([#569](https://github.com/Rawframe-Project/maul-ui/issues/569)) ([163ab59](https://github.com/Rawframe-Project/maul-ui/commit/163ab59f99d546d325c07427ec82f7b636b156b4))
+* **window:** take Maul Window 0.18.5 ([#571](https://github.com/Rawframe-Project/maul-ui/issues/571)) ([bcbf9f1](https://github.com/Rawframe-Project/maul-ui/commit/bcbf9f16056869b1497bdf9ef985e92d9f3e51d3))
+
+
+### Fixed
+
+* **glyph:** take FreeType 2.15.0, which mends two faults ([#566](https://github.com/Rawframe-Project/maul-ui/issues/566)) ([9490b57](https://github.com/Rawframe-Project/maul-ui/commit/9490b57263112dcd93e93c5bbdf14d1d041ddb83))
+* **layout:** give a zero the same sign on every compiler ([#574](https://github.com/Rawframe-Project/maul-ui/issues/574)) ([74a850a](https://github.com/Rawframe-Project/maul-ui/commit/74a850a6d8fa3401880b62ca267ee7cbf0f4a056))
+* **layout:** give new safe-area insets to every root ([#580](https://github.com/Rawframe-Project/maul-ui/issues/580)) ([6bfc405](https://github.com/Rawframe-Project/maul-ui/commit/6bfc4051dcee3223c03d5f0a1d4c9648c49d5ca3))
+* **rhi:** take Maul RHI 0.52.1 ([#572](https://github.com/Rawframe-Project/maul-ui/issues/572)) ([7b241aa](https://github.com/Rawframe-Project/maul-ui/commit/7b241aa3c27829cd664b7e23a29fef5c18b816e5))
+* **virtual:** keep what a list shows in place when items above it change ([#578](https://github.com/Rawframe-Project/maul-ui/issues/578)) ([0ac09fa](https://github.com/Rawframe-Project/maul-ui/commit/0ac09fa99d3aa70d43abe0524d86d3cce32c80a1)), refs [#577](https://github.com/Rawframe-Project/maul-ui/issues/577)
+
+
+### Changed
+
+* **layout:** make layout and accessibility updates faster ([#567](https://github.com/Rawframe-Project/maul-ui/issues/567)) ([bb8e7df](https://github.com/Rawframe-Project/maul-ui/commit/bb8e7df251d4c182805de5a5e1ddfda4a6e9d441))
+
 ## [1.5.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.4.1...v1.5.0) (2026-12-29)
 
 A button that shows its own text now has a name on the web, where it had
