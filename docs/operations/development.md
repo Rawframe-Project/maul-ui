@@ -7,6 +7,7 @@
 - [Generated files](#generated-files)
 - [Layout fixtures](#layout-fixtures)
 - [A fuzz finding](#a-fuzz-finding)
+- [A new text pin](#a-new-text-pin)
 - [Benchmarks and size](#benchmarks-and-size)
 
 ## Toolchain
@@ -98,6 +99,14 @@ python3 tools/fuzz_seed.py out/corpus
 ```
 
 Always pass `-max_total_time`. A crash becomes a test in its module's suite with the minimized input (`-minimize_crash=1`), then the fix.
+
+## A new text pin
+
+A new FreeType or HarfBuzz pin (`cmake/TextDependencies.cmake`) is a pull request of its own that says how each of these went:
+
+1. The archive's signature, with the key's fingerprint and where the key was found, or, for HarfBuzz, the digest its GitHub release gives. The SHA-256 is only as good as the first fetch.
+2. The diff of the two versions' `include/freetype/config/ftoption.h` and of `src/hb-config.hh`. What is new and on by default is turned off in `cmake/text/`, unless the pull request wants it.
+3. `python3 tools/compare_text_pins.py <old commit> <new commit>`: it builds both commits and compares glyph images of every font it finds, and the words of the Universal Declaration of Human Rights in 43 languages and scripts laid out in some of those fonts. It takes about a minute, and CI does not run it. The pull request gives its numbers, the fonts it used and what changed.
 
 ## Benchmarks and size
 
