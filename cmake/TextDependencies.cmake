@@ -83,11 +83,30 @@ else()
         PUBLIC ${PROJECT_SOURCE_DIR}/cmake/text ${ft}/include)
     target_compile_definitions(maul_ui_freetype PRIVATE FT2_BUILD_LIBRARY)
 
-    # HarfBuzz: its one-unit build, lean with variable fonts, without its
-    # Unicode tables or default Unicode functions (Maul Unicode supplies
-    # them to every buffer), exceptions or RTTI.
+    # HarfBuzz: lean with variable fonts, without its Unicode tables or
+    # default Unicode functions (Maul Unicode supplies them to every
+    # buffer), exceptions or RTTI. The sources its one-unit build lists
+    # compile as two units, shaping and the rest: as one, a cold build
+    # waits for it alone at the end, and more than two take as long as
+    # two, since hb-ot-layout.cc is most of the longest. What the pattern
+    # does not know is the rest's, so a new source is never left out.
     set(hb ${maul_ui_harfbuzz_SOURCE_DIR})
-    add_library(maul_ui_harfbuzz STATIC ${hb}/src/harfbuzz.cc)
+    file(STRINGS ${hb}/src/harfbuzz.cc hb_rest REGEX "^#")
+    set(hb_shaping ${hb_rest})
+    list(FILTER hb_shaping INCLUDE REGEX "hb-(aat-|ot-layout|ot-shap)")
+    list(FILTER hb_rest EXCLUDE REGEX "hb-(aat-|ot-layout|ot-shap)")
+    if(NOT hb_shaping OR NOT hb_rest)
+        message(FATAL_ERROR "HarfBuzz ${hb_version} lists its sources in src/harfbuzz.cc another way")
+    endif()
+    set(hb_units)
+    foreach(unit shaping rest)
+        list(JOIN hb_${unit} "\n" hb_includes)
+        # Written only when it changes, so configuring again builds nothing.
+        file(CONFIGURE OUTPUT ${PROJECT_BINARY_DIR}/harfbuzz/harfbuzz_${unit}.cc
+            CONTENT "${hb_includes}\n" @ONLY)
+        list(APPEND hb_units ${PROJECT_BINARY_DIR}/harfbuzz/harfbuzz_${unit}.cc)
+    endforeach()
+    add_library(maul_ui_harfbuzz STATIC ${hb_units})
     target_include_directories(maul_ui_harfbuzz SYSTEM PUBLIC ${hb}/src)
     target_include_directories(maul_ui_harfbuzz PRIVATE ${PROJECT_SOURCE_DIR}/cmake/text/harfbuzz)
     target_compile_definitions(maul_ui_harfbuzz PRIVATE HB_LEAN HB_MINI HB_NO_UCD HB_NO_UNICODE_FUNCS HAVE_CONFIG_OVERRIDE_H)
