@@ -721,7 +721,10 @@ static muiResult Step(muiTextService* service, muiTextBlockId blockId, bool back
     {
         editing->done++;
     }
-    muiPlaceSelection(block, back ? edit->before : edit->after);
+    // The sides of text a composition replaced met only once it went: redone,
+    // their bytes can join into one character around the place kept.
+    muiPlaceSelection(block, back ? edit->before
+                                  : Collapsed(Onward(block, (uint32_t)edit->after.caret.offset)));
     editing->preferredX = -1.0f;
     muiEndPress(editing);
     editing->revision = block->revision;
