@@ -262,12 +262,16 @@ MUI_NODISCARD static bool IsSame(const muiAccessNode* a, const muiAccessNode* b)
            muiAccessSameValues(&a->values, &b->values);
 }
 
-// A fingerprint on from print over a word. For one print, two words never
-// give the same, nor for one word two prints.
+// A fingerprint on from print over a word. Every step can be undone, so for
+// one print two words never give the same, nor for one word two prints. A
+// multiplication carries a change only upward: after one alone, a change of
+// a word's high bits stays in few bits, where the next word can cancel it.
+// The shift brings it down, and the second one spreads it.
 static uint64_t FoldWord(uint64_t print, uint64_t word)
 {
     uint64_t mixed = (print ^ word) * 0x9E3779B97F4A7C15u;
-    return mixed ^ mixed >> 32;
+    mixed = (mixed ^ mixed >> 32) * 0xBF58476D1CE4E5B9u;
+    return mixed ^ mixed >> 29;
 }
 
 // A fingerprint of bytes, eight at a time, and of how many they are.
@@ -552,8 +556,8 @@ static void Settle(muiContext* context, uint32_t nodeCount)
 }
 
 // A fingerprint of the layers under root, in order: each one's id, kind
-// and whether it exits. Opening, closing,
-// raising or exiting a modal layer changes which nodes it covers.
+// and whether it exits. Opening, closing, raising or exiting a modal layer
+// changes which nodes it covers.
 static uint64_t LayersOf(const muiContext* context, uint32_t root)
 {
     const muiTree* tree = &context->tree;
