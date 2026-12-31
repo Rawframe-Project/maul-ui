@@ -17,7 +17,9 @@ typedef struct muiScrollState
 {
     float x;
     float y;
-    // From the padding box's start, at least the padding box.
+    // From the padding box's start, at least the padding box; from a long
+    // virtual list's origin along it, as the offset and the list's length
+    // below (src/virtual_origin.c).
     float extentWidth;
     float extentHeight;
     // How far a pan past a limit, rubber banded, moves the children on
@@ -39,6 +41,10 @@ typedef struct muiScrollState
     // origin, as layout last measured it.
     bool right;
     bool bottom;
+    // Whether it is a virtual list along each axis whose origin is not its
+    // start.
+    bool farX;
+    bool farY;
 } muiScrollState;
 
 // The default rule (muiDefaultScrollRule).
@@ -159,15 +165,17 @@ static inline void muiSyncScroll(muiScrollState* scroll, muiScrollAxes axes)
 // from and goes to a place as far on, and a drag began there. A bounce goes
 // by how far past the limit it is, not by offsets.
 static inline MUI_SIZE_OUTLINE void muiScrollCarry(muiScrollStore* store, uint32_t slot,
-                                                   bool horizontal, float by)
+                                                   bool horizontal, double by)
 {
     for (uint32_t i = 0; i < store->easeCount; i++)
     {
         muiScrollEase* ease = &store->eases[i];
         if (ease->node.index1 == slot && ease->kind != muiScrollEaseBounce)
         {
-            *(horizontal ? &ease->fromX : &ease->fromY) += by;
-            *(horizontal ? &ease->toX : &ease->toY) += by;
+            float* from = horizontal ? &ease->fromX : &ease->fromY;
+            float* to = horizontal ? &ease->toX : &ease->toY;
+            *from = (float)((double)*from + by);
+            *to = (float)((double)*to + by);
         }
     }
     for (uint32_t i = 0; i < store->panCount; i++)
@@ -175,7 +183,8 @@ static inline MUI_SIZE_OUTLINE void muiScrollCarry(muiScrollStore* store, uint32
         muiScrollPan* pan = &store->pans[i];
         if (pan->node.index1 == slot)
         {
-            *(horizontal ? &pan->startX : &pan->startY) += by;
+            float* start = horizontal ? &pan->startX : &pan->startY;
+            *start = (float)((double)*start + by);
         }
     }
 }

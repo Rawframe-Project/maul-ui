@@ -16,6 +16,7 @@
 #include "scroll_store.h"
 #include "tree.h"
 #include "virtual.h"
+#include "virtual_origin.h"
 #include "virtual_store.h"
 
 #include <float.h>
@@ -36,21 +37,6 @@ muiVirtualList muiDefaultVirtualList(void)
 {
     return (muiVirtualList){
         .axis = mui_axisVertical, .extent = 40.0f, .gap = 0.0f, .overscan = 200.0f};
-}
-
-// The entry of the list at slot; NULL for a node that is no list.
-muiVirtualEntry* muiVirtualEntryOf(const muiContext* context, uint32_t slot)
-{
-    const muiVirtualStore* store = &context->lists;
-    for (uint32_t i = 0; i < store->count; i++)
-    {
-        muiVirtualEntry* entry = &store->entries[i];
-        if (entry->node.index1 == slot && muiTreeResolve(&context->tree, entry->node) == slot)
-        {
-            return entry;
-        }
-    }
-    return nullptr;
 }
 
 // The live entry of a node; NULL for a node that is no list.
@@ -278,39 +264,35 @@ static uint32_t IndexAt(const muiVirtualStore* store, const muiVirtualEntry* ent
 
 // Sets the length the list at slot's items need on its scroll state, 0 for
 // a NULL entry.
-static void SetLength(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
+static void SetLength(muiContext* context, uint32_t slot, muiVirtualEntry* entry)
 {
-    muiScrollState* scroll = &context->scrolls[slot - 1];
-    float total = entry != nullptr ? (float)TotalOf(&context->lists, entry) : 0.0f;
-    bool horizontal = entry != nullptr && entry->list.axis == mui_axisHorizontal;
-    scroll->listX = horizontal ? total : 0.0f;
-    scroll->listY = entry != nullptr && !horizontal ? total : 0.0f;
+    muiVirtualKeepLength(context, slot, entry,
+                         entry != nullptr ? TotalOf(&context->lists, entry) : 0.0);
+}
+
+// The list at slot's offset along its axis, from its start.
+static double OffsetOf(const muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
+{
+    const muiScrollState* scroll = &context->scrolls[slot - 1];
+    bool horizontal = entry->list.axis == mui_axisHorizontal;
+    return muiVirtualOrigin(context, slot, horizontal) +
+           (double)(horizontal ? scroll->x : scroll->y);
 }
 
 double muiVirtualViewStart(const muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
 {
-    const muiScrollState* scroll = &context->scrolls[slot - 1];
     const muiEdges* padding = &context->paddings[slot - 1];
-    double offset = entry->list.axis == mui_axisHorizontal
-                        ? (double)scroll->x - (double)padding->start
-                        : (double)scroll->y - (double)padding->top;
-    return offset + entry->pending;
+    bool horizontal = entry->list.axis == mui_axisHorizontal;
+    return OffsetOf(context, slot, entry) - (double)(horizontal ? padding->start : padding->top) +
+           entry->pending;
 }
 
 // Moves the list at slot's offset along its axis by delta, not below 0,
 // and a step, a fling or a drag under way with it.
-static void Shift(muiContext* context, uint32_t slot, const muiVirtualEntry* entry, double delta)
+static void Shift(muiContext* context, uint32_t slot, muiVirtualEntry* entry, double delta)
 {
-    muiScrollState* scroll = &context->scrolls[slot - 1];
-    float* offset = entry->list.axis == mui_axisHorizontal ? &scroll->x : &scroll->y;
-    float moved = muiMax((float)((double)*offset + delta), 0.0f);
-    if (moved != *offset)
-    {
-        muiScrollCarry(&context->scrolling, slot, entry->list.axis == mui_axisHorizontal,
-                       moved - *offset);
-        *offset = moved;
-        muiNoteScrolled(context, slot);
-    }
+    double offset = OffsetOf(context, slot, entry);
+    (void)muiVirtualMoveTo(context, slot, entry, muiMaxDouble(offset + delta, 0.0), true);
 }
 
 // The bound item of the list at slot that the viewport shows first, and
@@ -414,6 +396,12 @@ static muiResult NodeSetVirtualList(muiContext* context, muiNodeId nodeId,
     if (entry != nullptr)
     {
         SetAnchor(context, slot, entry, &next);
+        if (entry->list.axis != list->axis)
+        {
+            muiVirtualEndOrigin(context, slot, entry);
+        }
+        next.length = entry->length;
+        next.origin = entry->origin;
     }
     if (entry == nullptr)
     {
@@ -468,6 +456,7 @@ static muiResult NodeClearVirtualList(muiContext* context, muiNodeId nodeId)
     if (entry != nullptr)
     {
         uint32_t slot = muiTreeResolve(&context->tree, nodeId);
+        muiVirtualEndOrigin(context, slot, entry);
         *entry = context->lists.entries[--context->lists.count];
         SetLength(context, slot, nullptr);
         muiTreeMarkLayout(&context->tree, slot);
@@ -520,13 +509,13 @@ muiResult muiNode_GetVirtualWindow(const muiContext* context, muiNodeId nodeId, 
     return mui_success;
 }
 
-static MUI_NOINLINE muiResult NodeGetVirtualItemWorker(const muiContext* context, muiNodeId nodeId,
-                                                       uint32_t index, float* offsetOut,
-                                                       float* extentOut)
+static MUI_NOINLINE muiResult NodeGetItemPositionWorker(const muiContext* context, muiNodeId nodeId,
+                                                        uint32_t index, double* offsetOut,
+                                                        float* extentOut)
 {
     if (offsetOut != nullptr)
     {
-        *offsetOut = 0.0f;
+        *offsetOut = 0.0;
     }
     if (extentOut != nullptr)
     {
@@ -546,9 +535,32 @@ static MUI_NOINLINE muiResult NodeGetVirtualItemWorker(const muiContext* context
     {
         return mui_errorInvalid;
     }
-    *offsetOut = (float)muiVirtualOffset(&context->lists, entry, index);
+    *offsetOut = muiVirtualOffset(&context->lists, entry, index);
     *extentOut = ExtentOf(&context->lists, entry, index);
     return mui_success;
+}
+
+muiResult muiNode_GetVirtualItemPosition(const muiContext* context, muiNodeId nodeId,
+                                         uint32_t index, double* offsetOut, float* extentOut)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiResult result = NodeGetItemPositionWorker(context, nodeId, index, offsetOut, extentOut);
+    muiFloatEnvLeave(floatEnv);
+    return result;
+}
+
+static MUI_NOINLINE muiResult NodeGetVirtualItemWorker(const muiContext* context, muiNodeId nodeId,
+                                                       uint32_t index, float* offsetOut,
+                                                       float* extentOut)
+{
+    double offset = 0.0;
+    muiResult status = NodeGetItemPositionWorker(
+        context, nodeId, index, offsetOut != nullptr ? &offset : nullptr, extentOut);
+    if (offsetOut != nullptr)
+    {
+        *offsetOut = (float)offset;
+    }
+    return status;
 }
 
 muiResult muiNode_GetVirtualItem(const muiContext* context, muiNodeId nodeId, uint32_t index,
@@ -665,9 +677,10 @@ static double Measure(muiContext* context, uint32_t slot, const muiVirtualEntry*
     return shift;
 }
 
-// Places the bound items of the list at slot at their offsets along it.
-// What moves them marks the list for painting (an edit, a list set anew,
-// an item measured anew), and the draw list emits a moved node anew.
+// Places the bound items of the list at slot at their offsets along it,
+// from its origin. What moves them marks the list for painting (an edit, a
+// list set anew, an item measured anew, its origin moved), and the draw
+// list emits a moved node anew.
 static void Position(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
 {
     const muiVirtualStore* store = &context->lists;
@@ -676,6 +689,7 @@ static void Position(muiContext* context, uint32_t slot, const muiVirtualEntry* 
     const muiLayoutStyle* style = &list->style;
     const muiEdges* padding = &context->paddings[slot - 1];
     bool horizontal = entry->list.axis == mui_axisHorizontal;
+    double origin = muiVirtualOrigin(context, slot, horizontal);
     for (uint32_t c = muiTreeAt(tree, slot)->links.firstChild; c != 0;
          c = muiTreeAt(tree, c)->links.next)
     {
@@ -685,7 +699,7 @@ static void Position(muiContext* context, uint32_t slot, const muiVirtualEntry* 
             continue;
         }
         muiRect* rect = &context->layout[c - 1].rect;
-        float offset = (float)muiVirtualOffset(store, entry, item - 1);
+        float offset = (float)(muiVirtualOffset(store, entry, item - 1) - origin);
         // From the list's scroll origin: its top or bottom, its left or
         // right.
         if (!horizontal)
@@ -711,8 +725,9 @@ static void Position(muiContext* context, uint32_t slot, const muiVirtualEntry* 
 
 // Sets the extent of the list at slot along its axis: the length its items
 // need, with what its children reached at its last layout.
-static void SetExtent(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
+static void SetExtent(muiContext* context, uint32_t slot, muiVirtualEntry* entry)
 {
+    entry->length = TotalOf(&context->lists, entry);
     const muiEdges* padding = &context->paddings[slot - 1];
     muiScrollState* scroll = &context->scrolls[slot - 1];
     if (entry->list.axis == mui_axisHorizontal)
@@ -728,7 +743,7 @@ static void SetExtent(muiContext* context, uint32_t slot, const muiVirtualEntry*
 }
 
 // Brings the offset of the list at slot along its axis within its extent.
-static void HoldWithin(muiContext* context, uint32_t slot, const muiVirtualEntry* entry)
+static void HoldWithin(muiContext* context, uint32_t slot, muiVirtualEntry* entry)
 {
     const muiLayoutNode* layout = &context->layout[slot - 1];
     muiScrollState* scroll = &context->scrolls[slot - 1];
@@ -736,11 +751,20 @@ static void HoldWithin(muiContext* context, uint32_t slot, const muiVirtualEntry
     muiSize size = {layout->rect.width, layout->rect.height};
     float* offset = horizontal ? &scroll->x : &scroll->y;
     float limit = muiScrollLimit(&layout->style, size, scroll, horizontal);
-    if (*offset > limit)
+    if (horizontal ? scroll->farX : scroll->farY)
+    {
+        double end = muiVirtualLimit(context, slot, entry);
+        if (OffsetOf(context, slot, entry) > end)
+        {
+            (void)muiVirtualMoveTo(context, slot, entry, end, false);
+        }
+    }
+    else if (*offset > limit)
     {
         *offset = limit;
         muiNoteScrolled(context, slot);
     }
+    Position(context, slot, entry);
 }
 
 void muiVirtualEdited(muiContext* context, uint32_t slot, muiVirtualEntry* entry, double delta)
@@ -754,9 +778,7 @@ void muiVirtualEdited(muiContext* context, uint32_t slot, muiVirtualEntry* entry
         entry->pending += delta;
         return;
     }
-    const muiScrollState* scroll = &context->scrolls[slot - 1];
-    bool horizontal = entry->list.axis == mui_axisHorizontal;
-    if (TotalOf(&context->lists, entry) > (double)(horizontal ? scroll->listX : scroll->listY))
+    if (TotalOf(&context->lists, entry) > entry->total)
     {
         SetLength(context, slot, entry);
         SetExtent(context, slot, entry);
@@ -777,6 +799,8 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     uint32_t held = anchor != 0 ? store->items[anchor - 1] : 0;
     bool holds = held != 0 && held <= entry->list.itemCount;
     double pending = entry->pending;
+    // Layout set the extent for the length last given.
+    entry->length = entry->total;
     entry->anchoring = false;
     entry->pending = 0.0;
     if (!holds)
@@ -822,6 +846,11 @@ void muiVirtualWindows(muiContext* context, uint32_t root)
         if (slot == 0 || !muiTreeIsAncestor(&context->tree, root, slot))
         {
             continue;
+        }
+        // A step or a fling may have gone far from the origin.
+        if (muiVirtualMoveTo(context, slot, entry, OffsetOf(context, slot, entry), false))
+        {
+            Position(context, slot, entry);
         }
         // The viewport in the items' coordinates, from the content box's
         // start, widened by the overscan. It ends at 0 or later: a box is

@@ -12,9 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// The entry of the list at slot, and of a node; NULL for none, with the
-// status to return for a node in statusOut.
-muiVirtualEntry* muiVirtualEntryOf(const muiContext* context, uint32_t slot);
+// The entry of a node; NULL for none, with the status to return for it in
+// statusOut.
 muiVirtualEntry* muiVirtualFind(const muiContext* context, muiNodeId nodeId, muiResult* statusOut);
 
 // Takes out the entries of lists destroyed since.

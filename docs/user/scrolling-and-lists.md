@@ -94,6 +94,8 @@ A list 300 units high holds a few dozen rows of its 10,000: those in its viewpor
 
 Items of unknown size start at the list's estimate and take their measured extent once they exist, and the scrollbar settles as more are measured. A list whose items have one fixed extent never measures them. The context keeps an extent for every item of an estimated list, so its lists of them together hold at most `limits.virtualItems` items, 16,384 by default, and `muiNode_SetVirtualList` answers `mui_errorCapacity` past it. Raise the limit in the context's def for longer lists; lists of a fixed extent do not count.
 
+A list may be as long as its indices go. To take one to a row, or along a scrollbar the program draws, read the row's place with `muiNode_GetVirtualItemPosition` and set it with `muiNode_SetScrollPosition`, which use doubles: `muiNode_SetScroll` takes floats, and past 8 million units, some 400,000 rows, a float names only every whole unit. `muiNode_MapToRoot` says where a row is on the surface; its rectangle (`muiNode_GetRect`) is measured from the list's start only in a list scrolled less than 524,288 units.
+
 ## Popups
 
 A popup is a node placed beside an anchor after each layout: below, above or to a side, flipped when it does not fit, and kept inside the root. Its layer says how it paints; an overlay paints above everything and outside its ancestors' clips:

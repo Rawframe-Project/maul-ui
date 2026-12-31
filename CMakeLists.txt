@@ -116,6 +116,7 @@ add_library(maul-ui ${MAUL_LIBRARY_KIND}
     src/popup.c
     src/virtual.c
     src/virtual_edit.c
+    src/virtual_origin.c
     src/access.c
     src/access_build.c
     src/access_text.c
@@ -343,6 +344,7 @@ if(MAUL_UI_BUILD_TESTS)
     maul_add_test(popup)
     maul_add_test(exit)
     maul_add_test(virtual)
+    maul_add_test(virtual_far)
     maul_add_test(virtual_hold)
     # A list long enough that its sums round, some 310 MB: not on the cells
     # whose devices or runtimes have little memory.

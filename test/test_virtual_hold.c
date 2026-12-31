@@ -117,6 +117,7 @@ static void MakeScene(Scene* scene, bool fixed, bool tall, float overscan)
 {
     *scene = (Scene){.tall = tall, .overscan = overscan};
     muiContextDef def = muiDefaultContextDef();
+    def.limits.virtualItems = 40000;
     CHECK(muiCreateContext(&def, &scene->context) == mui_success, "context");
     muiContext* context = scene->context;
     scene->root = Node(context, s_nullNode);
@@ -162,7 +163,7 @@ static float Offset(const Scene* scene)
 // The key of the item at the middle of the list's viewport.
 static int32_t Shown(const Scene* scene)
 {
-    for (uint32_t i = 0; i < 12000; i++)
+    for (uint32_t i = 0; i < 40000; i++)
     {
         float offset = 0.0f;
         float extent = 0.0f;
@@ -546,12 +547,16 @@ static uint32_t CountOf(const Scene* scene)
 // its offset, bound to a row or not.
 static float Stands(const Scene* scene, int32_t key)
 {
-    float offset = 0.0f;
+    double offset = 0.0;
     float extent = 0.0f;
-    CHECK(muiNode_GetVirtualItem(scene->context, scene->list, (uint32_t)(key + scene->above),
-                                 &offset, &extent) == mui_success,
+    double x = 0.0;
+    double y = 0.0;
+    CHECK(muiNode_GetVirtualItemPosition(scene->context, scene->list,
+                                         (uint32_t)(key + scene->above), &offset,
+                                         &extent) == mui_success &&
+              muiNode_GetScrollPosition(scene->context, scene->list, &x, &y) == mui_success,
           "an item");
-    return offset - Offset(scene);
+    return (float)(offset - y);
 }
 
 // The two lists of a random run, and the finger on both.
@@ -560,6 +565,9 @@ typedef struct Pair
     Scene changed;
     Scene still;
     bool fixed;
+    // Items above all the run plays with: many put it where a long list
+    // moves its origin.
+    uint32_t base;
     // Set anew since the last layout: until the next, its offset and its
     // items' places are the old list's.
     bool reloaded;
@@ -639,7 +647,7 @@ static void Edit(Pair* pair, int32_t key)
     uint32_t shown = (uint32_t)(key + scene->above);
     uint32_t count = CountOf(scene);
     uint32_t some = 1 + Next(60);
-    bool more = shown < 400 || (Next(2) == 0 && shown < 900);
+    bool more = shown < pair->base + 400 || (Next(2) == 0 && shown < pair->base + 900);
     switch (pair->lost ? 1 + Next(3) : Next(5))
     {
     case 0:
@@ -744,7 +752,8 @@ static void TestAnyOrder(uint32_t seed)
     s_random = seed * 2654435769u + 1;
     s_stepLength = 0;
     s_steps[0] = 0;
-    Pair pair = {.fixed = Next(3) == 0};
+    // Items are 20 or 45 long: the base ends near 524,288, by estimates.
+    Pair pair = {.fixed = Next(3) == 0, .base = seed % 20 == 0 ? 25900 : 0};
     // As far as the input between two layouts can go, so that items are
     // measured before they are shown: one that first grows in view pushes
     // what is below it on.
@@ -761,7 +770,7 @@ static void TestAnyOrder(uint32_t seed)
                   muiContext_SetFocus(scenes[i]->context, 0, scenes[i]->list, mui_focusByCode) ==
                       mui_success,
               "focus");
-        Insert(scenes[i], i == 0 ? 500 : 9000);
+        Insert(scenes[i], i == 0 ? pair.base + 500 : 9000);
         Layout(scenes[i]);
         GoTo(scenes[i], 1e6f);
         GoTo(scenes[i], 1e6f);

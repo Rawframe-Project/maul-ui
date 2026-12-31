@@ -108,7 +108,9 @@ extern "C"
                                                              uint32_t* endOut);
 
     /// Reads where an item of a list begins along its axis, from the start
-    /// of the list's content box, and its extent, as last known.
+    /// of the list's content box, and its extent, as last known. Rounded to
+    /// a float: by up to 1/64 of a unit past 262,144 units, half a unit
+    /// past 8,388,608. muiNode_GetVirtualItemPosition reads it in a double.
     ///
     /// @param context    The context.
     /// @param nodeId     The list.
@@ -124,6 +126,23 @@ extern "C"
     MUI_NODISCARD MUI_API muiResult muiNode_GetVirtualItem(const muiContext* context,
                                                            muiNodeId nodeId, uint32_t index,
                                                            float* offsetOut, float* extentOut);
+
+    /// Reads where an item of a list begins, as muiNode_GetVirtualItem,
+    /// in a double: exact to far less than a pixel in a list of any
+    /// length.
+    ///
+    /// @param context    The context.
+    /// @param nodeId     The list.
+    /// @param index      The item, below the list's count.
+    /// @param offsetOut  Receives its offset. 0 on failure.
+    /// @param extentOut  Receives its extent. 0 on failure.
+    /// @return As muiNode_GetVirtualItem.
+    /// @par Thread safety
+    /// Safe from any thread; the context is used by one thread at a time.
+    MUI_NODISCARD MUI_API muiResult muiNode_GetVirtualItemPosition(const muiContext* context,
+                                                                   muiNodeId nodeId, uint32_t index,
+                                                                   double* offsetOut,
+                                                                   float* extentOut);
 
     /// Binds a child of a list to an item: the next layouts place it at
     /// the item's offset and measure it into the item's extent.

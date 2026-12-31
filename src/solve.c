@@ -443,12 +443,12 @@ static void MeasureExtent(const muiSolver* solver, uint32_t node, muiSize size, 
         muiMax(scroll->reachHeight, padding->top + scroll->listY + padding->bottom);
     // At the size given here: its parent sets its rectangle after this. A
     // virtual list's offset along it is first moved by what changed above,
-    // then held within (src/virtual.c).
-    if (scroll->listX == 0.0f)
+    // then held within (src/virtual.c). One from its origin may be 0 long.
+    if (scroll->listX == 0.0f && !scroll->farX)
     {
         scroll->x = muiMin(scroll->x, muiScrollLimit(style, size, scroll, true));
     }
-    if (scroll->listY == 0.0f)
+    if (scroll->listY == 0.0f && !scroll->farY)
     {
         scroll->y = muiMin(scroll->y, muiScrollLimit(style, size, scroll, false));
     }

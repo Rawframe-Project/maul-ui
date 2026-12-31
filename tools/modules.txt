@@ -41,11 +41,12 @@ exit_store:
 virtual_store:
 range: context invariant range_store tree notify fpenv minmax
 exit: animation context exit_store focus invariant notify tree layout_node
-virtual: context invariant layout_node notify scroll_store tree virtual_store fpenv minmax
-virtual_edit: context invariant tree virtual virtual_store fpenv minmax
+virtual_origin: context layout_node minmax scroll_store tree virtual_store
+virtual: context invariant layout_node notify scroll_store tree virtual_store fpenv minmax virtual_origin
+virtual_edit: context invariant tree virtual virtual_store fpenv minmax virtual_origin
 access_store: allocator outline
 access: access_store access_text allocator context invariant tree outputs fpenv
-access_build: access access_store access_text context focus invariant layer place range scroll_store style_store tree virtual virtual_store fpenv minmax
+access_build: access access_store access_text context focus invariant layer place range scroll_store style_store tree virtual virtual_store fpenv minmax virtual_origin
 access_record:
 access_text: allocator minmax
 access_tree_store:
@@ -99,11 +100,11 @@ uia_props: access_record allocator host_call uia
 uia_range: access_text invariant uia fpenv
 uia_text: access_record uia fpenv
 uia_values: access_text allocator host_call invariant uia fpenv
-access_action: access context event focus layout_node notify range scroll scroll_store tree fpenv
+access_action: access context event focus layout_node notify range scroll scroll_store tree fpenv virtual_origin
 popup: context invariant layout_node popup_store scroll tree notify fpenv minmax
-scroll: context invariant scroll_store tree layer fpenv minmax
-scroll_pan: context invariant layout_node scroll scroll_store tree minmax
-scroll_query: context layout_node scroll_store tree fpenv minmax
+scroll: context invariant scroll_store tree layer fpenv minmax virtual_origin
+scroll_pan: context invariant layout_node scroll scroll_store tree minmax virtual_origin
+scroll_query: context layout_node scroll_store tree fpenv minmax virtual_origin
 navigate: context focus invariant tree scroll fpenv minmax
 pointer: context invariant pointer_store style_store tree focus scroll popup place fpenv
 pointer_store:

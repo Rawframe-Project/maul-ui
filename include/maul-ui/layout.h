@@ -465,7 +465,11 @@ extern "C"
     MUI_API bool muiNode_IsUpdatePending(const muiContext* context, muiNodeId rootId);
 
     /// Returns a node's border box from the last muiNode_ComputeLayout that
-    /// reached it, relative to its parent's border box.
+    /// reached it, relative to its parent's border box. An item of a
+    /// virtual list scrolled past 524,288 units is placed from an origin
+    /// near what the list shows, which moves as it scrolls:
+    /// muiNode_MapToRoot says where it is on the surface,
+    /// muiNode_GetVirtualItemPosition where it is in its list.
     ///
     /// @param context  The context.
     /// @param nodeId   The node.
