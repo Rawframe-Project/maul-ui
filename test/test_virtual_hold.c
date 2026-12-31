@@ -5,11 +5,15 @@
 // when a chat loads its older messages: near its end and at it, with items
 // inserted, removed and measured only later, at rest, and while a step, a
 // fling or a finger moves it, which then goes on as if nothing happened.
+// Last, all of it in any order: random edits, input and layouts, against a
+// list nothing changes in that gets the same input.
 
 #include "test_harness.h"
 
 #include "maul-ui/context.h"
 #include "maul-ui/event.h"
+#include "maul-ui/focus.h"
+#include "maul-ui/interaction.h"
 #include "maul-ui/layout.h"
 #include "maul-ui/node.h"
 #include "maul-ui/pointer.h"
@@ -22,7 +26,9 @@
 
 enum
 {
-    ROWS = 32
+    ROWS = 128,
+    // Added to a key for its row: keys may be below 0.
+    KEYS = 128 * 256
 };
 
 #define PORT 200.0f
@@ -39,6 +45,7 @@ typedef struct Scene
     muiNodeId rows[ROWS];
     uint64_t timeNs;
     bool tall;
+    float overscan;
     // How many items were inserted above since the start, less those
     // removed: an item's index less this is its key.
     int32_t above;
@@ -86,7 +93,7 @@ static void Layout(Scene* scene)
         bool changed = false;
         for (uint32_t i = first; i < end; i++)
         {
-            int32_t key = (int32_t)i - scene->above + 3200;
+            int32_t key = (int32_t)i - scene->above + KEYS;
             muiNodeId row = scene->rows[key % ROWS];
             uint32_t bound = 0;
             if (muiNode_GetBoundVirtualItem(scene->context, row, &bound) != mui_success ||
@@ -106,9 +113,9 @@ static void Layout(Scene* scene)
     }
 }
 
-static void MakeScene(Scene* scene, bool fixed, bool tall)
+static void MakeScene(Scene* scene, bool fixed, bool tall, float overscan)
 {
-    *scene = (Scene){.tall = tall};
+    *scene = (Scene){.tall = tall, .overscan = overscan};
     muiContextDef def = muiDefaultContextDef();
     CHECK(muiCreateContext(&def, &scene->context) == mui_success, "context");
     muiContext* context = scene->context;
@@ -129,7 +136,7 @@ static void MakeScene(Scene* scene, bool fixed, bool tall)
     list.itemCount = 100;
     list.extent = 20.0f;
     list.fixed = fixed;
-    list.overscan = 60.0f;
+    list.overscan = overscan;
     CHECK(muiNode_SetVirtualList(context, scene->list, &list) == mui_success, "list");
     for (int i = 0; i < ROWS; i++)
     {
@@ -155,7 +162,7 @@ static float Offset(const Scene* scene)
 // The key of the item at the middle of the list's viewport.
 static int32_t Shown(const Scene* scene)
 {
-    for (uint32_t i = 0; i < 1000; i++)
+    for (uint32_t i = 0; i < 12000; i++)
     {
         float offset = 0.0f;
         float extent = 0.0f;
@@ -173,7 +180,7 @@ static int32_t Shown(const Scene* scene)
 // Where the item of a key stands on the surface.
 static float Top(const Scene* scene, int32_t key)
 {
-    muiNodeId row = scene->rows[(key + 3200) % ROWS];
+    muiNodeId row = scene->rows[(key + KEYS) % ROWS];
     uint32_t bound = 0;
     float x = 0.0f;
     float y = 0.0f;
@@ -217,7 +224,7 @@ static void TestAtRest(bool fixed, bool tall)
     for (size_t i = 0; i < sizeof s_back / sizeof s_back[0]; i++)
     {
         Scene scene;
-        MakeScene(&scene, fixed, tall);
+        MakeScene(&scene, fixed, tall, 60.0f);
         // Twice: an estimated list grows as its last items are measured.
         GoTo(&scene, 1e6f);
         GoTo(&scene, 1e6f);
@@ -251,7 +258,7 @@ static void TestAtRest(bool fixed, bool tall)
 static void TestMeasuredLater(void)
 {
     Scene scene;
-    MakeScene(&scene, false, true);
+    MakeScene(&scene, false, true, 60.0f);
     GoTo(&scene, 1e6f);
     GoTo(&scene, 1e6f);
     Insert(&scene, 50);
@@ -293,7 +300,7 @@ static void TestStep(bool tall, uint32_t insert)
     // Up from the end: items above come into view, and are measured, while
     // the step glides.
     Scene scene;
-    MakeScene(&scene, false, tall);
+    MakeScene(&scene, false, tall, 60.0f);
     GoTo(&scene, 1e6f);
     GoTo(&scene, 1e6f);
     const muiWheelEvent wheel = {.timeNs = scene.timeNs, .x = 100.0f, .y = 100.0f, .deltaY = 1.0f};
@@ -309,7 +316,7 @@ static void TestStep(bool tall, uint32_t insert)
 static void Touch(Scene* scene, muiPointerAction action, float y)
 {
     const muiPointerEvent event = {scene->timeNs, 7, mui_pointerTouch,
-                                   action,        0, action == mui_pointerRelease ? 0u : 1u,
+                                   action,        0, action >= mui_pointerRelease ? 0u : 1u,
                                    100.0f,        y, 0};
     CHECK(muiNode_RoutePointer(scene->context, scene->root, &event) == mui_success, "touch");
     muiPointerRecord record = {0};
@@ -326,7 +333,7 @@ static void Touch(Scene* scene, muiPointerAction action, float y)
 static void TestDragAndFling(bool tall, uint32_t insert)
 {
     Scene scene;
-    MakeScene(&scene, false, tall);
+    MakeScene(&scene, false, tall, 60.0f);
     GoTo(&scene, 1e6f);
     GoTo(&scene, 1e6f);
     Touch(&scene, mui_pointerPress, 20.0f);
@@ -356,11 +363,77 @@ static void TestDragAndFling(bool tall, uint32_t insert)
     muiDestroyContext(scene.context);
 }
 
+// Sets the list anew with count items, change more of them above, and
+// binds each row to its item again.
+static void Reload(Scene* scene, bool fixed, uint32_t count, int32_t change)
+{
+    muiVirtualList list = muiDefaultVirtualList();
+    list.itemCount = count;
+    list.extent = 20.0f;
+    list.fixed = fixed;
+    list.overscan = scene->overscan;
+    CHECK(muiNode_SetVirtualList(scene->context, scene->list, &list) == mui_success, "set anew");
+    for (int i = 0; i < ROWS; i++)
+    {
+        uint32_t bound = 0;
+        if (muiNode_GetBoundVirtualItem(scene->context, scene->rows[i], &bound) != mui_success)
+        {
+            continue;
+        }
+        int64_t index = (int64_t)bound + change;
+        CHECK((index >= 0 && index < count
+                   ? muiNode_BindVirtualItem(scene->context, scene->rows[i], (uint32_t)index)
+                   : muiNode_UnbindVirtualItem(scene->context, scene->rows[i])) == mui_success,
+              "bound again");
+    }
+    scene->above += change;
+}
+
+// A finger moves between the insertion and the next layout, and may lift
+// there: the list goes on from where it is.
+static void TestInputBeforeLayout(void)
+{
+    Scene scene;
+    MakeScene(&scene, true, false, 60.0f);
+    GoTo(&scene, 1700.0f);
+    Touch(&scene, mui_pointerPress, 20.0f);
+    scene.timeNs += 10000000;
+    Touch(&scene, mui_pointerMove, 30.0f);
+    CHECK(Offset(&scene) == 1690.0f, "down by 10");
+    Insert(&scene, 50);
+    scene.timeNs += 10000000;
+    Touch(&scene, mui_pointerMove, 40.0f);
+    CHECK(Offset(&scene) == 2680.0f, "by 10 more, 1,000 further on");
+    Touch(&scene, mui_pointerCancel, 40.0f);
+    Layout(&scene);
+    CHECK(Offset(&scene) == 2680.0f, "there");
+    muiDestroyContext(scene.context);
+}
+
+// A step up, and the list set anew without its first thirty items under
+// way: it ends where they would have been left out from the start.
+static void TestSetAnewShorter(void)
+{
+    Scene scene;
+    MakeScene(&scene, true, false, 60.0f);
+    GoTo(&scene, 1700.0f);
+    const muiWheelEvent wheel = {.timeNs = scene.timeNs, .x = 100.0f, .y = 100.0f, .deltaY = 1.0f};
+    bool handled = false;
+    CHECK(muiNode_RouteWheel(scene.context, scene.root, &wheel, &handled) == mui_success && handled,
+          "wheel");
+    float moved = Watch(&scene, 2, 1.0f, 40.0f, 0);
+    Reload(&scene, true, 70, -30);
+    Layout(&scene);
+    moved += Watch(&scene, 12, 1.0f, 40.0f, 0);
+    CHECK(Near(moved, 100.0f) && Near(Offset(&scene), 1000.0f), "at 1,000");
+    muiDestroyContext(scene.context);
+}
+
 // Reloaded while a step glides: the step goes on from where it was.
 static void TestSetAnew(void)
 {
     Scene scene;
-    MakeScene(&scene, true, false);
+    MakeScene(&scene, true, false, 60.0f);
     GoTo(&scene, 1000.0f);
     const muiWheelEvent wheel = {.timeNs = scene.timeNs, .x = 100.0f, .y = 100.0f, .deltaY = -1.0f};
     bool handled = false;
@@ -394,8 +467,310 @@ static void TestSetAnew(void)
     muiDestroyContext(scene.context);
 }
 
+static uint32_t s_random;
+
+// The next number below bound of a fixed sequence (xorshift).
+static uint32_t Next(uint32_t bound)
+{
+    s_random ^= s_random << 13;
+    s_random ^= s_random >> 17;
+    s_random ^= s_random << 5;
+    return s_random % bound;
+}
+
+// What a random run did, printed when it fails.
+static char s_steps[16384];
+static size_t s_stepLength;
+
+static void Note(const char* what, uint32_t a, uint32_t b)
+{
+    size_t left = sizeof s_steps - s_stepLength;
+    int length = snprintf(s_steps + s_stepLength, left, " %s(%u,%u)", what, a, b);
+    s_stepLength += length > 0 && (size_t)length < left ? (size_t)length : 0;
+}
+
+static uint32_t CountOf(const Scene* scene)
+{
+    // The count is the first index with no item.
+    uint32_t low = 0;
+    uint32_t high = 1u << 20;
+    while (low < high)
+    {
+        uint32_t middle = low + (high - low) / 2;
+        float offset = 0.0f;
+        float extent = 0.0f;
+        bool there = muiNode_GetVirtualItem(scene->context, scene->list, middle, &offset,
+                                            &extent) == mui_success;
+        low = there ? middle + 1 : low;
+        high = there ? high : middle;
+    }
+    return low;
+}
+
+// Where the item of a key stands in the viewport, by the list's sums and
+// its offset, bound to a row or not.
+static float Stands(const Scene* scene, int32_t key)
+{
+    float offset = 0.0f;
+    float extent = 0.0f;
+    CHECK(muiNode_GetVirtualItem(scene->context, scene->list, (uint32_t)(key + scene->above),
+                                 &offset, &extent) == mui_success,
+          "an item");
+    return offset - Offset(scene);
+}
+
+// The two lists of a random run, and the finger on both.
+typedef struct Pair
+{
+    Scene changed;
+    Scene still;
+    bool fixed;
+    // Set anew since the last layout: until the next, its offset and its
+    // items' places are the old list's.
+    bool reloaded;
+    bool touching;
+    float finger;
+} Pair;
+
+static void Advance(Pair* pair, uint64_t ns)
+{
+    pair->changed.timeNs += ns;
+    pair->still.timeNs += ns;
+}
+
+static void Finger(Pair* pair, muiPointerAction action)
+{
+    Touch(&pair->changed, action, pair->finger);
+    Touch(&pair->still, action, pair->finger);
+}
+
+static void Turn(Pair* pair, float delta)
+{
+    Scene* const scenes[] = {&pair->changed, &pair->still};
+    for (int i = 0; i < 2; i++)
+    {
+        const muiWheelEvent wheel = {
+            .timeNs = scenes[i]->timeNs, .x = 100.0f, .y = 100.0f, .deltaY = delta};
+        bool handled = false;
+        CHECK(muiNode_RouteWheel(scenes[i]->context, scenes[i]->root, &wheel, &handled) ==
+                  mui_success,
+              "wheel");
+    }
+}
+
+static void Page(Pair* pair)
+{
+    Scene* const scenes[] = {&pair->changed, &pair->still};
+    for (int i = 0; i < 2; i++)
+    {
+        const muiKeyEvent key = {.timeNs = scenes[i]->timeNs, .code = mui_codePageUp, .down = true};
+        bool handled = false;
+        CHECK(muiNode_RouteKey(scenes[i]->context, scenes[i]->root, &key, &handled) == mui_success,
+              "key");
+    }
+}
+
+// One edit: above what is shown, or below it, far enough from both that no
+// motion of the run meets a limit of the list but the one it begins at.
+static void Edit(Pair* pair, int32_t key)
+{
+    Scene* scene = &pair->changed;
+    uint32_t shown = (uint32_t)(key + scene->above);
+    uint32_t count = CountOf(scene);
+    uint32_t some = 1 + Next(60);
+    bool more = shown < 400 || (Next(2) == 0 && shown < 900);
+    switch (Next(4))
+    {
+    case 0:
+    {
+        int32_t change = more ? (int32_t)some : -(int32_t)some;
+        uint32_t below = count - shown - 1;
+        // As many below, fewer or more, but a screen of them.
+        uint32_t left = below > 30 && Next(2) == 0 ? below - Next(below - 30) : below + Next(9);
+        Note(more ? "reload-more" : "reload-fewer", some, left);
+        Reload(scene, pair->fixed, (uint32_t)((int32_t)shown + change) + 1 + left, change);
+        pair->reloaded = true;
+        break;
+    }
+    case 1:
+        Note("insert-below", shown + 15 < count ? shown + 15 : count, some);
+        CHECK(muiNode_InsertVirtualItems(scene->context, scene->list,
+                                         shown + 15 < count ? shown + 15 : count,
+                                         some) == mui_success,
+              "inserted below");
+        break;
+    case 2:
+        if (count > shown + 40)
+        {
+            some = 1 + Next(count - shown - 30);
+            Note("remove-below", shown + 30, some);
+            CHECK(muiNode_RemoveVirtualItems(scene->context, scene->list, shown + 30, some) ==
+                      mui_success,
+                  "removed below");
+            break;
+        }
+        [[fallthrough]];
+    default:
+    {
+        uint32_t at = Next(shown - 60);
+        muiResult result = mui_success;
+        if (more)
+        {
+            result = muiNode_InsertVirtualItems(scene->context, scene->list, at, some);
+        }
+        else
+        {
+            some = some < shown - 60 - at ? some : shown - 60 - at;
+            result = muiNode_RemoveVirtualItems(scene->context, scene->list, at, some);
+        }
+        Note(more ? "insert" : "remove", at, some);
+        CHECK(result == mui_success, "changed above");
+        scene->above += more ? (int32_t)some : -(int32_t)some;
+        break;
+    }
+    }
+}
+
+// Some input on both lists, all of it toward the start.
+static void Input(Pair* pair)
+{
+    uint32_t kind = pair->touching ? 5 + Next(3) : Next(6);
+    Note(kind == 0   ? "wheel"
+         : kind == 1 ? "smooth-wheel"
+         : kind == 2 ? "page-up"
+         : kind == 5 ? "press-or-lift"
+         : kind > 5  ? "finger"
+                     : "nothing",
+         kind, (uint32_t)pair->finger);
+    switch (kind)
+    {
+    case 0:
+        Turn(pair, 1.0f);
+        break;
+    case 1:
+        Turn(pair, 0.3f);
+        break;
+    case 2:
+        Page(pair);
+        break;
+    case 3:
+    case 4:
+        break;
+    case 5:
+        if (!pair->touching)
+        {
+            pair->finger = 20.0f;
+            Finger(pair, mui_pointerPress);
+            pair->touching = true;
+            break;
+        }
+        Finger(pair, mui_pointerRelease);
+        pair->touching = false;
+        break;
+    default:
+        Advance(pair, 8000000);
+        pair->finger += 1.0f + (float)Next(14);
+        Finger(pair, mui_pointerMove);
+        break;
+    }
+}
+
+static void TestAnyOrder(uint32_t seed)
+{
+    s_random = seed * 2654435769u + 1;
+    s_stepLength = 0;
+    s_steps[0] = 0;
+    Pair pair = {.fixed = Next(3) == 0};
+    // As far as the input between two layouts can go, so that items are
+    // measured before they are shown: one that first grows in view pushes
+    // what is below it on.
+    MakeScene(&pair.changed, pair.fixed, !pair.fixed && Next(2) == 0, 1100.0f);
+    MakeScene(&pair.still, true, false, 60.0f);
+    Scene* scenes[] = {&pair.changed, &pair.still};
+    for (int i = 0; i < 2; i++)
+    {
+        muiInteractionStyle focusable = muiDefaultInteractionStyle();
+        focusable.focusMode = mui_focusAll;
+        CHECK(muiNode_SetInteractionValues(scenes[i]->context, scenes[i]->list, &focusable,
+                                           MUI_PROPERTY_BIT(mui_propertyFocusMode)) ==
+                      mui_success &&
+                  muiContext_SetFocus(scenes[i]->context, 0, scenes[i]->list, mui_focusByCode) ==
+                      mui_success,
+              "focus");
+        Insert(scenes[i], i == 0 ? 500 : 9000);
+        Layout(scenes[i]);
+        GoTo(scenes[i], 1e6f);
+        GoTo(scenes[i], 1e6f);
+    }
+    GoTo(&pair.still, 100000.0f);
+    // At the end, or some way from it.
+    GoTo(&pair.changed, Offset(&pair.changed) - (float)(Next(3) * Next(200)));
+    for (int layout = 0; layout < 40; layout++)
+    {
+        int32_t key = Shown(&pair.changed);
+        float stood = Stands(&pair.changed, key);
+        float still = Offset(&pair.still);
+        uint32_t events = Next(5);
+        for (uint32_t i = 0; i < events; i++)
+        {
+            if (Next(2) == 0)
+            {
+                Edit(&pair, key);
+            }
+            else
+            {
+                Input(&pair);
+            }
+            // Between an edit and a layout too, a row is where the list has
+            // its item; and one in view needs no scrolling into it.
+            uint32_t bound = 0;
+            muiNodeId row = pair.changed.rows[(key + KEYS) % ROWS];
+            float x = 0.0f;
+            float y = 0.0f;
+            if (!pair.reloaded &&
+                muiNode_GetBoundVirtualItem(pair.changed.context, row, &bound) == mui_success &&
+                (int32_t)bound == key + pair.changed.above)
+            {
+                float stands = Stands(&pair.changed, key);
+                CHECK(muiNode_MapToRoot(pair.changed.context, row, 0.0f, 0.0f, &x, &y) ==
+                              mui_success &&
+                          fabsf(y - stands) <= 0.02f,
+                      "a row where its item is, before the layout");
+                if (stands >= 0.0f && stands + 50.0f <= PORT)
+                {
+                    CHECK(muiNode_ScrollIntoView(pair.changed.context, row) == mui_success &&
+                              Stands(&pair.changed, key) == stands,
+                          "in view already");
+                }
+            }
+        }
+        uint32_t milliseconds = 1 + Next(30);
+        Note("layout", (uint32_t)layout, milliseconds);
+        Advance(&pair, 1000000ull * milliseconds);
+        Layout(&pair.changed);
+        Layout(&pair.still);
+        pair.reloaded = false;
+        float moved = Stands(&pair.changed, key) - stood;
+        float alone = still - Offset(&pair.still);
+        if (fabsf(moved - alone) > 0.1f)
+        {
+            printf("seed %u, layout %d: moved by %g, by the motion alone %g\n", seed, layout,
+                   (double)moved, (double)alone);
+            printf("fixed %d, tall %d:%s\n", pair.fixed, pair.changed.tall, s_steps);
+            CHECK(false, "what is shown moves by the motion alone");
+            break;
+        }
+    }
+    muiDestroyContext(pair.changed.context);
+    muiDestroyContext(pair.still.context);
+}
+
 int main(void)
 {
+    for (uint32_t seed = 1; seed <= 400; seed++)
+    {
+        TestAnyOrder(seed);
+    }
     TestAtRest(true, false);
     TestAtRest(false, false);
     TestAtRest(false, true);
@@ -408,5 +783,7 @@ int main(void)
         TestDragAndFling(tall != 0, 50);
     }
     TestSetAnew();
+    TestSetAnewShorter();
+    TestInputBeforeLayout();
     return s_failures == 0 ? 0 : 1;
 }
