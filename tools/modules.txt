@@ -12,21 +12,21 @@ pool: invariant
 token_store: invariant pool
 theme_store: invariant pool token_store
 draw_store:
-property: color invariant property_bits outline
+property: color invariant property_bits outline minmax
 property_defaults: property
 condition: property_bits
 motion_math:
-color: motion_math
-animation: inherit invariant layout_node pool property style_store tree
+color: motion_math minmax
+animation: inherit invariant layout_node pool property style_store tree minmax
 style_edit: context invariant pool style_store tree
 transition: animation context invariant pool property style_edit style_store fpenv
 token: condition context pool property style_edit style_store theme_store token_store fpenv
 theme: context pool property restyle style_edit style_store theme_store token_store tree fpenv
-paint: color context draw_store invariant layout_node
+paint: color context draw_store invariant layout_node minmax
 draw_transform: context draw_store invariant layout_node scroll_store tree
-paint_host: context draw_store draw_transform invariant layout_node paint tree fpenv
+paint_host: context draw_store draw_transform invariant layout_node paint tree fpenv minmax
 draw: context draw_store draw_transform invariant layer paint paint_host tree fpenv
-hit: context invariant layer layout_node paint place tree fpenv
+hit: context invariant layer layout_node paint place tree fpenv minmax
 layer: context invariant layer_store tree outline
 layer_store:
 place: context invariant layout_node scroll_store tree outline
@@ -39,15 +39,15 @@ range_store:
 popup_store:
 exit_store:
 virtual_store:
-range: context invariant range_store tree notify fpenv
+range: context invariant range_store tree notify fpenv minmax
 exit: animation context exit_store focus invariant notify tree layout_node
-virtual: context invariant layout_node notify scroll_store tree virtual_store fpenv
-virtual_edit: context invariant tree virtual virtual_store fpenv
+virtual: context invariant layout_node notify scroll_store tree virtual_store fpenv minmax
+virtual_edit: context invariant tree virtual virtual_store fpenv minmax
 access_store: allocator outline
 access: access_store access_text allocator context invariant tree outputs fpenv
-access_build: access access_store access_text context focus invariant layer place range scroll_store style_store tree virtual virtual_store fpenv
+access_build: access access_store access_text context focus invariant layer place range scroll_store style_store tree virtual virtual_store fpenv minmax
 access_record:
-access_text: allocator
+access_text: allocator minmax
 access_tree_store:
 chars:
 access_tree: access_tree_store allocator chars host_call invariant outputs fpenv
@@ -100,11 +100,11 @@ uia_range: access_text invariant uia fpenv
 uia_text: access_record uia fpenv
 uia_values: access_text allocator host_call invariant uia fpenv
 access_action: access context event focus layout_node notify range scroll scroll_store tree fpenv
-popup: context invariant layout_node popup_store scroll tree notify fpenv
-scroll: context invariant scroll_store tree layer fpenv
-scroll_pan: context invariant layout_node scroll scroll_store tree
-scroll_query: context layout_node scroll_store tree fpenv
-navigate: context focus invariant tree scroll fpenv
+popup: context invariant layout_node popup_store scroll tree notify fpenv minmax
+scroll: context invariant scroll_store tree layer fpenv minmax
+scroll_pan: context invariant layout_node scroll scroll_store tree minmax
+scroll_query: context layout_node scroll_store tree fpenv minmax
+navigate: context focus invariant tree scroll fpenv minmax
 pointer: context invariant pointer_store style_store tree focus scroll popup place fpenv
 pointer_store:
 notify: invariant
@@ -139,7 +139,7 @@ text_block: allocator invariant pool
 text_analysis: invariant text_block
 text_blocks: invariant property text_analysis text_block text_entry text_service fpenv
 text_editing: invariant text_block text_blocks text_delete text_entry text_history text_rules text_service fpenv
-text_editor: invariant text_block text_editing text_entry text_service text_host fpenv
+text_editor: invariant text_block text_editing text_entry text_service text_host fpenv minmax
 text_keys: invariant text_block text_editing text_entry text_host fpenv
 text_mask: allocator text_block text_blocks text_service
 text_history: allocator invariant text_block
@@ -150,7 +150,7 @@ text_window: text_block
 line_break: invariant text_block
 text_paragraph: font_chain invariant line_break text_block text_runs text_service text_shape text_mask
 text_layout: font_chain invariant line_break text_block text_boxes text_lines text_paragraph text_runs text_service text_shape text_host fpenv
-text_boxes: font_chain invariant line_break text_block text_lines text_paragraph text_service text_shape text_mask
+text_boxes: font_chain invariant line_break text_block text_lines text_paragraph text_service text_shape text_mask minmax
 text_lines: invariant line_break minmax text_block text_paragraph text_service
 text_hit: font_chain line_break text_block text_boxes text_entry text_mask text_paragraph text_service text_shape text_host fpenv
 text_delete: invariant text_block text_blocks text_service fpenv
@@ -159,13 +159,13 @@ text_access: allocator invariant line_break text_block text_blocks text_boxes te
 font: allocator font_store pool text_service fpenv
 distance_field: invariant
 flatten: distance_field
-multi_field: distance_field invariant
+multi_field: distance_field invariant minmax
 glyph_image: distance_field flatten glyph_outline invariant multi_field text_service outputs fpenv
 bitmap_glyph: font_store
-color_glyph: bitmap_glyph color colr_paint glyph_outline image_scale invariant paint_source png text_block text_service outputs fpenv
+color_glyph: bitmap_glyph color colr_paint glyph_outline image_scale invariant paint_source png text_block text_service outputs fpenv minmax
 image_scale:
 colr_gradient: invariant motion_math paint_source text_block text_service
-colr_composite:
+colr_composite: minmax
 colr_paint: colr_composite colr_gradient glyph_outline invariant motion_math paint_source text_block text_service
 paint_source: color glyph_outline
 inflate:
@@ -173,6 +173,6 @@ png: inflate invariant text_block
 glyph_outline: font_instance font_store text_block text_service
 skyline: invariant
 glyph_table: allocator invariant
-glyph_atlas: allocator bitmap_glyph color font_store glyph_outline glyph_table invariant skyline text_service outputs fpenv
+glyph_atlas: allocator bitmap_glyph color font_store glyph_outline glyph_table invariant skyline text_service outputs fpenv minmax
 property_bits: outline
 inherit: layout_node property tree

@@ -11,6 +11,7 @@
 #include "fpenv.h"
 #include "invariant.h"
 #include "layout_node.h"
+#include "minmax.h"
 #include "notify.h"
 #include "scroll_store.h"
 #include "tree.h"
@@ -149,7 +150,7 @@ MUI_NODISCARD [[maybe_unused]] static bool PlaceAgrees(const muiVirtualStore* st
     double place = end - muiVirtualOffset(store, entry, i);
     double size = (double)store->sizes[entry->base + i] + (double)entry->list.gap;
     return !isfinite(end) || !isfinite(place) ||
-           fabs(place - size) <= 1e-9 * fmax(fmax(fabs(end), fabs(size)), 1.0);
+           fabs(place - size) <= 1e-9 * muiMaxDouble(muiMaxDouble(fabs(end), fabs(size)), 1.0);
 }
 
 // Whether the tree's total, every item's extent and gap, is the sum of
@@ -297,7 +298,7 @@ void muiVirtualShift(muiContext* context, uint32_t slot, const muiVirtualEntry* 
 {
     muiScrollState* scroll = &context->scrolls[slot - 1];
     float* offset = entry->list.axis == mui_axisHorizontal ? &scroll->x : &scroll->y;
-    float moved = fmaxf((float)((double)*offset + delta), 0.0f);
+    float moved = muiMax((float)((double)*offset + delta), 0.0f);
     if (moved != *offset)
     {
         *offset = moved;
@@ -715,12 +716,12 @@ static void PlaceList(muiContext* context, uint32_t slot, muiVirtualEntry* entry
     if (horizontal)
     {
         scroll->extentWidth =
-            fmaxf(scroll->reachWidth, padding->start + scroll->listX + padding->end);
+            muiMax(scroll->reachWidth, padding->start + scroll->listX + padding->end);
     }
     else
     {
         scroll->extentHeight =
-            fmaxf(scroll->reachHeight, padding->top + scroll->listY + padding->bottom);
+            muiMax(scroll->reachHeight, padding->top + scroll->listY + padding->bottom);
     }
     muiSize size = {layout->rect.width, layout->rect.height};
     float* offset = horizontal ? &scroll->x : &scroll->y;

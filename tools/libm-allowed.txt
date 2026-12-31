@@ -1,7 +1,10 @@
 # The <math.h> functions src/ may call:
 # each exactly rounded, so its results are the same under every C
 # library; any other is refused by tools/check_source.py. The library's
-# own exp, log, trigonometry and kin are in src/motion_math.h.
+# own exp, log, trigonometry and kin are in src/motion_math.h. fmaxf, fminf
+# and their kin are not here: of a zero and a negative zero they may return
+# either, so the result depends on the compiler. src/minmax.h has the
+# library's own.
 ceil
 ceilf
 copysignf
@@ -9,10 +12,6 @@ fabs
 fabsf
 floor
 floorf
-fmax
-fmaxf
-fmin
-fminf
 lround
 lroundf
 roundf

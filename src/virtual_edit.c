@@ -8,6 +8,7 @@
 #include "context.h"
 #include "fpenv.h"
 #include "invariant.h"
+#include "minmax.h"
 #include "tree.h"
 #include "virtual.h"
 #include "virtual_store.h"
@@ -231,7 +232,7 @@ static muiResult NodeRemoveVirtualItems(muiContext* context, muiNodeId nodeId, u
     // The offset goes back by what was removed above the viewport's start.
     if (before < viewStart)
     {
-        muiVirtualShift(context, slot, entry, before - fmin(after, viewStart));
+        muiVirtualShift(context, slot, entry, before - muiMinDouble(after, viewStart));
     }
     muiTreeMarkLayout(&context->tree, slot);
     return mui_success;

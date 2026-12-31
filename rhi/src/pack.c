@@ -19,6 +19,8 @@
 
 #include "pack.h"
 
+#include "minmax.h"
+
 #include <math.h>
 #include <string.h>
 
@@ -98,7 +100,7 @@ static float Spread(float radius, float spread)
 {
     if (spread < 0.0f || radius >= spread)
     {
-        return fmaxf(radius + spread, 0.0f);
+        return muiRhiMax(radius + spread, 0.0f);
     }
     if (radius <= 0.0f)
     {
@@ -122,8 +124,8 @@ static muiRhiInstance ShadowOf(const muiDrawList* list, const muiDrawCommand* co
     muiRect shape = {
         shadow->rect.x + shadow->offsetX - spread,
         shadow->rect.y + shadow->offsetY - spread,
-        fmaxf(shadow->rect.width + 2.0f * spread, 0.0f),
-        fmaxf(shadow->rect.height + 2.0f * spread, 0.0f),
+        muiRhiMax(shadow->rect.width + 2.0f * spread, 0.0f),
+        muiRhiMax(shadow->rect.height + 2.0f * spread, 0.0f),
     };
     float sigma = shadow->blur * 0.5f;
     float reach = 3.0f * sigma;
@@ -164,16 +166,17 @@ static muiRhiInstance ImageOf(const muiDrawList* list, const muiDrawCommand* com
                               const muiRhiImageEntry* entry, uint32_t index)
 {
     const muiDrawImage* image = &command->image;
-    const muiSides slice = {fmaxf(image->slice.top, 0.0f), fmaxf(image->slice.right, 0.0f),
-                            fmaxf(image->slice.bottom, 0.0f), fmaxf(image->slice.left, 0.0f)};
-    float fit = fminf(Fit(image->rect.width, slice.left, slice.right),
-                      fminf(Fit(image->rect.height, slice.top, slice.bottom), 1.0f));
+    const muiSides slice = {muiRhiMax(image->slice.top, 0.0f), muiRhiMax(image->slice.right, 0.0f),
+                            muiRhiMax(image->slice.bottom, 0.0f),
+                            muiRhiMax(image->slice.left, 0.0f)};
+    float fit = muiRhiMin(Fit(image->rect.width, slice.left, slice.right),
+                          muiRhiMin(Fit(image->rect.height, slice.top, slice.bottom), 1.0f));
     // Texel insets run the way the uv does: back, for a mirrored image.
     float width = (float)entry->image.width * (image->uv.width < 0.0f ? -1.0f : 1.0f);
     float height = (float)entry->image.height * (image->uv.height < 0.0f ? -1.0f : 1.0f);
     // A tile: the middle's texels at one logical unit each, times the fit.
-    float tileX = fmaxf(width * image->uv.width - slice.left - slice.right, 0.0f) * fit;
-    float tileY = fmaxf(height * image->uv.height - slice.top - slice.bottom, 0.0f) * fit;
+    float tileX = muiRhiMax(width * image->uv.width - slice.left - slice.right, 0.0f) * fit;
+    float tileY = muiRhiMax(height * image->uv.height - slice.top - slice.bottom, 0.0f) * fit;
     return (muiRhiInstance){
         .rect = image->rect,
         .fill = image->tint,

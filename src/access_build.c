@@ -13,6 +13,7 @@
 #include "fpenv.h"
 #include "invariant.h"
 #include "layer.h"
+#include "minmax.h"
 #include "place.h"
 #include "range.h"
 #include "scroll_store.h"
@@ -371,10 +372,10 @@ static muiRect ShownOf(const muiContext* context, uint32_t slot)
         double x1 = ((double)layout->rect.width - offsetX) / scaleX;
         double y0 = (0.0 - offsetY) / scaleY;
         double y1 = ((double)layout->rect.height - offsetY) / scaleY;
-        left = fmax(left, fmin(x0, x1));
-        right = fmin(right, fmax(x0, x1));
-        top = fmax(top, fmin(y0, y1));
-        bottom = fmin(bottom, fmax(y0, y1));
+        left = muiMaxDouble(left, muiMinDouble(x0, x1));
+        right = muiMinDouble(right, muiMaxDouble(x0, x1));
+        top = muiMaxDouble(top, muiMinDouble(y0, y1));
+        bottom = muiMinDouble(bottom, muiMaxDouble(y0, y1));
     }
     right = right > left ? right : left;
     bottom = bottom > top ? bottom : top;

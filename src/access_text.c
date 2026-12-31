@@ -6,6 +6,7 @@
 #include "access_text.h"
 
 #include "allocator.h"
+#include "minmax.h"
 
 #include <math.h>
 #include <stdalign.h>
@@ -260,10 +261,10 @@ bool muiAccessTextBox(const muiAccessTree* tree, uint64_t id, uint32_t start, ui
     for (uint32_t i = 0; i < got.count; i++)
     {
         const muiRect* r = &got.rects[i];
-        left = fminf(left, r->x);
-        top = fminf(top, r->y);
-        right = fmaxf(right, r->x + r->width);
-        bottom = fmaxf(bottom, r->y + r->height);
+        left = muiMin(left, r->x);
+        top = muiMin(top, r->y);
+        right = muiMax(right, r->x + r->width);
+        bottom = muiMax(bottom, r->y + r->height);
     }
     bool found = got.count != 0;
     muiAccessFreeRects(&got);
