@@ -195,6 +195,27 @@ static MUI_NOINLINE float HostBaseline(const muiSolver* solver, muiNodeId id, ui
     return baseline;
 }
 
+// Host content's size, asked a width within its border box and the height
+// of the input, both less their padding and border; one that could not be
+// measured is empty.
+static muiSize AskContent(const muiSolver* solver, uint32_t node, muiMeasureAxis across,
+                          muiMeasureAxis down)
+{
+    const muiLayoutStyle* style = &solver->nodes[node - 1].style;
+    const muiEdges* padding = &solver->paddings[node - 1];
+    muiNodeId id = muiTreeIdOf(solver->tree, node);
+    uint64_t hostKey = muiTreeAt(solver->tree, node)->hostKey;
+    solver->work->measureCount++;
+    muiSize content =
+        HostMeasure(solver, id, hostKey, ContentAxis(across, muiBoxSum(padding, style, true)),
+                    ContentAxis(down, muiBoxSum(padding, style, false)));
+    if (isnan(content.width) || isnan(content.height))
+    {
+        Unmeasured(solver, node);
+    }
+    return (muiSize){SaneLength(content.width), SaneLength(content.height)};
+}
+
 static muiSize SizeLeaf(const muiSolver* solver, uint32_t node, const muiSizingInput* input)
 {
     // Both sizes exact decide the size, as the final pass always gives
@@ -230,17 +251,13 @@ static muiSize SizeLeaf(const muiSolver* solver, uint32_t node, const muiSizingI
         {
             across = (muiMeasureAxis){cap, mui_measureAtMost};
         }
-        muiNodeId id = muiTreeIdOf(solver->tree, node);
-        uint64_t hostKey = muiTreeAt(solver->tree, node)->hostKey;
-        solver->work->measureCount++;
-        content = HostMeasure(solver, id, hostKey, ContentAxis(across, boxWidth),
-                              ContentAxis(input->height, boxHeight));
-        if (isnan(content.width) || isnan(content.height))
+        content = AskContent(solver, node, across, input->height);
+        if (across.mode != mui_measureExact && content.width + boxWidth > cap)
         {
-            Unmeasured(solver, node);
+            // Wider than its maximum all the same, as a long word is: cut
+            // to that, its lines end there, and its height is theirs.
+            content.height = AskContent(solver, node, muiExact(cap), input->height).height;
         }
-        content.width = SaneLength(content.width);
-        content.height = SaneLength(content.height);
     }
     muiSize size;
     size.width =
