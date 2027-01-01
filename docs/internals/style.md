@@ -32,7 +32,7 @@ A node's classes are its node type's, then its own. A class destroyed while list
 
 `muiState` has sixteen bits for its eight states, and a class's variants are numbered after all sixteen: a state's variant is its bit's index plus one, and the conditions' start at `mui_variantCondition0`, 17. So a state can be added in a later release without moving any variant a program names. A bit that names no state, and a variant between the states and the conditions, are refused. A class holds a base property set and one per variant. Each set is created when its first value is set and given back when its last is reset. The context reserves classes, node types and property sets at creation, each up to a named limit.
 
-Direct writes win until reset. The node keeps which properties it writes directly, and resolution leaves those alone. `muiNode_SetLayoutValues` with every layout property writes the whole layout this way.
+Direct writes win until reset. The node keeps which properties it writes directly, and resolution leaves those alone. `muiNode_SetLayoutValues` with every layout property writes the whole layout this way. A write of the very bits a node was given directly before requests no stage, so a host may write all it has each frame and pays for what differs. A property that came from a class, or that a transition moves, is written even if the value is the same, since the write also takes it from the class and stops the motion.
 
 ## Conditions
 

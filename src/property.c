@@ -705,6 +705,26 @@ bool muiDoPropertiesDiffer(muiConstValuesRef a, muiConstValuesRef b, muiProperty
     return false;
 }
 
+bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b, muiPropertyBits properties)
+{
+    for (uint32_t group = 0; group < MUI_PROPERTY_GROUPS; group++)
+    {
+        for (uint64_t left = properties.words[group]; left != 0; left &= left - 1)
+        {
+            const Row* row = &s_groups[group].rows[muiLowestBit(left)];
+            const unsigned char* x = GroupOf(a, group) + row->offset;
+            const unsigned char* y = GroupOf(b, group) + row->offset;
+            // A gradient alone has padding, which differs by chance: such a
+            // one counts as another, and is written again.
+            if (memcmp(x, y, row->size) != 0)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 // The channels of n lengths of 0 or more, or of n finite numbers.
 static void ReadFloats(const void* at, uint32_t n, float out[])
 {
