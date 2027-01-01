@@ -574,18 +574,18 @@ static void Both(Tree* tree, Tree* twin, Edit edit)
 // steps, every node of it marked before each layout so that it is solved
 // from nothing: estimated lists, which keep what they measured, and
 // popped exits, which keep their last rectangle, have one history in
-// both.
-static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps)
+// both. It starts from some boxes, each holding host content if filled.
+static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t boxes, bool filled)
 {
     uint32_t state = seed;
     Tree edited = MakeTree();
     Tree twin = MakeTree();
     Both(&edited, &twin, (Edit){kindCreate, 0, 0, 0, 0});
-    for (uint32_t i = 1; i < 24; i++)
+    for (uint32_t i = 1; i < boxes; i++)
     {
         Both(&edited, &twin, (Edit){kindCreate, 0, Next(&state) % i, 0, 0});
     }
-    for (uint32_t i = 0; i < 24; i++)
+    for (uint32_t i = 0; filled && i < boxes; i++)
     {
         Both(&edited, &twin, (Edit){kindCreate, 0, i, 0, 1});
         s_characters[edited.count] = 1 + Next(&state) % 30;
@@ -625,15 +625,70 @@ static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps)
 // far as it went.
 static void TestBoundedMatchesFresh(void)
 {
-    CheckBoundedMatchesFresh(0x85EBCA6Bu, STEPS);
-    CheckBoundedMatchesFresh(0x9E3779B1u, STEPS);
-    CheckBoundedMatchesFresh(0x33333335u, STEPS);
-    CheckBoundedMatchesFresh(0xF0F0F0F1u, STEPS);
+    CheckBoundedMatchesFresh(0x85EBCA6Bu, STEPS, 24, true);
+    CheckBoundedMatchesFresh(0x9E3779B1u, STEPS, 24, true);
+    CheckBoundedMatchesFresh(0x33333335u, STEPS, 24, true);
+    CheckBoundedMatchesFresh(0xF0F0F0F1u, STEPS, 24, true);
     // These two from no text, as they were found.
     memset(s_characters, 0, sizeof s_characters);
-    CheckBoundedMatchesFresh(0x777777A2u, 580);
+    CheckBoundedMatchesFresh(0x777777A2u, 580, 24, true);
     memset(s_characters, 0, sizeof s_characters);
-    CheckBoundedMatchesFresh(0x999999C3u, 1322);
+    CheckBoundedMatchesFresh(0x999999C3u, 1322, 24, true);
+}
+
+// Many short histories of a few empty boxes, which their first children
+// come into between layouts.
+static void TestEmptyBoxesMatchFresh(void)
+{
+    for (uint32_t run = 1; run <= 1500 && s_failures == 0; run++)
+    {
+        memset(s_characters, 0, sizeof s_characters);
+        CheckBoundedMatchesFresh(run * 2654435769u, 40, 3 + run % 6, false);
+        if (s_failures != 0)
+        {
+            printf("run %u\n", run);
+        }
+    }
+}
+
+// An item of a basis of 50 laid out empty, then given a child of 100: its
+// automatic minimum is the child's size, as in a whole layout.
+static void TestFilledAfterLayout(void)
+{
+    for (int column = 0; column < 2; column++)
+    {
+        Tree tree = MakeTree();
+        tree.space = 400.0f;
+        Apply(&tree, &(Edit){kindCreate, 0, 0, 0, 0});
+        Apply(&tree, &(Edit){kindCreate, 0, 0, 0, 0});
+        muiLayoutStyle style = muiDefaultLayoutStyle();
+        style.container.direction = column != 0 ? mui_flexColumn : mui_flexRow;
+        style.sizing.width = (muiDimension){0.0f, 400.0f, mui_dimensionValue};
+        style.sizing.height = style.sizing.width;
+        style.item.basis = (muiDimension){0.0f, 50.0f, mui_dimensionValue};
+        CHECK(muiNode_SetLayoutValues(tree.context, tree.nodes[0], &style,
+                                      MUI_PROPERTY_BIT(mui_propertyFlexDirection) |
+                                          MUI_PROPERTY_BIT(mui_propertyWidth) |
+                                          MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success &&
+                  muiNode_SetLayoutValues(tree.context, tree.nodes[1], &style,
+                                          MUI_PROPERTY_BIT(mui_propertyBasis)) == mui_success,
+              "an item of a given basis");
+        LayOut(&tree);
+        muiRect empty = muiNode_GetRect(tree.context, tree.nodes[1]);
+        Apply(&tree, &(Edit){kindCreate, 0, 1, 0, 0});
+        style.sizing.width.offset = 100.0f;
+        style.sizing.height.offset = 100.0f;
+        CHECK(muiNode_SetLayoutValues(tree.context, tree.nodes[2], &style,
+                                      MUI_PROPERTY_BIT(mui_propertyWidth) |
+                                          MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success,
+              "a child of 100");
+        LayOut(&tree);
+        muiRect filled = muiNode_GetRect(tree.context, tree.nodes[1]);
+        CHECK(column != 0 ? empty.height == 50.0f && filled.height == 100.0f
+                          : empty.width == 50.0f && filled.width == 100.0f,
+              "as large as what it holds");
+        muiDestroyContext(tree.context);
+    }
 }
 
 // A row 161 wide laid out alone under a right-to-left root keeps the
@@ -917,6 +972,8 @@ int main(void)
     TestRatioLinesAlone();
     TestBoundedMatchesWhole();
     TestBoundedMatchesFresh();
+    TestEmptyBoxesMatchFresh();
+    TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();
     TestWideChangeSolvesTheWhole();

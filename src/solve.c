@@ -752,6 +752,7 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
         cache->finalRatioLines = input->ratioLines;
         cache->finalLooseHeight = input->looseHeight;
         cache->finalEarlyHeight = input->earlyHeight;
+        cache->finalEmpty = muiTreeAt(solver->tree, node)->links.firstChild == 0;
         cache->finalSize = size;
         Published(solver, node, size, own.rtl);
     }

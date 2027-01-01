@@ -94,7 +94,8 @@ typedef struct muiLayoutCache
     uint8_t loose : 3;
     // Whether a miss replaced a valid entry since the cache was cleared:
     // a query its parent asked may be lost (src/layout_bound.c); and the
-    // direction and content height the node was last laid out with.
+    // direction and content height the node was last laid out with, and
+    // whether it had no child then.
     bool replaced : 1;
     bool finalValid : 1;
     bool finalRtl : 1;
@@ -103,6 +104,7 @@ typedef struct muiLayoutCache
     bool finalRatioLines : 1;
     bool finalLooseHeight : 1;
     bool finalEarlyHeight : 1;
+    bool finalEmpty : 1;
     // Whether the node's last flex run measured it as a single-line row
     // whose items a final pass at that width and inner height may place
     // as they are (src/flex_item.c), and the direction, width and inner
