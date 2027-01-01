@@ -88,7 +88,7 @@ typedef struct Scene
 
 static Scene s_scene;
 static uint32_t s_random;
-static char s_steps[8192];
+static char s_steps[16384];
 static size_t s_stepLength;
 
 static uint32_t Next(uint32_t bound)
@@ -522,6 +522,7 @@ static void TestRun(muiTextService* service, uint32_t run)
     well = well && GiveUp(scene);
     for (uint32_t i = 0; well && i < 2 * MAX_STEPS; i++)
     {
+        Note(i < MAX_STEPS ? "undo-all" : "redo-all", i, 0);
         well = Turn(scene, i < MAX_STEPS);
     }
     if (!well)
@@ -610,6 +611,8 @@ static void TestStyledSince(muiTextService* service)
               muiTextBlock_Undo(service, scene.block, NULL) == mui_success &&
               Shows(&scene, sides, 2),
           "and plain between the bold");
+    CHECK(muiTextBlock_Redo(service, scene.block, NULL) == mui_success && Shows(&scene, &all, 1),
+          "one span again without it");
     CHECK(muiDestroyTextBlock(service, scene.block) == mui_success, "gone");
 }
 

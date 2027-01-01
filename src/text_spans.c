@@ -62,7 +62,7 @@ uint32_t muiTakePieces(const muiTextSpan* spans, uint32_t count, uint32_t start,
                        muiTextPiece* pieces)
 {
     uint32_t taken = 0;
-    for (uint32_t i = 0; start < end && i < count; i++)
+    for (uint32_t i = 0; i < count; i++)
     {
         uint32_t first = (uint32_t)spans[i].start;
         uint32_t last = End(&spans[i]);
@@ -178,7 +178,7 @@ static void WriteNext(Joining* joining)
 
 // Writes a piece over the range from start up to end, joined to the span
 // that ends where the range starts, the one that starts where it ends, or
-// both, where its own went on.
+// both, where its own went on. One over no bytes only joins the two.
 static void WritePiece(Joining* joining, const muiTextPiece* piece, uint32_t start, uint32_t end)
 {
     while (joining->next < joining->count && joining->written < piece->index)
@@ -188,6 +188,10 @@ static void WritePiece(Joining* joining, const muiTextPiece* piece, uint32_t sta
     uint32_t count = joining->count;
     uint32_t left = piece->before ? Find(joining, &piece->span, start, true) : count;
     uint32_t right = piece->after ? Find(joining, &piece->span, end, false) : count;
+    if (start == end && (left == count || right == count))
+    {
+        return;
+    }
     uint32_t first = start + (uint32_t)piece->span.start;
     uint32_t last = start + End(&piece->span);
     const muiTextSpan* like = &piece->span;
