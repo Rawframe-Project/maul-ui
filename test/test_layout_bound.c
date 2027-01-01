@@ -432,6 +432,16 @@ static Tree MakeTree(void)
     // Any node may become a list, or exit.
     def.limits.virtualLists = MAX_NODES;
     def.limits.exits = MAX_NODES;
+    // The rest as small as the trees are: thousands are made.
+    def.limits.nodes = MAX_NODES;
+    def.limits.propertySets = 1;
+    def.limits.notifications = 16;
+    def.limits.tokenNames = 1;
+    def.limits.themeOverrides = 1;
+    def.limits.drawCommands = 16;
+    def.limits.drawClips = 16;
+    def.limits.drawGradients = 1;
+    def.limits.drawGlyphs = 1;
     CHECK(muiCreateContext(&def, &tree.context) == mui_success, "a context");
     tree.space = 400.0f;
     return tree;
@@ -638,9 +648,9 @@ static void TestBoundedMatchesFresh(void)
 
 // Many short histories of a few empty boxes, which their first children
 // come into between layouts.
-static void TestEmptyBoxesMatchFresh(void)
+static void TestEmptyBoxesMatchFresh(uint32_t first, uint32_t last)
 {
-    for (uint32_t run = 1; run <= 1500 && s_failures == 0; run++)
+    for (uint32_t run = first; run <= last && s_failures == 0; run++)
     {
         memset(s_characters, 0, sizeof s_characters);
         CheckBoundedMatchesFresh(run * 2654435769u, 40, 3 + run % 6, false);
@@ -965,14 +975,27 @@ static void TestBaselinesAreRead(void)
     }
 }
 
-int main(void)
+// With an argument, the nightly's 50,000 histories alone.
+int main(int argc, char** argv)
 {
+    (void)argv;
+    if (argc > 1)
+    {
+        TestEmptyBoxesMatchFresh(1501, 51500);
+        return s_failures == 0 ? 0 : 1;
+    }
     TestBaselinesAreRead();
     TestRightToLeftAlone();
     TestRatioLinesAlone();
     TestBoundedMatchesWhole();
     TestBoundedMatchesFresh();
-    TestEmptyBoxesMatchFresh();
+    TestEmptyBoxesMatchFresh(1, 1500);
+    // Found by more of them: a popped scroll container measured at the
+    // rectangle it left with, not at the size it was laid out at, and a
+    // safe-area inset left on the other side by a question asked in the
+    // other direction.
+    TestEmptyBoxesMatchFresh(6105, 6105);
+    TestEmptyBoxesMatchFresh(121599, 121599);
     TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();

@@ -464,6 +464,10 @@ if(MAUL_UI_BUILD_TESTS)
     maul_add_test(pan)
     maul_add_test(layout)
     maul_add_test(layout_bound)
+    # 50,000 more random histories of it: labeled large, so at night alone
+    # (docs/operations/checks.md).
+    add_test(NAME layout_bound_long COMMAND test_layout_bound long)
+    set_tests_properties(layout_bound_long PROPERTIES LABELS "layout_bound_long;large")
     maul_add_test(layout_fixtures)
     maul_add_test(safe_area)
     maul_add_test(motion WHITEBOX)
