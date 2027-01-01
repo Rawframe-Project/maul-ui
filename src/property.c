@@ -705,6 +705,20 @@ bool muiDoPropertiesDiffer(muiConstValuesRef a, muiConstValuesRef b, muiProperty
     return false;
 }
 
+// Whether two gradients have the same bits where they are read: not in
+// the padding, nor in the stops past the last.
+MUI_NODISCARD static bool AreGradientsSame(const void* a, const void* b)
+{
+    muiGradient x;
+    muiGradient y;
+    memcpy(&x, a, sizeof x);
+    memcpy(&y, b, sizeof y);
+    size_t stops = x.stopCount < MUI_MAX_GRADIENT_STOPS ? x.stopCount : MUI_MAX_GRADIENT_STOPS;
+    return x.kind == y.kind && x.stopCount == y.stopCount &&
+           memcmp(&x.angle, &y.angle, sizeof x.angle) == 0 &&
+           memcmp(x.stops, y.stops, stops * sizeof x.stops[0]) == 0;
+}
+
 bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b, muiPropertyBits properties)
 {
     for (uint32_t group = 0; group < MUI_PROPERTY_GROUPS; group++)
@@ -714,9 +728,10 @@ bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b, muiPropertyB
             const Row* row = &s_groups[group].rows[muiLowestBit(left)];
             const unsigned char* x = GroupOf(a, group) + row->offset;
             const unsigned char* y = GroupOf(b, group) + row->offset;
-            // A gradient alone has padding, which differs by chance: such a
-            // one counts as another, and is written again.
-            if (memcmp(x, y, row->size) != 0)
+            // No other value has padding.
+            bool same =
+                row->kind == kindGradient ? AreGradientsSame(x, y) : memcmp(x, y, row->size) == 0;
+            if (!same)
             {
                 return false;
             }

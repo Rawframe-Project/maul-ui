@@ -707,6 +707,36 @@ static void TestOscillationIsReportedAndHeld(void)
     muiDestroyContext(context);
 }
 
+// A host that gives a node its values before every run: a rule that
+// feeds itself is held and reported as if it gave them once.
+static void TestEqualWritesDoNotRelease(void)
+{
+    muiContext* context = MakeContext();
+    muiNodeId root = MakeNode(context);
+    muiStyleId style = MakeWidening(context);
+    muiNodeId node = MakeOscillator(context, root, style);
+    muiLayoutStyle values = muiDefaultLayoutStyle();
+    values.sizing.height = (muiDimension){0.0f, 20.0f, mui_dimensionValue};
+    int runs = 0;
+    for (; runs < 10 && (runs == 0 || muiNode_IsUpdatePending(context, root)); runs++)
+    {
+        CHECK(muiNode_SetLayoutValues(context, node, &values,
+                                      MUI_PROPERTY_BIT(mui_propertyHeight)) == mui_success,
+              "the same height");
+        Compute(context, root);
+    }
+    CHECK(runs < 10, "it comes to rest");
+    ExpectOscillation(context, node);
+    float width = muiNode_GetRect(context, node).width;
+    CHECK(muiNode_SetLayoutValues(context, node, &values, MUI_PROPERTY_BIT(mui_propertyHeight)) ==
+              mui_success,
+          "the same height once more");
+    Compute(context, root);
+    CHECK(!muiNode_IsUpdatePending(context, root) && muiNode_GetRect(context, node).width == width,
+          "still held");
+    muiDestroyContext(context);
+}
+
 static void TestHostEditsAreNotOscillation(void)
 {
     muiContext* context = MakeContext();
@@ -892,6 +922,7 @@ int main(void)
     TestOnlyConditionsThatApplyAreWatched();
     TestDirectValuesSurviveAConditionWrite();
     TestOscillationIsReportedAndHeld();
+    TestEqualWritesDoNotRelease();
     TestHostEditsAreNotOscillation();
     TestNotificationsPastTheLimitAreCounted();
     TestNotificationsKeepTheirOrder();

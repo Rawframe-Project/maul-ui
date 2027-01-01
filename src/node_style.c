@@ -136,14 +136,15 @@ muiState muiNode_GetStates(const muiContext* context, muiNodeId nodeId)
 }
 
 // Whether a node was given these properties directly, with these very
-// values, and none of them moves: a write of them changes nothing.
+// values: a write of them changes nothing. None of them moves, as a direct
+// write stops a transition and styling starts none for a direct property.
 MUI_NODISCARD static bool IsWritten(const muiContext* context, uint32_t slot,
                                     muiConstValuesRef values, muiPropertyBits properties)
 {
     const muiNodeStyle* node = &context->style.nodes[slot - 1];
     const muiConstValuesRef now = {&context->layout[slot - 1].style, &context->visual[slot - 1],
                                    &context->text[slot - 1], &context->interaction[slot - 1]};
-    return node->firstAnimation == 0 && !muiAnyProperty(muiWithout(properties, node->direct)) &&
+    return !muiAnyProperty(muiWithout(properties, node->direct)) &&
            muiArePropertiesSame(values, now, properties);
 }
 

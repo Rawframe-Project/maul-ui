@@ -274,6 +274,19 @@ static void TestStopsATransition(void)
     CHECK(muiNode_SetStates(context, side.nodes[1], mui_stateHovered) == mui_success, "hovered");
     (void)Frame(&side, 1);
     (void)Frame(&side, 500);
+    // What does not move is written again at no cost, whatever else does.
+    muiLayoutStyle layout = muiDefaultLayoutStyle();
+    layout.sizing.width = Length(40.0f);
+    CHECK(muiNode_SetLayoutValues(context, side.nodes[1], &layout, MUI_LAYOUT_PROPERTIES) ==
+              mui_success,
+          "a width");
+    (void)Frame(&side, 550);
+    uint64_t sized = muiContext_GetWorkCounts(context).sizeCount;
+    CHECK(muiNode_SetLayoutValues(context, side.nodes[1], &layout, MUI_LAYOUT_PROPERTIES) ==
+              mui_success,
+          "the same width");
+    (void)Frame(&side, 600);
+    CHECK(muiContext_GetWorkCounts(context).sizeCount == sized, "no layout while it fades");
     muiVisualStyle now = {0};
     CHECK(muiNode_GetVisualStyle(context, side.nodes[1], &now) == mui_success &&
               now.opacity > 0.0f && now.opacity < 1.0f,
@@ -289,9 +302,42 @@ static void TestStopsATransition(void)
     muiDestroyContext(context);
 }
 
+// A gradient filled field by field in memory that held something else:
+// its padding and the stops it does not use are not compared.
+static void TestGradientFromUsedMemory(void)
+{
+    Side side = MakeSide();
+    uint64_t first = 0;
+    for (int pattern = 0; pattern < 3; pattern++)
+    {
+        muiVisualStyle visual = muiDefaultVisualStyle();
+        memset(&visual.gradient, pattern * 0x3C, sizeof visual.gradient);
+        visual.gradient.kind = mui_gradientLinear;
+        visual.gradient.stopCount = 2;
+        visual.gradient.angle = 90.0f;
+        visual.gradient.stops[0] = (muiGradientStop){{1.0f, 0.0f, 0.0f, 1.0f}, 0.0f};
+        visual.gradient.stops[1] = (muiGradientStop){{0.0f, 0.0f, 1.0f, 1.0f}, 1.0f};
+        CHECK(muiNode_SetVisualValues(side.context, side.nodes[0], &visual,
+                                      MUI_VISUAL_PROPERTIES) == mui_success,
+              "a gradient");
+        uint64_t generation = Frame(&side, 0).header.generation;
+        CHECK(pattern == 0 || generation == first, "the same gradient keeps the list");
+        first = generation;
+    }
+    muiVisualStyle visual = {0};
+    CHECK(muiNode_GetVisualStyle(side.context, side.nodes[0], &visual) == mui_success, "its look");
+    visual.gradient.stops[1].position = 0.5f;
+    CHECK(muiNode_SetVisualValues(side.context, side.nodes[0], &visual, MUI_VISUAL_PROPERTIES) ==
+                  mui_success &&
+              Frame(&side, 0).header.generation != first,
+          "another last stop does not");
+    muiDestroyContext(side.context);
+}
+
 int main(void)
 {
     TestEveryFrame();
+    TestGradientFromUsedMemory();
     TestWhatAWriteDoes();
     TestStopsATransition();
     return s_failures == 0 ? 0 : 1;
