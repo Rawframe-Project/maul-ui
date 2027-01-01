@@ -146,6 +146,8 @@ static muiResult NodeInsertVirtualItems(muiContext* context, muiNodeId nodeId, u
     muiVirtualStore* store = &context->lists;
     double viewStart = muiVirtualViewStart(context, slot, entry);
     double before = muiVirtualOffset(store, entry, index);
+    // The sums before the first item inserted stay, where they are.
+    uint32_t base = entry->base;
     if (!entry->list.fixed)
     {
         if (!Resize(context, slot, &entry, total + count))
@@ -162,7 +164,7 @@ static muiResult NodeInsertVirtualItems(muiContext* context, muiNodeId nodeId, u
     entry->list.itemCount = total + count;
     if (!entry->list.fixed)
     {
-        muiVirtualBuild(store, entry);
+        muiVirtualBuild(store, entry, entry->base == base ? index : 0);
     }
     Rebind(context, slot, index, total, count, 0, 0);
     double added = muiVirtualOffset(store, entry, index + count) - before;
@@ -224,7 +226,7 @@ static muiResult NodeRemoveVirtualItems(muiContext* context, muiNodeId nodeId, u
     entry->list.itemCount = total - count;
     if (!entry->list.fixed)
     {
-        muiVirtualBuild(store, entry);
+        muiVirtualBuild(store, entry, index);
     }
     Rebind(context, slot, index + count, total, -(int64_t)count, index, index + count);
     // The offset goes back by what was removed above the viewport's start.
@@ -295,7 +297,7 @@ static muiResult NodeMoveVirtualItem(muiContext* context, muiNodeId nodeId, uint
             memmove(sizes + to + 1, sizes + to, (size_t)(from - to) * sizeof(float));
         }
         sizes[to] = moved;
-        muiVirtualBuild(store, entry);
+        muiVirtualBuild(store, entry, from < to ? from : to);
     }
     // The moved item's node first, out of the way of the shift.
     uint32_t* items = store->items;

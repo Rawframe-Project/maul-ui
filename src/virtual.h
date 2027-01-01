@@ -26,8 +26,10 @@ MUI_NODISCARD bool muiVirtualStores(const muiVirtualEntry* entry);
 // from every entry's but self's; the capacity when none does.
 uint32_t muiVirtualRoom(const muiVirtualStore* store, const muiVirtualEntry* self, uint32_t count);
 
-// Builds an estimated entry's tree from its items' extents in O(count).
-void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry);
+// Builds an estimated entry's tree from its items' extents, from item first
+// on: no sum before it reads an item from there, so an edit keeps those, and
+// one at the end costs by what it adds.
+void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry, uint32_t first);
 
 // Where item i begins: the extents and gaps of the items before it.
 double muiVirtualOffset(const muiVirtualStore* store, const muiVirtualEntry* entry, uint32_t i);

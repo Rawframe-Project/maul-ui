@@ -179,10 +179,10 @@ static double SumAt(const muiVirtualStore* store, const muiVirtualEntry* entry, 
     return sum + ((double)store->sizes[entry->base + k - 1] + (double)entry->list.gap);
 }
 
-void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry)
+void muiVirtualBuild(muiVirtualStore* store, const muiVirtualEntry* entry, uint32_t first)
 {
     double* sums = SumsOf(store, entry);
-    for (uint32_t k = 1; k <= entry->list.itemCount; k++)
+    for (uint32_t k = first + 1; k <= entry->list.itemCount; k++)
     {
         sums[k] = SumAt(store, entry, k);
     }
@@ -414,7 +414,7 @@ static muiResult NodeSetVirtualList(muiContext* context, muiNodeId nodeId,
         {
             store->sizes[base + i] = list->extent;
         }
-        muiVirtualBuild(store, entry);
+        muiVirtualBuild(store, entry, 0);
     }
     SetLength(context, slot, entry);
     muiTreeMarkLayout(&context->tree, slot);
