@@ -74,6 +74,12 @@ struct muiTextService
     // The bytes an edit takes out, kept for its history until the text has
     // changed.
     muiBuffer removedScratch;
+    // The spans an edit takes out or brings back: a copy of the block's,
+    // them cleared, them joined, and the pieces over the edit's text.
+    muiBuffer spanScratch;
+    muiBuffer clearedScratch;
+    muiBuffer joinedScratch;
+    muiBuffer pieceScratch;
     // Scratch for distance fields: the outline's segments, their pieces
     // with the segment of each, the row starts and crossings, the cell
     // starts and pieces, the edge, and each pixel's squared distance.

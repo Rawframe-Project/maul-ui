@@ -54,7 +54,7 @@ Spans (`muiTextSpan`) style parts of a block apart from its node's style: a byte
 - Text under spans that shape is shaped in run styles: the node's and up to 31 distinct ones the spans make, a byte each, with items splitting where the style changes.
 - A line is as tall as the runs on it reach above and below the baseline, each font's ascent and descent at its run's size with half its leading each way, shifted as the run is, as CSS places an inline box. Hit tests, carets and selections read each line's own top and height.
 - Painting splits a line's glyph runs where the ink changes, in visual order, and draws underlines and overlines before the glyphs and line-through after, as CSS paints them.
-- Setting the text drops the spans. A replacement moves those after it and trims those it cuts, and a span grows with text put strictly inside it.
+- Setting the text drops the spans. A replacement moves those after it and trims those it cuts, and a span grows with text put strictly inside it. The editor's undo puts the spans of removed text back ([Text editing](text-editing.md#the-editor)).
 
 ## Fonts, families, instances and fallback
 

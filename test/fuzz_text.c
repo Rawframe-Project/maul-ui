@@ -279,6 +279,41 @@ static muiResult Key(Scene* scene, Reader* reader, uint8_t a, uint8_t b)
     return result;
 }
 
+// Sets spans over the text from two bytes, overlapping in some: a weight,
+// a color or both. One with an edge inside a character is refused.
+static muiResult SetSpans(Scene* scene, uint8_t a, uint8_t b)
+{
+    muiTextSpan spans[3] = {0};
+    uint32_t count = a % 4;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        spans[i].start = Offset(scene, (uint8_t)(a >> (2 * i)), 0);
+        spans[i].length = 1u + (b >> (2 * i)) % 16;
+        spans[i].style = muiDefaultTextStyle();
+        spans[i].style.weight = i == 1 ? 300.0f : 700.0f;
+        spans[i].mask = i != 2 ? MUI_PROPERTY_BIT(mui_propertyFontWeight)
+                               : MUI_PROPERTY_BIT(mui_propertyTextColor);
+    }
+    return muiTextBlock_SetSpans(scene->service, scene->block, spans, count);
+}
+
+// Every span is of some bytes of the text, whatever edits moved it.
+static void CheckSpans(const Scene* scene)
+{
+    const char* text = nullptr;
+    size_t length = 0;
+    const muiTextSpan* spans = nullptr;
+    uint32_t count = 0;
+    Expect(muiTextBlock_GetText(scene->service, scene->block, &text, &length) == mui_success);
+    Expect(muiTextBlock_GetSpans(scene->service, scene->block, &spans, &count) == mui_success);
+    Expect(count <= MUI_MAX_TEXT_SPANS);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        Expect(spans[i].length != 0 && spans[i].start < length &&
+               spans[i].length <= length - spans[i].start);
+    }
+}
+
 static void Edit(Scene* scene, Reader* reader)
 {
     muiTextService* service = scene->service;
@@ -333,7 +368,8 @@ static void Edit(Scene* scene, Reader* reader)
         break;
     }
     case 8:
-        result = muiTextBlock_EndComposition(service, block);
+        result =
+            b % 4 == 3 ? SetSpans(scene, a, b >> 2) : muiTextBlock_EndComposition(service, block);
         break;
     case 9:
         result = (a & 1) != 0 ? muiTextBlock_Undo(service, block, &changed)
@@ -359,6 +395,7 @@ static void Edit(Scene* scene, Reader* reader)
     }
     }
     Expect(IsAllowed(result));
+    CheckSpans(scene);
 }
 
 // Whether a hit test's rectangle is a box: finite, not negative in size.

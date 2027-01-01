@@ -107,4 +107,5 @@ An input method's composition is shown in the field with `muiTextBlock_Compose` 
 - A maximum length counts what the user sees as characters (grapheme clusters), not bytes.
 - On a single line, a pasted line break becomes a space.
 - Text changed by the program outside the editor empties the undo history.
+- Undo and redo bring text back in the style its [spans](text.md#spans) gave it when it went, as Qt's editor does. Spans the program sets are not an edit: undo takes back the text, not the styling.
 - A screen reader's requests to move the selection or change the text go to `muiPerformTextAccessAction`, which applies them as a paste under the field's rules ([Accessibility](accessibility.md)).

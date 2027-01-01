@@ -524,6 +524,26 @@ static void Undone(World* world)
           "undone");
 }
 
+// The long text with spans, some of it under them selected.
+static void SpannedSelected(World* world)
+{
+    Spanned(world);
+    const muiTextSelection some = {1, {10, mui_affinityDownstream}};
+    CHECK(muiTextBlock_Select(world->service, world->block, some) == mui_success, "selected");
+}
+
+static void SpannedErased(World* world)
+{
+    SpannedSelected(world);
+    CHECK(Erase(world) == mui_success, "erased");
+}
+
+static void SpannedUndone(World* world)
+{
+    SpannedErased(world);
+    CHECK(Undo(world) == mui_success, "undone");
+}
+
 static muiResult Redo(World* world)
 {
     bool changed;
@@ -904,6 +924,9 @@ static const Step s_steps[] = {
     {"muiTextBlock_Erase", Typed, Erase, false},
     {"muiTextBlock_Undo", Typed, Undo, false},
     {"muiTextBlock_Redo", Undone, Redo, false},
+    {"muiTextBlock_Erase of spans", SpannedSelected, Erase, false},
+    {"muiTextBlock_Undo of spans", SpannedErased, Undo, false},
+    {"muiTextBlock_Redo of spans", SpannedUndone, Redo, false},
     {"muiTextBlock_Compose", NULL, Compose, false},
     {"muiTextBlock_Compose over a selection", SelectedAfterTyping, Compose, false},
     {"muiTextBlock_Type over a composition", ComposedAfterTyping, Type, false},

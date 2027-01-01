@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Sirac Ozmen
 //
 // Editing a text block: its rules, its selection, and the edits typing,
-// pasting, deleting, undoing and redoing make, each recorded before the
-// text changes and dropped again if it cannot.
+// pasting and deleting make, what each needs found before the text
+// changes and recorded once it has.
 
 #include "text_editing.h"
 
@@ -40,22 +40,6 @@ static uint32_t Within(const muiTextBlock* block, uint32_t at)
         at--;
     }
     return at;
-}
-
-// The first character start at or after an offset: bytes put beside
-// others can join them into one character around it.
-static uint32_t Onward(const muiTextBlock* block, uint32_t at)
-{
-    while (!muiIsCharacterStart(block, at))
-    {
-        at++;
-    }
-    return at;
-}
-
-static muiTextSelection Collapsed(uint32_t at)
-{
-    return (muiTextSelection){at, {at, mui_affinityDownstream}};
 }
 
 void muiEndPress(muiTextEditing* editing)
@@ -141,7 +125,7 @@ static muiResult TextBlockSetEditing(muiTextService* service, muiTextBlockId blo
     muiClearHistory(editing);
     editing->on = true;
     editing->rules = *rules;
-    editing->selection = Collapsed(block->length);
+    editing->selection = muiCaretAt(block->length);
     editing->preferredX = -1.0f;
     muiEndPress(editing);
     editing->revision = block->revision;
@@ -175,6 +159,8 @@ static muiResult TextBlockClearEditing(muiTextService* service, muiTextBlockId b
     muiClearHistory(editing);
     muiFreeBuffer(&service->allocator, &editing->entries);
     muiFreeBuffer(&service->allocator, &editing->bytes);
+    muiFreeBuffer(&service->allocator, &editing->styles);
+    muiFreeBuffer(&service->allocator, &editing->undoneStyles);
     *editing = (muiTextEditing){0};
     return mui_success;
 }
@@ -285,7 +271,7 @@ static muiResult EndComposing(muiTextService* service, muiTextBlock* block)
     muiResult result = muiComposeOver(service, block, start, end, nullptr, 0, nullptr, 0);
     if (result == mui_success)
     {
-        muiPlaceSelection(block, Collapsed(Onward(block, start)));
+        muiPlaceSelection(block, muiCaretAt(muiNextCharacterStart(block, start)));
         muiEndPress(&block->editing);
         block->editing.revision = block->revision;
     }
@@ -351,29 +337,34 @@ static muiResult Edit(muiTextService* service, muiTextBlock* block, uint32_t sta
         return muiCountText(service, fits);
     }
     const muiTextSelection before =
-        shown != 0 ? Collapsed(muiAfterComposition(block)) : editing->selection;
-    const muiTextEdit edit = {start, end - start, length, 0, before, Collapsed(start + length),
-                              kind};
+        shown != 0 ? muiCaretAt(muiAfterComposition(block)) : editing->selection;
+    muiTextEdit edit = {.start = start,
+                        .removed = end - start,
+                        .inserted = length,
+                        .before = before,
+                        .after = muiCaretAt(start + length),
+                        .kind = kind};
     // The history's room and a copy of the bytes taken out are found
     // first, and the edit recorded once the text has changed, so running
     // out of memory leaves the text and the history as they were.
     // Bytes kept go in again before the text, after the copy.
     size_t scratch = edit.removed + (kept != 0 ? (size_t)kept + length : 0);
     if (!muiReserveEdit(&service->allocator, editing, edit.removed, length) ||
-        !muiReserve(&service->allocator, &service->removedScratch, scratch))
+        !muiReserve(&service->allocator, &service->removedScratch, scratch) ||
+        !muiTakeStyles(service, block, &edit))
     {
         return mui_errorCapacity;
     }
     const char* replacement = CopyAround(service, block, start, end, from, text, length);
     text = replacement + kept;
-    muiResult result =
-        muiReplaceBlockText(service, block, from, end + shown, replacement, (size_t)kept + length);
+    muiResult result = muiReplaceBlockText(service, block, from, end + shown, replacement,
+                                           (size_t)kept + length, kept);
     if (result != mui_success)
     {
         return result;
     }
-    bool recorded =
-        muiRecordEdit(&service->allocator, editing, &edit, service->removedScratch.data, text);
+    bool recorded = muiRecordEdit(&service->allocator, editing, &edit, service->removedScratch.data,
+                                  text, service->pieceScratch.data);
     MUI_ASSERT(recorded);
     (void)recorded;
     // An ill-formed end of what went in can join the bytes after it into
@@ -381,16 +372,16 @@ static muiResult Edit(muiTextService* service, muiTextBlock* block, uint32_t sta
     // caret goes after that character, as typing leaves it after what was
     // typed, and the history keeps that place. The run ends there, as the
     // next edit would not start where this one ended.
-    uint32_t caret = Onward(block, start + length);
+    uint32_t caret = muiNextCharacterStart(block, start + length);
     if (caret != start + length)
     {
         editing->open = 0;
         if (editing->done != 0)
         {
-            ((muiTextEdit*)editing->entries.data)[editing->done - 1].after = Collapsed(caret);
+            ((muiTextEdit*)editing->entries.data)[editing->done - 1].after = muiCaretAt(caret);
         }
     }
-    editing->selection = Collapsed(caret);
+    editing->selection = muiCaretAt(caret);
     MUI_ASSERT(EndsAtCharacters(block, editing->selection));
     editing->preferredX = -1.0f;
     muiEndPress(editing);
@@ -685,122 +676,6 @@ muiResult muiTextBlock_GetSelectedText(const muiTextService* service, muiTextBlo
     return result;
 }
 
-// Undoes or redoes an edit: back to what it removed, or on to what it
-// inserted.
-static muiResult Step(muiTextService* service, muiTextBlockId blockId, bool back, bool* changedOut)
-{
-    if (changedOut != nullptr)
-    {
-        *changedOut = false;
-    }
-    muiTextBlock* block = nullptr;
-    muiResult result = muiEditBlock(service, blockId, &block);
-    muiTextEditing* editing = result == mui_success ? &block->editing : nullptr;
-    if (editing == nullptr || (editing->rules.flags & mui_editReadOnly) != 0 ||
-        block->compositionLength != 0 ||
-        (back ? editing->done == 0 : editing->done == editing->entryCount))
-    {
-        return result;
-    }
-    const muiTextEdit* edit =
-        &((const muiTextEdit*)editing->entries.data)[back ? editing->done - 1 : editing->done];
-    const char* bytes = muiEditBytes(editing, edit);
-    result = back ? muiReplaceBlockText(service, block, edit->start, edit->start + edit->inserted,
-                                        bytes, edit->removed)
-                  : muiReplaceBlockText(service, block, edit->start, edit->start + edit->removed,
-                                        bytes + edit->removed, edit->inserted);
-    if (result != mui_success)
-    {
-        return result;
-    }
-    if (back)
-    {
-        editing->done--;
-    }
-    else
-    {
-        editing->done++;
-    }
-    // The sides of text a composition replaced met only once it went: redone,
-    // their bytes can join into one character around the place kept.
-    muiPlaceSelection(block, back ? edit->before
-                                  : Collapsed(Onward(block, (uint32_t)edit->after.caret.offset)));
-    editing->preferredX = -1.0f;
-    muiEndPress(editing);
-    editing->revision = block->revision;
-    if (changedOut != nullptr)
-    {
-        *changedOut = true;
-    }
-    return mui_success;
-}
-
-muiResult muiUndoText(muiTextService* service, muiTextBlockId blockId, bool* changedOut)
-{
-    return Step(service, blockId, true, changedOut);
-}
-
-static MUI_NOINLINE muiResult TextBlockUndoWorker(muiTextService* service, muiTextBlockId blockId,
-                                                  bool* changedOut)
-{
-    if (muiRefusesBusyText(service))
-    {
-        return mui_errorBusy;
-    }
-    if (changedOut != nullptr)
-    {
-        *changedOut = false;
-    }
-    muiResult status = muiEnterText(service);
-    if (status == mui_success)
-    {
-        status = muiUndoText(service, blockId, changedOut);
-        muiLeaveText(service);
-    }
-    return status;
-}
-
-muiResult muiTextBlock_Undo(muiTextService* service, muiTextBlockId blockId, bool* changedOut)
-{
-    uint64_t floatEnv = muiFloatEnvEnter();
-    muiResult result = TextBlockUndoWorker(service, blockId, changedOut);
-    muiFloatEnvLeave(floatEnv);
-    return result;
-}
-
-muiResult muiRedoText(muiTextService* service, muiTextBlockId blockId, bool* changedOut)
-{
-    return Step(service, blockId, false, changedOut);
-}
-
-static MUI_NOINLINE muiResult TextBlockRedoWorker(muiTextService* service, muiTextBlockId blockId,
-                                                  bool* changedOut)
-{
-    if (muiRefusesBusyText(service))
-    {
-        return mui_errorBusy;
-    }
-    if (changedOut != nullptr)
-    {
-        *changedOut = false;
-    }
-    muiResult status = muiEnterText(service);
-    if (status == mui_success)
-    {
-        status = muiRedoText(service, blockId, changedOut);
-        muiLeaveText(service);
-    }
-    return status;
-}
-
-muiResult muiTextBlock_Redo(muiTextService* service, muiTextBlockId blockId, bool* changedOut)
-{
-    uint64_t floatEnv = muiFloatEnvEnter();
-    muiResult result = TextBlockRedoWorker(service, blockId, changedOut);
-    muiFloatEnvLeave(floatEnv);
-    return result;
-}
-
 static MUI_NOINLINE muiResult TextBlockGetInputPurposeWorker(const muiTextService* service,
                                                              muiTextBlockId blockId,
                                                              muiInputPurpose* purposeOut)
@@ -831,40 +706,6 @@ muiResult muiTextBlock_GetInputPurpose(const muiTextService* service, muiTextBlo
     return result;
 }
 
-static MUI_NOINLINE muiResult TextBlockGetUndoStateWorker(const muiTextService* service,
-                                                          muiTextBlockId blockId, bool* undoOut,
-                                                          bool* redoOut)
-{
-    if (undoOut != nullptr)
-    {
-        *undoOut = false;
-    }
-    if (redoOut != nullptr)
-    {
-        *redoOut = false;
-    }
-    muiTextBlock* block = nullptr;
-    muiResult result = undoOut != nullptr && redoOut != nullptr
-                           ? muiEditingBlock(service, blockId, &block)
-                           : mui_errorInvalid;
-    if (result == mui_success)
-    {
-        bool open = (block->editing.rules.flags & mui_editReadOnly) == 0;
-        *undoOut = open && block->editing.done != 0;
-        *redoOut = open && block->editing.done != block->editing.entryCount;
-    }
-    return result;
-}
-
-muiResult muiTextBlock_GetUndoState(const muiTextService* service, muiTextBlockId blockId,
-                                    bool* undoOut, bool* redoOut)
-{
-    uint64_t floatEnv = muiFloatEnvEnter();
-    muiResult result = TextBlockGetUndoStateWorker(service, blockId, undoOut, redoOut);
-    muiFloatEnvLeave(floatEnv);
-    return result;
-}
-
 // Puts a composition over the selection in one change, the selection's
 // removal recorded as an edit of its own. The history's room and a copy
 // of the removed bytes are found first, so running out of memory leaves
@@ -874,10 +715,14 @@ static muiResult ComposeOverSelection(muiTextService* service, muiTextBlock* blo
                                       const muiCompositionSegment* segments, uint32_t segmentCount)
 {
     muiTextEditing* editing = &block->editing;
-    const muiTextEdit edit = {
-        start, end - start, 0, 0, editing->selection, Collapsed(start), MUI_EDIT_OTHER};
+    muiTextEdit edit = {.start = start,
+                        .removed = end - start,
+                        .before = editing->selection,
+                        .after = muiCaretAt(start),
+                        .kind = MUI_EDIT_OTHER};
     if (!muiReserveEdit(&service->allocator, editing, edit.removed, 0) ||
-        !muiReserve(&service->allocator, &service->removedScratch, edit.removed))
+        !muiReserve(&service->allocator, &service->removedScratch, edit.removed) ||
+        !muiTakeStyles(service, block, &edit))
     {
         return mui_errorCapacity;
     }
@@ -886,8 +731,9 @@ static muiResult ComposeOverSelection(muiTextService* service, muiTextBlock* blo
         muiComposeOver(service, block, start, end, text, length, segments, segmentCount);
     if (result == mui_success)
     {
-        bool recorded = muiRecordEdit(&service->allocator, editing, &edit,
-                                      service->removedScratch.data, nullptr);
+        bool recorded =
+            muiRecordEdit(&service->allocator, editing, &edit, service->removedScratch.data,
+                          nullptr, service->pieceScratch.data);
         MUI_ASSERT(recorded);
         (void)recorded;
         editing->preferredX = -1.0f;
@@ -954,7 +800,8 @@ static muiResult TextBlockCompose(muiTextService* service, muiTextBlockId blockI
     }
     // A caret at the composition's end can be inside a character its last
     // bytes make with those after it: it goes after that character.
-    muiPlaceSelection(block, Collapsed(Onward(block, block->compositionStart + (uint32_t)caret)));
+    muiPlaceSelection(
+        block, muiCaretAt(muiNextCharacterStart(block, block->compositionStart + (uint32_t)caret)));
     muiEndPress(&block->editing);
     block->editing.revision = block->revision;
     if (changedOut != nullptr)

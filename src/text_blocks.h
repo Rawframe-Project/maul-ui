@@ -50,12 +50,25 @@ MUI_NODISCARD static inline bool muiIsCharacterStart(const muiTextBlock* block, 
     return muiIsCharacterStartIn(block->text.data, block->length, at);
 }
 
+// The first character start of a block's text at or after an offset:
+// bytes put beside others can join them into one character around it.
+MUI_NODISCARD static inline uint32_t muiNextCharacterStart(const muiTextBlock* block, uint32_t at)
+{
+    while (!muiIsCharacterStart(block, at))
+    {
+        at++;
+    }
+    return at;
+}
+
 // Replaces the bytes of a block's text from start up to end with a text
 // of length bytes, valid UTF-8 of the block's limit, moving its spans and
 // composition: `mui_success`, `mui_errorInvalid` for a range out of the
 // text or a result past the limit, `mui_errorCapacity` when memory runs
-// out, which keeps the old text.
+// out, which keeps the old text. kept is 0, or where the range starts with
+// the composition, how many bytes after it the new text starts with again,
+// whose spans stay.
 muiResult muiReplaceBlockText(muiTextService* service, muiTextBlock* block, uint32_t start,
-                              uint32_t end, const char* text, size_t length);
+                              uint32_t end, const char* text, size_t length, uint32_t kept);
 
 #endif // MAUL_UI_SRC_TEXT_BLOCKS_H
