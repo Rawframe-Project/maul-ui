@@ -112,7 +112,8 @@ static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasur
 {
     (void)user;
     (void)nodeId;
-    (void)height;
+    CHECK(width.mode != mui_measureExact || height.mode != mui_measureExact,
+          "a size that is decided is not asked");
     float wide = (float)s_characters[hostKey] * 7.0f;
     float first = (float)(s_fills ? 5 * WORD : WORD);
     float space = width.mode == mui_measureMinContent   ? 0.0f

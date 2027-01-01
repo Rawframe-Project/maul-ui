@@ -494,6 +494,15 @@ static void TestLongWordInItsMaximum(void)
     FreeScene(&scene);
 }
 
+// muiMeasureText, never asked with both axes exact, as layout.h promises.
+static muiSize MeasureAsked(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                            muiMeasureAxis height)
+{
+    CHECK(width.mode != mui_measureExact || height.mode != mui_measureExact,
+          "a size that is decided is not asked");
+    return muiMeasureText(user, nodeId, hostKey, width, height);
+}
+
 // Random texts of words of 1 to 15 letters, each with or without a
 // minimum and a maximum width of its own, as the root and in a column or a
 // row that wraps or not and stretches it or not: each box is as wide as
@@ -562,7 +571,10 @@ static void TestBoxesHoldTheirLines(void)
                                           MUI_PROPERTY_BIT(mui_propertyMaxWidth)) == mui_success &&
                   muiNode_MarkContentChanged(scene.context, node) == mui_success,
               "the text's");
-        Layout(&scene, isRoot ? alone : root, space);
+        const muiLayoutInput input = {space, 1000.0f, MeasureAsked, &scene.host,
+                                      0,     NULL,    {0, 0, 0, 0}};
+        CHECK(muiNode_ComputeLayout(scene.context, isRoot ? alone : root, &input) == mui_success,
+              "layout");
         float narrowest = Measure(&scene, node, mui_measureMinContent, 0.0f).width;
         float widest = Measure(&scene, node, mui_measureMaxContent, 0.0f).width;
         // A row's item shrinks to its narrowest, or to a minimum given; a

@@ -252,10 +252,12 @@ static muiSize SizeLeaf(const muiSolver* solver, uint32_t node, const muiSizingI
             across = (muiMeasureAxis){cap, mui_measureAtMost};
         }
         content = AskContent(solver, node, across, input->height);
-        if (across.mode != mui_measureExact && content.width + boxWidth > cap)
+        if (across.mode != mui_measureExact && input->height.mode != mui_measureExact &&
+            content.width + boxWidth > cap)
         {
             // Wider than its maximum all the same, as a long word is: cut
-            // to that, its lines end there, and its height is theirs.
+            // to that, its lines end there, and its height is theirs, unless
+            // it is given.
             content.height = AskContent(solver, node, muiExact(cap), input->height).height;
         }
     }
