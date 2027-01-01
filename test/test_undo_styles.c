@@ -75,6 +75,7 @@ typedef struct Step
     bool known;
 } Step;
 
+// Over a megabyte, more than the stack of a Windows thread: static.
 typedef struct Scene
 {
     muiTextService* service;
@@ -605,7 +606,8 @@ static bool Shows(const Scene* scene, const muiTextSpan* spans, uint32_t count)
 // The bold word of "bold plain" cut across its end, brought back bold.
 static void TestBoldBack(muiTextService* service)
 {
-    Scene scene = {.service = service};
+    static Scene scene;
+    scene.service = service;
     Make(&scene, "bold plain", 10);
     const muiTextSpan bold = Span(0, 4, 700.0f, 0.0f);
     const muiTextSpan left = Span(0, 2, 700.0f, 0.0f);
@@ -623,7 +625,8 @@ static void TestBoldBack(muiTextService* service)
 // erased plain comes back plain inside a span set since.
 static void TestStyledSince(muiTextService* service)
 {
-    Scene scene = {.service = service};
+    static Scene scene;
+    scene.service = service;
     Make(&scene, "ab", 2);
     const muiTextSpan bold = Span(2, 1, 700.0f, 0.0f);
     CHECK(muiTextBlock_Type(service, scene.block, "c", 1, NULL) == mui_success &&
@@ -649,7 +652,8 @@ static void TestStyledSince(muiTextService* service)
 // another between them in the order: joined, they would win over it.
 static void TestOrderKept(muiTextService* service)
 {
-    Scene scene = {.service = service};
+    static Scene scene;
+    scene.service = service;
     Make(&scene, "abcd", 4);
     const muiTextSpan bold = Span(0, 4, 700.0f, 0.0f);
     const muiTextSpan since[] = {Span(1, 1, 700.0f, 0.0f), Span(0, 2, 300.0f, 0.0f),
@@ -672,7 +676,8 @@ static void TestMostSpans(muiTextService* service)
     static muiTextSpan s_spans[MUI_MAX_TEXT_SPANS];
     static char s_text[MUI_MAX_TEXT_SPANS + 4];
     memset(s_text, 'x', sizeof s_text);
-    Scene scene = {.service = service};
+    static Scene scene;
+    scene.service = service;
     Make(&scene, s_text, sizeof s_text);
     CHECK(EraseRange(&scene, 1, 2), "erased plain");
     s_spans[0] = Span(0, 3, 700.0f, 0.0f);
@@ -694,7 +699,8 @@ static void TestMostSpans(muiTextService* service)
 // after the character they make once it is out.
 static void TestJoinedSides(muiTextService* service)
 {
-    Scene scene = {.service = service};
+    static Scene scene;
+    scene.service = service;
     Make(&scene,
          "\xF0\x9F"
          "x"
