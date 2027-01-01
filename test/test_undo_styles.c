@@ -59,16 +59,20 @@ typedef enum Run
 } Run;
 
 // A step of the history: what it took out and put in, each as last seen in
-// the text, and the spans on its other side, those to come back to while
-// none are set after the edit, where the model saw them.
+// the text, and the spans before it and after it. They must come back as
+// they were while none are set after the edit and it starts from the very
+// spans it led to; known is whether the model saw those before it, which a
+// composition shown hides.
 typedef struct Step
 {
     size_t start;
     Bytes removed;
     Bytes inserted;
-    Spans spans;
+    Spans before;
+    Spans after;
     uint32_t set;
-    bool seen;
+    bool exact;
+    bool known;
 } Step;
 
 typedef struct Scene
@@ -83,6 +87,8 @@ typedef struct Scene
     Run open;
     bool spaced;
     bool composing;
+    // Whether the composition took the place of a selection, a step.
+    bool over;
     // How many times spans were set.
     uint32_t set;
 } Scene;
@@ -260,9 +266,19 @@ static bool Record(Scene* scene, size_t start, size_t removed, size_t inserted, 
             memmove(scene->steps, scene->steps + 1, (scene->count - 1) * sizeof(Step));
             scene->count--;
         }
-        scene->steps[scene->count++] = (Step){start, gone, in, *before, scene->set, true};
+        scene->steps[scene->count++] = (Step){.start = start,
+                                              .removed = gone,
+                                              .inserted = in,
+                                              .before = *before,
+                                              .set = scene->set,
+                                              .exact = true,
+                                              .known = true};
     }
     scene->done = scene->count;
+    if (scene->done != 0)
+    {
+        scene->steps[scene->done - 1].after = ReadSpans(scene);
+    }
     scene->open = run;
     scene->text = now;
     return SameBytes(&now, &expected);
@@ -299,7 +315,7 @@ static bool Put(Scene* scene, const char* bytes, bool typed)
     if (composed && scene->done != 0)
     {
         // The spans before it held the composition.
-        scene->steps[scene->done - 1].seen = false;
+        scene->steps[scene->done - 1].known = false;
     }
     scene->spaced = typed && bytes[length - 1] == ' ';
     return well;
@@ -375,11 +391,17 @@ static bool Compose(Scene* scene, const char* bytes)
                 memmove(scene->steps, scene->steps + 1, (scene->count - 1) * sizeof(Step));
                 scene->count--;
             }
-            scene->steps[scene->count++] = (Step){start, gone, none, before, scene->set, true};
+            scene->steps[scene->count++] = (Step){.start = start,
+                                                  .removed = gone,
+                                                  .before = before,
+                                                  .set = scene->set,
+                                                  .exact = true,
+                                                  .known = true};
         }
         scene->done = scene->count;
         scene->text = without;
     }
+    scene->over = scene->composing ? scene->over : removed != 0;
     scene->open = runNone;
     scene->composing = true;
     return well;
@@ -388,13 +410,17 @@ static bool Compose(Scene* scene, const char* bytes)
 static bool GiveUp(Scene* scene)
 {
     bool changed = false;
+    bool composing = scene->composing;
     muiResult result =
         muiTextBlock_Compose(scene->service, scene->block, NULL, 0, 0, NULL, 0, &changed);
-    bool well = result == mui_success && changed == scene->composing;
-    scene->open = scene->composing ? runNone : scene->open;
+    scene->open = composing ? runNone : scene->open;
     scene->composing = false;
+    if (composing && scene->over && scene->done != 0)
+    {
+        scene->steps[scene->done - 1].after = ReadSpans(scene);
+    }
     const Bytes now = Read(scene);
-    return well && SameBytes(&now, &scene->text);
+    return result == mui_success && changed == composing && SameBytes(&now, &scene->text);
 }
 
 static bool Turn(Scene* scene, bool back)
@@ -418,10 +444,14 @@ static bool Turn(Scene* scene, bool back)
     *out = Part(&scene->text, step->start, out->count);
     const Bytes now = Read(scene);
     const Spans spans = ReadSpans(scene);
+    bool exact = step->exact && step->set == scene->set &&
+                 SameSpans(&before, back ? &step->after : &step->before);
     bool well = SameBytes(&now, &expected) &&
-                (step->set != scene->set || !step->seen || SameSpans(&spans, &step->spans));
-    step->spans = before;
-    step->seen = true;
+                (!exact || !step->known || SameSpans(&spans, back ? &step->before : &step->after));
+    step->before = back ? spans : before;
+    step->after = back ? before : spans;
+    step->exact = exact;
+    step->known = true;
     scene->text = now;
     return well;
 }
