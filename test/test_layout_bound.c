@@ -993,9 +993,11 @@ int main(int argc, char** argv)
     // Found by more of them: a popped scroll container measured at the
     // rectangle it left with, not at the size it was laid out at, and a
     // safe-area inset left on the other side by a question asked in the
-    // other direction.
+    // other direction, and the height an aspect ratio gives, held within
+    // limits of the parent's height, which a box laid out alone lacked.
     TestEmptyBoxesMatchFresh(6105, 6105);
     TestEmptyBoxesMatchFresh(121599, 121599);
+    TestEmptyBoxesMatchFresh(42411, 42411);
     TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();

@@ -96,6 +96,16 @@ MUI_NODISCARD static bool BaselineRead(const muiSolver* solver, uint32_t node)
     return false;
 }
 
+// Whether a node was last laid out with percentages below it, or its
+// lines, at the height its aspect ratio gives, and holds that height
+// within limits of its parent's: laid out alone it would not know them.
+MUI_NODISCARD static bool RatioReadsParent(const muiLayoutNode* layout, const muiLayoutCache* old)
+{
+    const muiSizing* sizing = &layout->style.sizing;
+    return (old->finalRatioPercent || old->finalRatioLines) &&
+           (sizing->minHeight.scale != 0.0f || sizing->maxHeight.scale != 0.0f);
+}
+
 // Whether a cleared node answers every query its cache held as it did.
 MUI_NODISCARD static bool Holds(const muiSolver* solver, const Checked* checked)
 {
@@ -103,7 +113,8 @@ MUI_NODISCARD static bool Holds(const muiSolver* solver, const Checked* checked)
     bool filled =
         checked->old.finalEmpty && muiTreeAt(solver->tree, checked->node)->links.firstChild != 0;
     if (filled || checked->old.replaced || !checked->old.finalValid || layout->listed ||
-        layout->popped || BaselineRead(solver, checked->node))
+        layout->popped || RatioReadsParent(layout, &checked->old) ||
+        BaselineRead(solver, checked->node))
     {
         return false;
     }
@@ -163,7 +174,8 @@ static Checked* Shallowest(Bound* bound)
 static void LayOutAlone(const muiSolver* solver, const Checked* checked)
 {
     // Exact on both axes, a node reads no extent of its parent's: limits
-    // and an aspect ratio bear only on a size not given.
+    // and an aspect ratio bear only on a size not given, but for those
+    // RatioReadsParent keeps from here.
     const muiSizingInput input = {
         .width = {checked->old.finalSize.width, mui_measureExact},
         .height = {checked->old.finalSize.height, mui_measureExact},
