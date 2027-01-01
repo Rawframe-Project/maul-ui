@@ -35,10 +35,14 @@
 # the oracle renders content as a child),
 # content (<width>x<height>: host content of that size;
 # <width>x<height>*<count>: that many boxes of that size, words, which wrap
-# greedily into lines, at least one a line).
+# greedily into lines, at least one a line; <width>+<width>...x<height>:
+# words of those widths, the node itself the block they wrap in, as a
+# text's is), image (<width>x<height>: the node is an image of that size,
+# an img in Chrome, which keeps its ratio when one side is given).
 #
 # usage: gen_layout_fixtures.py [--check | --oracle]
 
+import base64
 import glob
 import json
 import os
@@ -108,7 +112,23 @@ def parse_anchor(text):
 
 
 def has_extent(props):
-    return props.get("scroll", "none") != "none" and "content" not in props
+    return props.get("scroll", "none") != "none" and not is_host(props)
+
+
+def is_host(props):
+    return "content" in props or "image" in props
+
+
+def host_content(props):
+    """The node's host content: a width and a height, how many words (0
+    for a box or an image) and, for words that are not alike, each one's
+    width."""
+    box, _, count = props.get("content", props.get("image", "0x0")).partition("*")
+    width, height = box.split("x")
+    widths = width.split("+")
+    if len(widths) > 1:
+        return max(widths, key=float), height, len(widths), widths
+    return width, height, int(count or 0), []
 
 
 def parse_node(text, number):
@@ -132,8 +152,13 @@ def parse_node(text, number):
             if value not in ENUMS[key]:
                 raise CorpusError(f"line {number}: {key} cannot be {value!r}")
         elif key == "content":
-            if not re.match(r"^[0-9.]+x[0-9.]+(\*[1-9][0-9]*)?$", value):
-                raise CorpusError(f"line {number}: content is <width>x<height>[*<count>]")
+            if not re.match(r"^([0-9.]+x[0-9.]+(\*[1-9][0-9]*)?|[0-9.]+(\+[0-9.]+)+x[0-9.]+)$",
+                            value):
+                raise CorpusError(f"line {number}: content is <width>x<height>[*<count>] or "
+                                  "<width>+<width>...x<height>")
+        elif key == "image":
+            if not re.match(r"^[0-9.]+x[0-9.]+$", value):
+                raise CorpusError(f"line {number}: image is <width>x<height>")
         else:
             raise CorpusError(f"line {number}: unknown key {key!r}")
         props[key] = value
@@ -219,7 +244,7 @@ def c_style(props):
     anchor = parse_anchor(get("anchor", "0,0"))
     placement = f"{{{position}, {{{insets}}}, {c_float(anchor[0])}, {c_float(anchor[1])}}}"
     direction = ENUMS["dir"].index(get("dir"))
-    content = 1 if "content" in props else 0
+    content = 1 if is_host(props) else 0
     scroll = ENUMS["scroll"].index(get("scroll"))
     # The safe area is not in the corpus: no node pads by it.
     return (f"{{{{{sizing}}}, {container}, {item}, {edges}, {placement}, {direction}, "
@@ -247,13 +272,16 @@ def generate():
                 raise CorpusError(f"{name}: run --oracle to fill in the expectations")
             out.append(f"static const LayoutFixtureNode s_{name}[] = {{")
             for node in fixture["nodes"]:
-                box, _, words = node["props"].get("content", "0x0").partition("*")
-                content = box.split("x")
+                width, height, words, widths = host_content(node["props"])
+                listed = "NULL"
+                if widths:
+                    listed = "(const float[]){" + ", ".join(c_float(w) for w in widths) + "}"
+                image = "true" if "image" in node["props"] else "false"
                 expected = ", ".join(c_float(v) for v in node["expected"][:4])
                 extent = ", ".join(c_float(v) for v in (node["expected"][4:] or [0, 0]))
                 out.append(f"    {{{node['depth']}, {c_style(node['props'])},")
-                out.append(f"     {{{c_float(content[0])}, {c_float(content[1])}}}, {words or 0}, "
-                           f"{{{expected}}}, {{{extent}}}}},")
+                out.append(f"     {{{c_float(width)}, {c_float(height)}}}, {words}, {listed}, "
+                           f"{image}, {{{expected}}}, {{{extent}}}}},")
             out.append("};")
             out.append("")
             width, height = fixture["available"]
@@ -349,9 +377,22 @@ def fixture_html(fixture):
         resolved = inherited if own == "inherit" else own == "rtl"
         rtl[node["depth"] + 1:] = [resolved]
         content = ""
-        if "content" in node["props"]:
-            box, _, words = node["props"]["content"].partition("*")
-            w, h = box.split("x")
+        style = css_style(node["props"], inherited)
+        w, h, words, widths = host_content(node["props"])
+        if "image" in node["props"]:
+            svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}"/>'
+            source = base64.b64encode(svg.encode()).decode()
+            parts.append(f'<img data-i="{index}" style="display:block;{style}" '
+                         f'src="data:image/svg+xml;base64,{source}">')
+            continue
+        if widths:
+            # The node is the block its words wrap in, as a text's box is:
+            # a flex container around them would let a long word's block
+            # be wider than the node.
+            style += "display:block;font-size:0;line-height:0;"
+            content = "".join(f'<span style="display:inline-block;width:{width}px;'
+                              f'height:{h}px"></span>' for width in widths)
+        elif "content" in node["props"]:
             content = f'<div data-content style="width:{w}px;height:{h}px;flex:none"></div>'
             if words:
                 # Inline blocks in a block with no strut: lines exactly as
@@ -363,8 +404,7 @@ def fixture_html(fixture):
                 content = ('<div data-content style="display:block;flex:0 1 auto;align-self:start;'
                            'font-size:0;line-height:0">'
                            + word * int(words) + "</div>")
-        parts.append(f'<div data-i="{index}" style="{css_style(node["props"], inherited)}">'
-                     f'{content}')
+        parts.append(f'<div data-i="{index}" style="{style}">{content}')
         stack.append(node["depth"])
     parts.extend("</div>" for _ in stack)
     return "".join(parts)

@@ -56,6 +56,8 @@ The values are in `muiLayoutStyle` (`maul-ui/layout.h`), set on a node or throug
 
 A node whose `content` is `mui_contentHost` is sized by the program. The layout input names a measure function, called inside `muiNode_ComputeLayout` with the node, its host key and the constraint on each axis, and a baseline function for nodes aligned by baseline. The text component provides both for text ([Text](text.md)).
 
+An image's node should be given its aspect ratio too, `layout.sizing.aspectRatio`, width over height. The library does not know that what a function measures is an image: with the ratio, a maximum height also makes the image narrower and a minimum width also makes it higher, as a browser does; without it the limit moves one side alone. The ratio is the border box's, so an image that keeps it exactly has no padding of its own.
+
 The library caches what a function answered and asks again only when the node or its content changed. When the content changes outside the library's view, such as a new string or a reloaded image, `muiNode_MarkContentChanged` has the node measured and painted again at the next frame, and its siblings move if its size changes.
 
 A measure function that cannot measure now, as when its memory ran out, answers NaN for the width or the height; a baseline function answers +infinity. The node is laid out as empty for this frame, the answer is not kept, `muiNode_ComputeLayout` returns `mui_errorCapacity`, and the next layout asks again. The text component answers so when it runs out of memory.
