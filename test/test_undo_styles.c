@@ -6,8 +6,8 @@
 // keeps each byte with the style it shows. An edit, an undo or a redo must
 // leave every byte it does not touch in its style, and a byte brought back
 // must have the style it had when it went, whatever spans were set in
-// between. Where none were, the spans are the very ones there were, in
-// their order.
+// between. Where none were since the edit, the spans are the very ones
+// there were, in their order.
 
 #include "test_harness.h"
 
@@ -60,7 +60,7 @@ typedef enum Run
 
 // A step of the history: what it took out and put in, each as last seen in
 // the text, and the spans on its other side, those to come back to while
-// none are set.
+// none are set after the edit, where the model saw them.
 typedef struct Step
 {
     size_t start;
@@ -68,6 +68,7 @@ typedef struct Step
     Bytes inserted;
     Spans spans;
     uint32_t set;
+    bool seen;
 } Step;
 
 typedef struct Scene
@@ -259,7 +260,7 @@ static bool Record(Scene* scene, size_t start, size_t removed, size_t inserted, 
             memmove(scene->steps, scene->steps + 1, (scene->count - 1) * sizeof(Step));
             scene->count--;
         }
-        scene->steps[scene->count++] = (Step){start, gone, in, *before, scene->set};
+        scene->steps[scene->count++] = (Step){start, gone, in, *before, scene->set, true};
     }
     scene->done = scene->count;
     scene->open = run;
@@ -298,7 +299,7 @@ static bool Put(Scene* scene, const char* bytes, bool typed)
     if (composed && scene->done != 0)
     {
         // The spans before it held the composition.
-        scene->steps[scene->done - 1].set = UINT32_MAX;
+        scene->steps[scene->done - 1].seen = false;
     }
     scene->spaced = typed && bytes[length - 1] == ' ';
     return well;
@@ -374,7 +375,7 @@ static bool Compose(Scene* scene, const char* bytes)
                 memmove(scene->steps, scene->steps + 1, (scene->count - 1) * sizeof(Step));
                 scene->count--;
             }
-            scene->steps[scene->count++] = (Step){start, gone, none, before, scene->set};
+            scene->steps[scene->count++] = (Step){start, gone, none, before, scene->set, true};
         }
         scene->done = scene->count;
         scene->text = without;
@@ -417,10 +418,10 @@ static bool Turn(Scene* scene, bool back)
     *out = Part(&scene->text, step->start, out->count);
     const Bytes now = Read(scene);
     const Spans spans = ReadSpans(scene);
-    bool well =
-        SameBytes(&now, &expected) && (step->set != scene->set || SameSpans(&spans, &step->spans));
+    bool well = SameBytes(&now, &expected) &&
+                (step->set != scene->set || !step->seen || SameSpans(&spans, &step->spans));
     step->spans = before;
-    step->set = scene->set;
+    step->seen = true;
     scene->text = now;
     return well;
 }
@@ -611,8 +612,26 @@ static void TestStyledSince(muiTextService* service)
               muiTextBlock_Undo(service, scene.block, NULL) == mui_success &&
               Shows(&scene, sides, 2),
           "and plain between the bold");
-    CHECK(muiTextBlock_Redo(service, scene.block, NULL) == mui_success && Shows(&scene, &all, 1),
-          "one span again without it");
+    CHECK(muiDestroyTextBlock(service, scene.block) == mui_success, "gone");
+}
+
+// Text brought back between two sides that would be one span, but for
+// another between them in the order: joined, they would win over it.
+static void TestOrderKept(muiTextService* service)
+{
+    Scene scene = {.service = service};
+    Make(&scene, "abcd", 4);
+    const muiTextSpan bold = Span(0, 4, 700.0f, 0.0f);
+    const muiTextSpan since[] = {Span(1, 1, 700.0f, 0.0f), Span(0, 2, 300.0f, 0.0f),
+                                 Span(0, 1, 700.0f, 0.0f)};
+    const muiTextSpan back[] = {Span(3, 1, 700.0f, 0.0f), Span(0, 1, 300.0f, 0.0f),
+                                Span(3, 1, 300.0f, 0.0f), Span(0, 3, 700.0f, 0.0f)};
+    CHECK(muiTextBlock_SetSpans(service, scene.block, &bold, 1) == mui_success &&
+              EraseRange(&scene, 1, 3) &&
+              muiTextBlock_SetSpans(service, scene.block, since, 3) == mui_success &&
+              muiTextBlock_Undo(service, scene.block, NULL) == mui_success &&
+              Shows(&scene, back, 4),
+          "the d still light");
     CHECK(muiDestroyTextBlock(service, scene.block) == mui_success, "gone");
 }
 
@@ -670,6 +689,7 @@ int main(void)
     CHECK(muiCreateTextService(&def, &service) == mui_success, "service");
     TestBoldBack(service);
     TestStyledSince(service);
+    TestOrderKept(service);
     TestMostSpans(service);
     TestJoinedSides(service);
     for (uint32_t run = 1; run <= RUNS && s_failures < 8; run++)

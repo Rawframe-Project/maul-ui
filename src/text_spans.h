@@ -16,9 +16,7 @@
 
 // A span's part over a range of text: span as it lies from the range's
 // start, index the span's place among the block's, and whether the span
-// went on before the range and after it. Over a range of no bytes a span
-// around it leaves a piece of none, so that its two sides are one span
-// again once text between them that is not of it goes.
+// went on before the range and after it.
 typedef struct muiTextPiece
 {
     muiTextSpan span;

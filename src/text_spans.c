@@ -62,7 +62,7 @@ uint32_t muiTakePieces(const muiTextSpan* spans, uint32_t count, uint32_t start,
                        muiTextPiece* pieces)
 {
     uint32_t taken = 0;
-    for (uint32_t i = 0; i < count; i++)
+    for (uint32_t i = 0; start < end && i < count; i++)
     {
         uint32_t first = (uint32_t)spans[i].start;
         uint32_t last = End(&spans[i]);
@@ -167,6 +167,18 @@ static uint32_t Find(const Joining* joining, const muiTextSpan* like, uint32_t a
     return i;
 }
 
+// Whether no span still to take lies between two in the order.
+MUI_NODISCARD static bool AreNext(const Joining* joining, uint32_t a, uint32_t b)
+{
+    uint32_t i = (a < b ? a : b) + 1;
+    uint32_t last = a < b ? b : a;
+    while (i < last && joining->spans[i].length == 0)
+    {
+        i++;
+    }
+    return i == last;
+}
+
 static void WriteNext(Joining* joining)
 {
     const muiTextSpan* span = &joining->spans[joining->next++];
@@ -178,7 +190,8 @@ static void WriteNext(Joining* joining)
 
 // Writes a piece over the range from start up to end, joined to the span
 // that ends where the range starts, the one that starts where it ends, or
-// both, where its own went on. One over no bytes only joins the two.
+// both, where its own went on and nothing lies between them in the order:
+// joined over a span between, one of them would win over it, or no longer.
 static void WritePiece(Joining* joining, const muiTextPiece* piece, uint32_t start, uint32_t end)
 {
     while (joining->next < joining->count && joining->written < piece->index)
@@ -188,9 +201,9 @@ static void WritePiece(Joining* joining, const muiTextPiece* piece, uint32_t sta
     uint32_t count = joining->count;
     uint32_t left = piece->before ? Find(joining, &piece->span, start, true) : count;
     uint32_t right = piece->after ? Find(joining, &piece->span, end, false) : count;
-    if (start == end && (left == count || right == count))
+    if (left != count && right != count && !AreNext(joining, left, right))
     {
-        return;
+        right = count;
     }
     uint32_t first = start + (uint32_t)piece->span.start;
     uint32_t last = start + End(&piece->span);
