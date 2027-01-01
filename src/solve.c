@@ -464,7 +464,10 @@ void muiMeasureExtentAbove(const muiSolver* solver, uint32_t root, uint32_t node
         {
             // Nothing painted reads the extent, and a draw list takes the
             // offsets as it is built.
-            MeasureExtent(solver, at, (muiSize){layout->rect.width, layout->rect.height},
+            // At the size it was laid out at: a popped node keeps the
+            // rectangle it left with, which may be smaller.
+            const muiSize drawn = {layout->rect.width, layout->rect.height};
+            MeasureExtent(solver, at, layout->cache.finalValid ? layout->cache.finalSize : drawn,
                           layout->rtl, true);
             return;
         }
@@ -707,6 +710,14 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
             cache->finalSize.width == input->width.size &&
             cache->finalSize.height == input->height.size)
         {
+            // A query since may have asked it in another direction, which
+            // leaves its safe area's padding on the other side.
+            const muiLayoutStyle* kept = &solver->nodes[node - 1].style;
+            if (kept->safeArea != 0)
+            {
+                solver->paddings[node - 1] =
+                    muiPaddingOf(kept, &solver->safeArea, muiIsRtl(kept, input->rtl));
+            }
             return cache->finalSize;
         }
     }
