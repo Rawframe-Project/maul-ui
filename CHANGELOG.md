@@ -10,6 +10,26 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.7.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.6.0...v1.7.0) (2027-01-01)
+
+
+### Added
+
+* **virtual:** keep rows in place in very long lists ([#584](https://github.com/Rawframe-Project/maul-ui/issues/584)) ([2481c5d](https://github.com/Rawframe-Project/maul-ui/commit/2481c5dd12a837a44ac8397da679d9393ed2146b)), refs [#576](https://github.com/Rawframe-Project/maul-ui/issues/576)
+
+
+### Fixed
+
+* **edit:** bring styles back with undone text ([#586](https://github.com/Rawframe-Project/maul-ui/issues/586)) ([f125738](https://github.com/Rawframe-Project/maul-ui/commit/f125738b6c67acc11ad358e48e5fe8b0ee19baac)), refs [#582](https://github.com/Rawframe-Project/maul-ui/issues/582)
+* **edit:** keep the caret on a character's start after a redo ([#581](https://github.com/Rawframe-Project/maul-ui/issues/581)) ([de36bf3](https://github.com/Rawframe-Project/maul-ui/commit/de36bf35eecc29748699cd8145e89cba0f3458dd))
+* **layout:** lay a parent out again when an empty item is filled ([#588](https://github.com/Rawframe-Project/maul-ui/issues/588)) ([35aab16](https://github.com/Rawframe-Project/maul-ui/commit/35aab16e87d8cf81be7f7a7701bb6da3ac66845f))
+* **window:** take Maul Window 0.18.6 ([#587](https://github.com/Rawframe-Project/maul-ui/issues/587)) ([9399ae5](https://github.com/Rawframe-Project/maul-ui/commit/9399ae5ef6de21e52413c58a70bdda5c2c10fb22))
+
+
+### Changed
+
+* **virtual:** build a list's sums from the edited item on ([#585](https://github.com/Rawframe-Project/maul-ui/issues/585)) ([e21969c](https://github.com/Rawframe-Project/maul-ui/commit/e21969cfe1ff914644ecf9b1f4efb70c132fae38)), refs [#579](https://github.com/Rawframe-Project/maul-ui/issues/579)
+
 ## [1.6.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.5.0...v1.6.0) (2026-12-31)
 
 A long list no longer fights the finger. When a player flicked up through
