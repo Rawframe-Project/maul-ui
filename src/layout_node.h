@@ -70,6 +70,10 @@ typedef struct muiCacheEntry
     muiSizingInput input;
     muiSize size;
     bool valid;
+    // Whether a maximum cut the width, the node's own or one below it: the
+    // size of the maximum, not of what fits, so it answers no smaller
+    // space (src/solve.c).
+    bool cut;
 } muiCacheEntry;
 
 enum

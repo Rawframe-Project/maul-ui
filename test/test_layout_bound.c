@@ -1054,6 +1054,8 @@ int main(int argc, char** argv)
     TestEmptyBoxesMatchFresh(6105, 6105);
     TestEmptyBoxesMatchFresh(121599, 121599);
     TestEmptyBoxesMatchFresh(42411, 42411);
+    // A width a maximum cut, once given again to a smaller space.
+    TestEmptyBoxesMatchFresh(492018, 492018);
     TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();

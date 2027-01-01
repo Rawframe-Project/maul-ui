@@ -539,6 +539,7 @@ static void SizeCross(muiFlexFrame* frame)
         float outer = muiClampSize(total + frame->boxCross, frame->crossLimits.minimum,
                                    frame->crossLimits.maximum, frame->boxCross);
         frame->innerCross = outer - frame->boxCross;
+        *frame->solver->cuts += !frame->row && frame->innerCross < total ? 1u : 0u;
         frame->clamped = frame->multiLine && frame->innerCross < total;
     }
     uint32_t first = muiFirstFlowChild(frame->solver->tree, frame->solver->nodes, frame->node);

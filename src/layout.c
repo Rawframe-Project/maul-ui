@@ -212,6 +212,7 @@ static void SolveChanged(muiContext* context, uint32_t root, const muiLayoutInpu
     {
         return;
     }
+    uint32_t cuts = 0;
     muiSolver solver = {
         .tree = &context->tree,
         .nodes = context->layout,
@@ -225,6 +226,7 @@ static void SolveChanged(muiContext* context, uint32_t root, const muiLayoutInpu
         .painted = context->draw.states,
         .scrolls = context->scrolls,
         .work = &context->work,
+        .cuts = &cuts,
         .paddings = context->paddings,
         .safeArea = input->safeArea,
         .unmeasured = unmeasured,

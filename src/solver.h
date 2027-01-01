@@ -56,6 +56,9 @@ struct muiSolver
     muiSides safeArea;
     // Where sizes solved and measure calls are counted.
     muiWorkCounts* work;
+    // Widths a maximum cut, counted so that an answer knows whether one
+    // went into it (muiCacheEntry.cut).
+    uint32_t* cuts;
     // Where host content that could not be measured is counted.
     uint32_t* unmeasured;
 };

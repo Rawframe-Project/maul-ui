@@ -33,9 +33,11 @@ MUI_NODISCARD static bool IsSized(muiMeasureMode mode)
 // what an unshrunk sizing gave; a max-content size that fits the new
 // space; or a smaller space the old size still fits. The two that take a
 // content size for an exact or limited one hold only while it is the
-// content's own (loose).
+// content's own (loose), and no space is answered by a size a maximum
+// cut: in a smaller one the content may end its lines elsewhere, and
+// then need less than the maximum.
 MUI_NODISCARD static bool AxisAnswers(muiMeasureAxis next, muiMeasureAxis old, float result,
-                                      bool loose)
+                                      bool loose, bool cut)
 {
     if (next.mode == old.mode && (!IsSized(next.mode) || next.size == old.size))
     {
@@ -49,7 +51,7 @@ MUI_NODISCARD static bool AxisAnswers(muiMeasureAxis next, muiMeasureAxis old, f
     {
         bool fitsMaxContent = loose && old.mode == mui_measureMaxContent;
         bool stricter = old.mode == mui_measureAtMost && next.size < old.size;
-        return (fitsMaxContent || stricter) && result <= next.size;
+        return !cut && (fitsMaxContent || stricter) && result <= next.size;
     }
     return false;
 }
@@ -134,8 +136,10 @@ static const muiCacheEntry* FindCached(const muiSolver* solver, uint32_t node,
             entry->input.ratioPercent == input->ratioPercent &&
             entry->input.ratioLines == input->ratioLines &&
             (!keyLoose || entry->input.looseHeight == input->looseHeight) &&
-            AxisAnswers(input->width, entry->input.width, entry->size.width, (loose & 1u) != 0) &&
-            AxisAnswers(input->height, entry->input.height, entry->size.height, (loose & 2u) != 0))
+            AxisAnswers(input->width, entry->input.width, entry->size.width, (loose & 1u) != 0,
+                        entry->cut) &&
+            AxisAnswers(input->height, entry->input.height, entry->size.height, (loose & 2u) != 0,
+                        false))
         {
             return entry;
         }
@@ -143,10 +147,11 @@ static const muiCacheEntry* FindCached(const muiSolver* solver, uint32_t node,
     return nullptr;
 }
 
-static void StoreCached(muiLayoutCache* cache, const muiSizingInput* input, muiSize size)
+static void StoreCached(muiLayoutCache* cache, const muiSizingInput* input, muiSize size, bool cut)
 {
     cache->replaced = cache->replaced || cache->entries[cache->next].valid;
-    cache->entries[cache->next] = (muiCacheEntry){.input = *input, .size = size, .valid = true};
+    cache->entries[cache->next] =
+        (muiCacheEntry){.input = *input, .size = size, .valid = true, .cut = cut};
     cache->next = (uint8_t)((cache->next + 1) % MUI_CACHE_ENTRIES);
 }
 
@@ -638,8 +643,10 @@ static void ApplyAspectRatio(const muiSolver* solver, uint32_t node, muiSizingIn
         const muiLayoutStyle* style = &solver->nodes[node - 1].style;
         float box = muiBoxSum(&solver->paddings[node - 1], style, false);
         float size = ContentAnswer(solver, node, input).width;
-        size = muiMin(muiMax(size, muiMax(height.minimum, box) * ratio),
-                      muiAxisCeiling(&height, box) * ratio);
+        size = muiMax(size, muiMax(height.minimum, box) * ratio);
+        float ceiling = muiAxisCeiling(&height, box) * ratio;
+        *solver->cuts += size > muiMin(ceiling, width.maximum) ? 1u : 0u;
+        size = muiMin(size, ceiling);
         size = muiClampSize(size, width.minimum, width.maximum,
                             muiBoxSum(&solver->paddings[node - 1], style, true));
         input->width = muiExact(size);
@@ -723,10 +730,12 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
         const muiCacheEntry* hit = FindCached(solver, node, input);
         if (hit != nullptr)
         {
+            *solver->cuts += hit->cut ? 1u : 0u;
             return hit->size;
         }
     }
     solver->work->sizeCount++;
+    const uint32_t cuts = *solver->cuts;
     const muiLayoutStyle* style = &solver->nodes[node - 1].style;
     muiSizingInput own = OwnDirection(style, input);
     // Its padding with the safe area, in its direction, which its own
@@ -765,7 +774,7 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
         // A query may ask in another direction than the node is laid out
         // in, and the node, or one below it, may then keep its layout.
         solver->paddings[node - 1] = found;
-        StoreCached(cache, input, size);
+        StoreCached(cache, input, size, *solver->cuts != cuts);
     }
     return size;
 }
