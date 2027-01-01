@@ -870,7 +870,8 @@ static void TestFreeHeightLimitsNothing(void)
     static const float heights[] = {60.0f, 600.0f, 60.0f};
     for (size_t i = 0; i < sizeof heights / sizeof heights[0]; i++)
     {
-        const muiLayoutInput input = {600.0f, heights[i], MeasureImage, NULL, 0, NULL, {0}};
+        const muiLayoutInput input = {600.0f, heights[i], MeasureImage, NULL,
+                                      0,      NULL,       {0, 0, 0, 0}};
         CHECK(muiNode_ComputeLayout(tree.context, tree.nodes[0], &input) == mui_success,
               "laid out");
         muiRect row = muiNode_GetRect(tree.context, tree.nodes[0]);
