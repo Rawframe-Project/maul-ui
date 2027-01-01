@@ -121,6 +121,8 @@ void muiReleaseTextBlock(const muiAllocator* allocator, muiTextBlock* block)
                             &block->runs,
                             &block->editing.entries,
                             &block->editing.bytes,
+                            &block->editing.styles,
+                            &block->editing.undoneStyles,
                             &block->accessLines,
                             &block->accessWords.words,
                             &block->accessLineBoxes,

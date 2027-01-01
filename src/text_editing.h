@@ -40,6 +40,12 @@ muiResult muiEditBlock(muiTextService* service, muiTextBlockId blockId, muiTextB
 // unless the service is NULL.
 muiResult muiRefuseEdit(muiTextService* service);
 
+// A selection of nothing, the caret at an offset.
+MUI_NODISCARD static inline muiTextSelection muiCaretAt(uint32_t at)
+{
+    return (muiTextSelection){at, {at, mui_affinityDownstream}};
+}
+
 // Ends a press's gesture: what a drag extends from is the selection's
 // anchor, a cluster at a time. Called wherever the selection is placed
 // or the text changes by anything but the press and its drags.

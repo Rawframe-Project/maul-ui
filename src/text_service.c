@@ -142,6 +142,10 @@ static void Release(muiTextService* service)
     muiFreeBuffer(&service->allocator, &service->hitBoxes);
     muiFreeBuffer(&service->allocator, &service->editScratch);
     muiFreeBuffer(&service->allocator, &service->removedScratch);
+    muiFreeBuffer(&service->allocator, &service->spanScratch);
+    muiFreeBuffer(&service->allocator, &service->clearedScratch);
+    muiFreeBuffer(&service->allocator, &service->joinedScratch);
+    muiFreeBuffer(&service->allocator, &service->pieceScratch);
     muiFreeBuffer(&service->allocator, &service->fieldSegments);
     muiFreeBuffer(&service->allocator, &service->fieldPieces);
     muiFreeBuffer(&service->allocator, &service->fieldOrigins);

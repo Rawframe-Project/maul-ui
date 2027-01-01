@@ -8,10 +8,14 @@
 // did: a run of either goes back whole, as AppKit's does. Edits are kept
 // in order, their bytes in one buffer in the same order, so dropping the
 // oldest or what was undone moves no other edit's bytes but by a shift.
+// The pieces of spans over what the edits done removed are in order too,
+// and those over what the edits undone inserted in the other, as undo
+// takes an edit's from the end of the one and redo from the other's.
 
 #include "text_history.h"
 
 #include "invariant.h"
+#include "text_service.h"
 
 #include "maul-unicode/encoding.h"
 #include "maul-unicode/properties.h"
@@ -24,6 +28,8 @@ void muiClearHistory(muiTextEditing* editing)
     editing->entryCount = 0;
     editing->done = 0;
     editing->byteCount = 0;
+    editing->styleCount = 0;
+    editing->undoneCount = 0;
     editing->open = 0;
 }
 
@@ -104,6 +110,13 @@ static void DropOldest(muiTextEditing* editing)
     muiTextEdit* entries = editing->entries.data;
     // Dropped only from a full history whose edits are all done.
     MUI_ASSERT(editing->entryCount != 0 && editing->done == editing->entryCount);
+    uint32_t styles = entries[0].styles;
+    if (styles != 0)
+    {
+        muiTextPiece* pieces = editing->styles.data;
+        editing->styleCount -= styles;
+        memmove(pieces, pieces + styles, editing->styleCount * sizeof *pieces);
+    }
     size_t shift = (size_t)entries[0].removed + entries[0].inserted;
     char* bytes = editing->bytes.data;
     memmove(bytes, bytes + shift, editing->byteCount - shift);
@@ -114,6 +127,19 @@ static void DropOldest(muiTextEditing* editing)
     for (uint32_t i = 0; i < editing->entryCount; i++)
     {
         entries[i].bytes -= shift;
+    }
+}
+
+// Adds the pieces of the last edit done after the others', muiTakeStyles
+// having made room.
+static void AddStyles(muiTextEditing* editing, const muiTextPiece* pieces, uint32_t count)
+{
+    if (count != 0)
+    {
+        MUI_ASSERT(((size_t)editing->styleCount + count) * sizeof *pieces <= editing->styles.bytes);
+        memcpy((muiTextPiece*)editing->styles.data + editing->styleCount, pieces,
+               count * sizeof *pieces);
+        editing->styleCount += count;
     }
 }
 
@@ -155,7 +181,7 @@ bool muiReserveEdit(const muiAllocator* allocator, muiTextEditing* editing, uint
 }
 
 bool muiRecordEdit(const muiAllocator* allocator, muiTextEditing* editing, const muiTextEdit* edit,
-                   const char* removed, const char* inserted)
+                   const char* removed, const char* inserted, const muiTextPiece* pieces)
 {
     // What was undone goes.
     uint32_t done = editing->done;
@@ -177,6 +203,7 @@ bool muiRecordEdit(const muiAllocator* allocator, muiTextEditing* editing, const
     }
     editing->entryCount = done;
     editing->byteCount = kept;
+    editing->undoneCount = 0;
     muiTextEdit* last = done != 0 ? &entries[done - 1] : nullptr;
     bool joins =
         last != nullptr && editing->open == edit->kind && Continues(editing, last, edit, inserted);
@@ -185,6 +212,13 @@ bool muiRecordEdit(const muiAllocator* allocator, muiTextEditing* editing, const
     if (joins)
     {
         Join(editing, last, edit, removed, inserted);
+        if (edit->kind != MUI_EDIT_TYPING)
+        {
+            // The pieces are the whole run's.
+            editing->styleCount -= last->styles;
+            AddStyles(editing, pieces, edit->styles);
+            last->styles = edit->styles;
+        }
         return true;
     }
     if (editing->entryCount == editing->rules.undoLimit)
@@ -208,5 +242,73 @@ bool muiRecordEdit(const muiAllocator* allocator, muiTextEditing* editing, const
     }
     editing->byteCount += (size_t)edit->removed + edit->inserted;
     editing->done = editing->entryCount;
+    AddStyles(editing, pieces, edit->styles);
     return true;
+}
+
+bool muiCopySpans(muiTextService* service, const muiTextBlock* block, uint32_t pieceCount)
+{
+    const muiAllocator* allocator = &service->allocator;
+    uint32_t count = block->spanCount;
+    uint32_t room = muiPutRoom(count, pieceCount);
+    if (!muiReserveItems(allocator, &service->spanScratch, count, 0, sizeof(muiTextSpan)) ||
+        !muiReserveItems(allocator, &service->clearedScratch, 2 * (uint64_t)count, 0,
+                         sizeof(muiTextSpan)) ||
+        !muiReserveItems(allocator, &service->joinedScratch, room, 0, sizeof(muiTextSpan)) ||
+        !muiReserveItems(allocator, &service->pieceScratch, room, 0, sizeof(muiTextPiece)))
+    {
+        return false;
+    }
+    if (count != 0)
+    {
+        memcpy(service->spanScratch.data, block->spans.data, count * sizeof(muiTextSpan));
+    }
+    return true;
+}
+
+bool muiTakeStyles(muiTextService* service, muiTextBlock* block, muiTextEdit* edit)
+{
+    const muiAllocator* allocator = &service->allocator;
+    muiTextEditing* editing = &block->editing;
+    const muiTextEdit* last = editing->done != 0
+                                  ? &((const muiTextEdit*)editing->entries.data)[editing->done - 1]
+                                  : nullptr;
+    // A deletion that goes on with a run takes the run's pieces anew, from
+    // the spans as they were before it.
+    bool joins = last != nullptr && editing->open == edit->kind &&
+                 (edit->kind == MUI_EDIT_BACKWARD || edit->kind == MUI_EDIT_FORWARD);
+    uint32_t back = joins ? last->styles : 0;
+    uint32_t count = block->spanCount;
+    edit->styles = 0;
+    if (editing->rules.undoLimit == 0 || edit->removed == 0 || (count == 0 && back == 0))
+    {
+        return true;
+    }
+    if (!muiCopySpans(service, block, back))
+    {
+        return false;
+    }
+    muiTextSpan* spans = service->spanScratch.data;
+    if (block->compositionLength != 0)
+    {
+        uint32_t composition = block->compositionStart;
+        count = muiMoveSpans(spans, count, composition, composition + block->compositionLength, 0);
+    }
+    uint32_t start = edit->start;
+    uint32_t removed = edit->removed;
+    if (joins)
+    {
+        uint32_t end = last->start + last->removed;
+        count = muiMoveSpans(spans, count, last->start, last->start, last->removed);
+        count = muiPutPieces(spans, count, last->start, end,
+                             (const muiTextPiece*)editing->styles.data + editing->styleCount - back,
+                             back, service->clearedScratch.data, service->joinedScratch.data);
+        spans = service->joinedScratch.data;
+        start = start < last->start ? start : last->start;
+        removed += last->removed;
+    }
+    edit->styles = muiTakePieces(spans, count, start, start + removed, service->pieceScratch.data);
+    return muiReserveItems(allocator, &editing->styles,
+                           (uint64_t)editing->styleCount + edit->styles, editing->styleCount,
+                           sizeof(muiTextPiece));
 }

@@ -112,7 +112,9 @@ typedef struct muiTextItem
 
 // An edit undo keeps: the bytes from start, removed long, became the
 // inserted bytes; both are in the history's bytes from bytes, removed
-// first. The selections before and after it, and what made it.
+// first. The selections before and after it, and what made it. styles is
+// how many pieces of spans its text that is not in the block had, what it
+// removed or, undone, what it inserted.
 typedef struct muiTextEdit
 {
     uint32_t start;
@@ -124,6 +126,7 @@ typedef struct muiTextEdit
     muiTextSelection before;
     muiTextSelection after;
     uint8_t kind;
+    uint32_t styles;
 } muiTextEdit;
 
 // A block's editing state: its rules, its selection, the x vertical
@@ -131,7 +134,9 @@ typedef struct muiTextEdit
 // for drags, and its history: entryCount muiTextEdit, done of them not
 // undone, over byteCount bytes; the kind of the last edit while typing
 // or deleting may still join it, else 0; the text's revision it last
-// saw.
+// saw. The edits' pieces of spans (src/text_spans.h) are styleCount
+// muiTextPiece in order for those done, and undoneCount for those undone,
+// the next to redo last.
 typedef struct muiTextEditing
 {
     bool on;
@@ -150,6 +155,10 @@ typedef struct muiTextEditing
     uint32_t done;
     muiBuffer bytes;
     size_t byteCount;
+    muiBuffer styles;
+    uint32_t styleCount;
+    muiBuffer undoneStyles;
+    uint32_t undoneCount;
     uint8_t open;
     uint64_t revision;
 } muiTextEditing;

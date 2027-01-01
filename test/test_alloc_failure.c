@@ -524,6 +524,26 @@ static void Undone(World* world)
           "undone");
 }
 
+// The long text with spans, some of it under them selected.
+static void SpannedSelected(World* world)
+{
+    Spanned(world);
+    const muiTextSelection some = {1, {10, mui_affinityDownstream}};
+    CHECK(muiTextBlock_Select(world->service, world->block, some) == mui_success, "selected");
+}
+
+static void SpannedErased(World* world)
+{
+    SpannedSelected(world);
+    CHECK(Erase(world) == mui_success, "erased");
+}
+
+static void SpannedUndone(World* world)
+{
+    SpannedErased(world);
+    CHECK(Undo(world) == mui_success, "undone");
+}
+
 static muiResult Redo(World* world)
 {
     bool changed;
@@ -904,6 +924,9 @@ static const Step s_steps[] = {
     {"muiTextBlock_Erase", Typed, Erase, false},
     {"muiTextBlock_Undo", Typed, Undo, false},
     {"muiTextBlock_Redo", Undone, Redo, false},
+    {"muiTextBlock_Erase of spans", SpannedSelected, Erase, false},
+    {"muiTextBlock_Undo of spans", SpannedErased, Undo, false},
+    {"muiTextBlock_Redo of spans", SpannedUndone, Redo, false},
     {"muiTextBlock_Compose", NULL, Compose, false},
     {"muiTextBlock_Compose over a selection", SelectedAfterTyping, Compose, false},
     {"muiTextBlock_Type over a composition", ComposedAfterTyping, Type, false},
@@ -960,8 +983,8 @@ static const Step s_steps[] = {
     {"muiGlyphAtlas_GetGlyphMultiField", NULL, AtlasGetMultiField, false},
 };
 
-// What the step could change: the block's text, selection, history and
-// composition.
+// What the step could change: the block's text, spans, selection, history
+// and composition.
 static uint64_t Digest(const World* world)
 {
     const char* text = NULL;
@@ -988,6 +1011,16 @@ static uint64_t Digest(const World* world)
     (void)muiTextBlock_GetComposition(world->service, world->block, &start, &shown);
     hash = (hash ^ start) * 1099511628211u;
     hash = (hash ^ shown) * 1099511628211u;
+    const muiTextSpan* spans = NULL;
+    uint32_t count = 0;
+    (void)muiTextBlock_GetSpans(world->service, world->block, &spans, &count);
+    hash = (hash ^ count) * 1099511628211u;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        hash = (hash ^ spans[i].start) * 1099511628211u;
+        hash = (hash ^ spans[i].length) * 1099511628211u;
+        hash = (hash ^ (uint64_t)spans[i].style.size.offset) * 1099511628211u;
+    }
     return hash;
 }
 

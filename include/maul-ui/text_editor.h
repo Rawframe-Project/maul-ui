@@ -310,6 +310,11 @@ extern "C"
 
     /// Undoes an editing block's last edit, the selection back as it was
     /// before it; nothing on a read-only block or during a composition.
+    /// Text that comes back, on redo too, has the style its spans gave it
+    /// when it went, whatever muiTextBlock_SetSpans set since, and joins the
+    /// spans it was part of; styles set with that call are not themselves
+    /// undone. Where a block would hold more than MUI_MAX_TEXT_SPANS, its
+    /// spans only move with the text.
     ///
     /// @param service     The service.
     /// @param blockId     The block.

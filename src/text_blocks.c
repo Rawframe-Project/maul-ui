@@ -16,6 +16,7 @@
 #include "text_block.h"
 #include "text_entry.h"
 #include "text_service.h"
+#include "text_spans.h"
 
 #include "maul-ui/text_block.h"
 #include "maul-ui/text_edit.h"
@@ -223,44 +224,10 @@ bool muiRemakeBlockText(muiTextService* service, muiTextBlock* block, const char
     return fits;
 }
 
-// Where a position goes when the bytes from start up to end become
-// length bytes: before, it stays; after, it moves by the change; inside,
-// to the new text's end for a span's start and to the range's start for
-// its end.
-static uint32_t Moved(uint32_t at, uint32_t start, uint32_t end, uint32_t length, bool isStart)
-{
-    if (at < end && at > start)
-    {
-        return isStart ? start + length : start;
-    }
-    if (isStart ? at >= end : at > start)
-    {
-        return at - (end - start) + length;
-    }
-    return at;
-}
-
-// Moves a block's spans for a replaced range, dropping those left empty.
+// Moves a block's spans for a replaced range.
 static void MoveSpans(muiTextBlock* block, uint32_t start, uint32_t end, uint32_t length)
 {
-    muiTextSpan* spans = block->spans.data;
-    uint32_t kept = 0;
-    for (uint32_t i = 0; i < block->spanCount; i++)
-    {
-        muiTextSpan span = spans[i];
-        uint32_t first = Moved((uint32_t)span.start, start, end, length, true);
-        uint32_t last = Moved((uint32_t)(span.start + span.length), start, end, length, false);
-        // A span lay within the old text, so it ends within the new one,
-        // whose length the block holds by now.
-        MUI_ASSERT(last <= block->length);
-        if (last > first)
-        {
-            span.start = first;
-            span.length = last - first;
-            spans[kept++] = span;
-        }
-    }
-    block->spanCount = kept;
+    block->spanCount = muiMoveSpans(block->spans.data, block->spanCount, start, end, length);
 }
 
 // Marks paragraphs from up to to (in the new text) stale after bytes
@@ -349,7 +316,7 @@ static muiResult TextBlockReplace(muiTextService* service, muiTextBlockId blockI
     {
         return mui_errorStale;
     }
-    return muiReplaceBlockText(service, block, start, end, text, length);
+    return muiReplaceBlockText(service, block, start, end, text, length, 0);
 }
 
 static MUI_NOINLINE muiResult TextBlockReplaceWorker(muiTextService* service,
@@ -392,7 +359,7 @@ muiResult muiBlockTextStatus(const muiTextBlock* block, uint32_t start, uint32_t
 }
 
 muiResult muiReplaceBlockText(muiTextService* service, muiTextBlock* block, uint32_t start,
-                              uint32_t end, const char* text, size_t length)
+                              uint32_t end, const char* text, size_t length, uint32_t kept)
 {
     muiResult fits = muiBlockTextStatus(block, start, end, length);
     if (fits != mui_success)
@@ -403,9 +370,19 @@ muiResult muiReplaceBlockText(muiTextService* service, muiTextBlock* block, uint
     {
         return mui_errorCapacity;
     }
-    MoveSpans(block, start, end, (uint32_t)length);
     // A composition after the range moves with it; one it overlaps ends.
     uint32_t compositionEnd = block->compositionStart + block->compositionLength;
+    if (kept != 0)
+    {
+        // The composition goes, and the bytes kept after it stay.
+        MUI_ASSERT(start == block->compositionStart && compositionEnd + kept <= end);
+        MoveSpans(block, start, compositionEnd, 0);
+        MoveSpans(block, start + kept, end - block->compositionLength, (uint32_t)length - kept);
+    }
+    else
+    {
+        MoveSpans(block, start, end, (uint32_t)length);
+    }
     if (end <= block->compositionStart)
     {
         block->compositionStart = block->compositionStart - (end - start) + (uint32_t)length;
