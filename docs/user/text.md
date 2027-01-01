@@ -110,6 +110,34 @@ static muiResult FrameWithText(muiContext* context, muiTextService* service, mui
 
 A label in a column 120 wide takes one line for "Hello" and wraps a longer text onto as many lines as it needs, at the break opportunities Unicode gives, its height growing. In a box sized by its content, a text that wraps is as wide as the space it may have, as in a browser, and a shorter one as wide as itself. Each line's glyphs reach the draw list as glyph runs, in their font and size ([Drawing](drawing.md)).
 
+A chat bubble or a tooltip may want to hug its lines instead. Its text is then measured by a function of the program's own, which the one it hands to layout calls for the nodes that want it. It measures a text that wraps some twenty times, so keep it to those:
+
+```c
+// Measures a text as wide as its widest line where it wraps, not as the
+// space it may have, so that a box around it hugs its lines.
+static muiSize MeasureHugging(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                              muiMeasureAxis height)
+{
+    muiSize size = muiMeasureText(user, nodeId, hostKey, width, height);
+    if (width.mode != mui_measureAtMost || size.width < width.size)
+    {
+        return size;
+    }
+    // The narrowest width of as many lines, in whole units.
+    float low = 0.0f;
+    float high = width.size;
+    for (int i = 0; i < 24; i++)
+    {
+        muiMeasureAxis middle = {(low + high) * 0.5f, mui_measureAtMost};
+        bool taller = muiMeasureText(user, nodeId, hostKey, middle, height).height > size.height;
+        low = taller ? middle.size : low;
+        high = taller ? high : middle.size;
+    }
+    width.size = fminf(ceilf(high), width.size);
+    return muiMeasureText(user, nodeId, hostKey, width, height);
+}
+```
+
 A block's text is the program's to change. The context does not watch it: marking the node's content changed has it measured and painted again, and its siblings move if its size changes.
 
 ```c

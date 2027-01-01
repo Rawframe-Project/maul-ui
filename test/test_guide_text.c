@@ -23,6 +23,7 @@
 #include "maul-ui/text_editor.h"
 #include "maul-ui/text_style.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "liberation_sans.inc"
@@ -98,6 +99,32 @@ static muiResult FrameWithText(muiContext* context, muiTextService* service, mui
     const muiDrawInput draw = {1, 1.0f, muiPaintText, &host};
     muiResult result = muiNode_ComputeLayout(context, root, &layout);
     return result == mui_success ? muiNode_BuildDrawList(context, root, &draw) : result;
+}
+
+// Section 5: a box that hugs its text.
+
+// Measures a text as wide as its widest line where it wraps, not as the
+// space it may have, so that a box around it hugs its lines.
+static muiSize MeasureHugging(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                              muiMeasureAxis height)
+{
+    muiSize size = muiMeasureText(user, nodeId, hostKey, width, height);
+    if (width.mode != mui_measureAtMost || size.width < width.size)
+    {
+        return size;
+    }
+    // The narrowest width of as many lines, in whole units.
+    float low = 0.0f;
+    float high = width.size;
+    for (int i = 0; i < 24; i++)
+    {
+        muiMeasureAxis middle = {(low + high) * 0.5f, mui_measureAtMost};
+        bool taller = muiMeasureText(user, nodeId, hostKey, middle, height).height > size.height;
+        low = taller ? middle.size : low;
+        high = taller ? high : middle.size;
+    }
+    width.size = fminf(ceilf(high), width.size);
+    return muiMeasureText(user, nodeId, hostKey, width, height);
 }
 
 // Section 5: changing a text.
@@ -267,6 +294,34 @@ static muiEvent Key(muiKeyCode code, muiKey key, muiModifiers modifiers)
     return event;
 }
 
+// A label's text in at most 120 units: as wide as that, or hugged,
+// narrower, with as many lines, one unit less making it taller; a long
+// word keeps its own width.
+static void TestHugging(muiContext* context, muiTextService* service, muiNodeId label,
+                        muiTextBlockId block)
+{
+    muiTextHost host = {service, context};
+    const uint64_t key = muiTextBlock_GetKey(block);
+    const muiMeasureAxis space = {120.0f, mui_measureAtMost};
+    const muiMeasureAxis open = {0.0f, mui_measureMaxContent};
+    muiSize filled = muiMeasureText(&host, label, key, space, open);
+    muiSize hugged = MeasureHugging(&host, label, key, space, open);
+    CHECK(filled.width == 120.0f && hugged.width < 120.0f && hugged.width == floorf(hugged.width) &&
+              hugged.height == filled.height,
+          "as many lines in a narrower box");
+    const muiMeasureAxis same = {hugged.width, mui_measureAtMost};
+    const muiMeasureAxis less = {hugged.width - 1.0f, mui_measureAtMost};
+    CHECK(MeasureHugging(&host, label, key, same, open).width == hugged.width &&
+              muiMeasureText(&host, label, key, less, open).height > hugged.height,
+          "the narrowest of them");
+    CHECK(SetLabel(context, service, label, block, "Incomprehensibilities, a b") == mui_success,
+          "a long word");
+    const muiMeasureAxis narrow = {60.0f, mui_measureAtMost};
+    muiSize word = muiMeasureText(&host, label, key, narrow, open);
+    CHECK(word.width > 60.0f && MeasureHugging(&host, label, key, narrow, open).width == word.width,
+          "as wide as the word");
+}
+
 static void TestField(muiContext* context, muiTextService* service, muiNodeId root)
 {
     enum
@@ -358,6 +413,7 @@ int main(void)
               FrameWithText(context, service, root, 800.0f, 600.0f) == mui_success &&
               Runs(context, &glyphs) >= 3,
           "a bold word its own run");
+    TestHugging(context, service, label, block);
     TestField(context, service, root);
     TestAtlas(context, service);
     muiDestroyContext(context);

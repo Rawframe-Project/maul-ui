@@ -54,10 +54,17 @@ static muiSize MeasureText(void* user, muiNodeId nodeId, uint64_t hostKey, muiMe
     }
     // Text that wraps takes the space it may have, wherever its lines end
     // in it, and a word longer than that its own (CSS Sizing 3
-    // fit-content, as Chrome and Firefox).
+    // fit-content, as Chrome and Firefox). Its height is then that of its
+    // lines at the word's width, where more words may fit on one.
     if (wraps && width.mode == mui_measureAtMost)
     {
-        widest = muiMax(widest, width.size);
+        float longest = widest;
+        if (longest > width.size &&
+            !muiMeasureLines(&paragraph, mui_breakWrap, longest, &widest, &tall, &wraps))
+        {
+            return (muiSize){NAN, NAN};
+        }
+        widest = muiMax(longest, width.size);
     }
     return (muiSize){width.mode == mui_measureExact ? width.size : widest, tall};
 }

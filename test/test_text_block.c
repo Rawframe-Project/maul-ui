@@ -439,6 +439,7 @@ static void TestWrappedWidth(void)
         {"aaaa\nbbbb cccc", 90.0f, 20.0f, "both fit again"},
         {"aaaaaaaaaaaa bb", 120.0f, 20.0f, "a word wider than the row"},
         {"aaaaaaaaaaaa", 120.0f, 10.0f, "that word alone"},
+        {"aaaaaaaaaaaa bb cccccccc", 120.0f, 20.0f, "the lines of that word's width"},
         {"aaaa bbbbb ", 100.0f, 10.0f, "a space that hangs wraps nothing"},
     };
     Scene scene = MakeScene(NULL);
