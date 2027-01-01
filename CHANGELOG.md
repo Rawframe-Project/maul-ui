@@ -10,6 +10,108 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.8.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.1...v1.8.0) (2027-01-02)
+
+3,200 random layouts were rendered in Chrome 160 and laid out by 1.7.1, as it
+was released, and by 1.8.0. 1.7.1 got 432 wrong that 1.8.0 gets right, and
+none is the other way. They were laid out in spaces from 10 to 3840 wide,
+with words of different lengths, stood in for by boxes, and with images. 298
+differ from Chrome in both: 254 are images with a limit or with two opposite
+insets, and in all others but one Firefox differs from Chrome too. What a
+program can do about the images is in
+[Where it parts from Chrome](https://github.com/Rawframe-Project/maul-ui/blob/v1.8.0/docs/internals/layout.md#where-it-parts-from-chrome).
+
+Nearly all of them are text that wraps: it now takes the width it may have,
+as in Chrome and Firefox. A box sized by its text was as wide as the text's
+widest line, so its width hung on where the lines happened to end, and a
+centered paragraph was centered in that narrower box.
+
+**You will see it first at the box itself.** Its background, its border
+and the area that can be pressed are as wide as the space once the text
+wraps, so a chat bubble or a tooltip with a maximum width no longer hugs
+its lines.
+
+No function or type changes. As a minor release it has an ABI version of
+its own.
+
+**What an application does:**
+
+- **Every program:** compile it again with the new headers, as for every
+  minor release: an object made with a def of 1.7 is refused with
+  `mui_errorVersion`.
+- **If a box should hug its text:** measure that text with a function of
+  the program's own. The
+  [guide](https://github.com/Rawframe-Project/maul-ui/blob/v1.8.0/docs/user/text.md)
+  has its code, `MeasureHugging`.
+- **If an image should fit the surface:** give the root a height, or the
+  image a maximum one. The height that is free no longer scales it.
+- **If an image has a minimum or maximum size:** set its node's
+  `aspectRatio` too, as was needed before. Without it the limit changes one
+  side alone, where a browser changes both.
+- **If it calls `muiMeasureText` itself** with a width of at most some
+  size: text that wraps answers that size, where it answered its widest
+  line.
+
+**Which results change:**
+
+Text that wraps in a box sized by its content. In a column 100 wide, with
+lines of 90 and 40:
+
+| | 1.7.1 | 1.8.0 |
+|---|---|---|
+| The box | 90 wide | 100 wide |
+| Where centered lines begin | 0 and 25 | 5 and 30 |
+| Where lines aligned to the end, or right to left, begin | 0 and 50 | 10 and 60 |
+| The box where the column centers it, and its text with it | at 5 | at 0 |
+| The box where the column sets it at the end | at 10 | at 0 |
+
+Wrapped text in a box with a maximum width of 161, whose widest line is
+147:
+
+| Free width | 1.7.1 | 1.8.0 |
+|---|---|---|
+| 390 | 161 | 161 |
+| 163 | 147 | 161 |
+| 390, measured by a host's own function that answers the widest line | 161 | 147 |
+
+- Such a function is now asked for at most the box's maximum, where it was
+  asked for more or without a limit.
+- Text with a word longer than its space, in a box sized by it: the box is
+  lower where more words fit beside each other at the long word's width.
+- Content measured by the program that answers wider than its own maximum
+  width: it is asked for its height at that maximum, so an image that keeps
+  its ratio may become lower.
+- Content whose width follows its height, such as an image, in a root with
+  an automatic height, or in rows alone below it: it is asked at an open
+  height, where it was asked for at most the free one. Its measure function
+  gets `mui_measureMaxContent`, as it did in a column, with a size of 0 that
+  means nothing.
+
+Text on one line, text in a box with a width of its own and text stretched
+by its column keep their layout. Styles, line breaks at a given width,
+glyph images and motion curves are those of 1.7.1.
+
+### Changed
+
+- Text: text that wraps, in a box sized by it, is as wide as the space it
+  may have, or as its longest word
+  ([#598](https://github.com/Rawframe-Project/maul-ui/pull/598)).
+
+### Fixed
+
+- Layout: a box with a maximum width gives one width whatever larger space
+  is free, and whatever space it had before
+  ([#592](https://github.com/Rawframe-Project/maul-ui/issues/592),
+  [#598](https://github.com/Rawframe-Project/maul-ui/pull/598)).
+- Text: a box around text with a word longer than its space is as high as
+  the lines drawn in it. It could have an empty line at its bottom
+  ([#599](https://github.com/Rawframe-Project/maul-ui/issues/599),
+  [#600](https://github.com/Rawframe-Project/maul-ui/pull/600)).
+- Layout: the height that is free around a root no longer limits what is
+  in it
+  ([#597](https://github.com/Rawframe-Project/maul-ui/issues/597),
+  [#601](https://github.com/Rawframe-Project/maul-ui/pull/601)).
+
 ## [1.7.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.0...v1.7.1) (2027-01-01)
 
 Three rare layout faults are mended. In each, a layout that solved only
