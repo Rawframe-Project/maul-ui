@@ -10,6 +10,13 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.7.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.0...v1.7.1) (2027-01-01)
+
+
+### Fixed
+
+* **layout:** give three rare edits the layout a whole solve gives ([#593](https://github.com/Rawframe-Project/maul-ui/issues/593)) ([e1da8f5](https://github.com/Rawframe-Project/maul-ui/commit/e1da8f58c41e9e295ea3f6fb3a1243e1a75a4378)), refs [#589](https://github.com/Rawframe-Project/maul-ui/issues/589) [#590](https://github.com/Rawframe-Project/maul-ui/issues/590) [#591](https://github.com/Rawframe-Project/maul-ui/issues/591)
+
 ## [1.7.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.6.0...v1.7.0) (2027-01-01)
 
 A list can now be as long as you like. Far down a very long one, rows used
