@@ -710,14 +710,6 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
             cache->finalSize.width == input->width.size &&
             cache->finalSize.height == input->height.size)
         {
-            // A query since may have asked it in another direction, which
-            // leaves its safe area's padding on the other side.
-            const muiLayoutStyle* kept = &solver->nodes[node - 1].style;
-            if (kept->safeArea != 0)
-            {
-                solver->paddings[node - 1] =
-                    muiPaddingOf(kept, &solver->safeArea, muiIsRtl(kept, input->rtl));
-            }
             return cache->finalSize;
         }
     }
@@ -738,7 +730,8 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
     const muiLayoutStyle* style = &solver->nodes[node - 1].style;
     muiSizingInput own = OwnDirection(style, input);
     // Its padding with the safe area, in its direction, which its own
-    // sizing reads and later readers find beside it.
+    // sizing reads and, once it is laid out, later readers find beside it.
+    const muiEdges found = solver->paddings[node - 1];
     solver->paddings[node - 1] = muiPaddingOf(style, &solver->safeArea, own.rtl);
     if (!own.contentOnly)
     {
@@ -769,6 +762,9 @@ muiSize muiSolveNode(const muiSolver* solver, uint32_t node, const muiSizingInpu
     }
     else
     {
+        // A query may ask in another direction than the node is laid out
+        // in, and the node, or one below it, may then keep its layout.
+        solver->paddings[node - 1] = found;
         StoreCached(cache, input, size);
     }
     return size;
