@@ -8,7 +8,8 @@
 // and no baseline is read through it, it is laid out alone at its last
 // size and its parent is left as it is. When one does not, its parent is
 // cleared and checked the same way, up to the root, which the whole solve
-// then takes.
+// then takes. Of an empty node a parent reads the size without asking
+// (src/flex_item.c), so one that was empty and is not now never holds.
 
 #include "layout_bound.h"
 
@@ -99,8 +100,10 @@ MUI_NODISCARD static bool BaselineRead(const muiSolver* solver, uint32_t node)
 MUI_NODISCARD static bool Holds(const muiSolver* solver, const Checked* checked)
 {
     const muiLayoutNode* layout = &solver->nodes[checked->node - 1];
-    if (checked->old.replaced || !checked->old.finalValid || layout->listed || layout->popped ||
-        BaselineRead(solver, checked->node))
+    bool filled =
+        checked->old.finalEmpty && muiTreeAt(solver->tree, checked->node)->links.firstChild != 0;
+    if (filled || checked->old.replaced || !checked->old.finalValid || layout->listed ||
+        layout->popped || BaselineRead(solver, checked->node))
     {
         return false;
     }
