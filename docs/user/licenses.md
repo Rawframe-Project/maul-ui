@@ -37,9 +37,9 @@ A program that ships Maul UI with text carries their license texts (`freetype/`,
 
 With the text component off, the library contains none of these three. The library contains no font: fonts are the program's, under their own licenses.
 
-The reference renderer links [Maul RHI](https://github.com/Rawframe-Project/maul-rhi) 0.52.1, under the MIT license, and the window glue [Maul Window](https://github.com/Rawframe-Project/maul-window) 0.18.5, under it too. Maul RHI's allocator of GPU memory follows Matt Conte's TLSF, so a program with the renderer also carries the BSD 3-Clause text in [Maul RHI's LICENSES/](https://github.com/Rawframe-Project/maul-rhi/blob/v0.52.1/LICENSES/BSD-3-Clause-tlsf.txt).
+The reference renderer links [Maul RHI](https://github.com/Rawframe-Project/maul-rhi) 0.52.1, under the MIT license, and the window glue [Maul Window](https://github.com/Rawframe-Project/maul-window) 0.18.6, under it too. Maul RHI's allocator of GPU memory follows Matt Conte's TLSF, so a program with the renderer also carries the BSD 3-Clause text in [Maul RHI's LICENSES/](https://github.com/Rawframe-Project/maul-rhi/blob/v0.52.1/LICENSES/BSD-3-Clause-tlsf.txt).
 
-Maul Window follows other projects' code too, so a program with the glue also carries these texts of [Maul Window's LICENSES/](https://github.com/Rawframe-Project/maul-window/tree/v0.18.5/LICENSES):
+Maul Window follows other projects' code too, so a program with the glue also carries these texts of [Maul Window's LICENSES/](https://github.com/Rawframe-Project/maul-window/tree/v0.18.6/LICENSES):
 
 - `Zlib-SDL.txt` on every platform but the web;
 - `Apache-2.0-android.txt` and `BSD-3-Clause-chromium.txt` on Android;
