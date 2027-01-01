@@ -316,7 +316,9 @@ extern "C"
         // The content box is exactly size.
         mui_measureExact = 0,
         // The content fits within size where it can, as text wraps to a
-        // width.
+        // width. Content that wraps may answer size, as browsers' text and
+        // muiMeasureText do, or its widest line, and a box sized by it is
+        // then as wide.
         mui_measureAtMost = 1,
         // The content at its widest: size is unused.
         mui_measureMaxContent = 2,

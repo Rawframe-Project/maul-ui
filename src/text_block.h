@@ -183,13 +183,14 @@ typedef struct muiStale
 // layouts: count muiTextLine and, per line, its glyphs' width (float),
 // the widest of them, for the text of length bytes, the block's whole
 // shaping numbered shaping (0 none), a line scale of size and spacing,
-// and, wrapping, a width.
+// and, wrapping, a width; wraps of the lines end where the width ran out.
 typedef struct muiLineCache
 {
     muiBuffer lines;
     muiBuffer widths;
     uint32_t count;
     uint32_t length;
+    uint32_t wraps;
     uint64_t shaping;
     float size;
     float spacing;

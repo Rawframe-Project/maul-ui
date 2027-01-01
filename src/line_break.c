@@ -75,7 +75,7 @@ typedef struct Lines
     uint32_t count;
 } Lines;
 
-static void Emit(Lines* out, uint32_t start, uint32_t next)
+static void Emit(Lines* out, uint32_t start, uint32_t next, uint32_t wraps)
 {
     // A line runs from where the last one ended to an opportunity after
     // it, the opportunities' offsets rising, or is the empty one after a
@@ -86,7 +86,8 @@ static void Emit(Lines* out, uint32_t start, uint32_t next)
         uint32_t end = VisibleEnd(out->block->text.data, start, next);
         // Its place down the paragraph comes after breaking.
         out->lines[out->count] = (muiTextLine){
-            start, end, next, muiTextWidth(out->block, out->scale, start, end), 0.0f, 0.0f, 0.0f};
+            start, end,  next, wraps, muiTextWidth(out->block, out->scale, start, end),
+            0.0f,  0.0f, 0.0f};
     }
     out->count++;
 }
@@ -139,14 +140,14 @@ uint32_t muiBreakLinesWithin(const muiTextBlock* block, const muiLineScale* scal
         if (mode == mui_breakWrap && fits &&
             muiTextWidth(block, scale, start, VisibleEnd(text, start, offset)) > limit)
         {
-            Emit(&out, start, fit);
+            Emit(&out, start, fit, 1);
             start = fit;
             fits = false;
             continue;
         }
         if (mandatory || mode == mui_breakEvery)
         {
-            Emit(&out, start, offset);
+            Emit(&out, start, offset, 0);
             start = offset;
             fits = false;
         }
@@ -160,7 +161,7 @@ uint32_t muiBreakLinesWithin(const muiTextBlock* block, const muiLineScale* scal
     // A last line break leaves an empty line after it.
     if (to == block->length && block->length != 0 && BreakBefore(text, 0, block->length) != 0)
     {
-        Emit(&out, block->length, block->length);
+        Emit(&out, block->length, block->length, 0);
     }
     return out.count;
 }

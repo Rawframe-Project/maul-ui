@@ -40,6 +40,8 @@ typedef struct muiTextLine
     uint32_t start;
     uint32_t end;
     uint32_t next;
+    // 1 where the width ended the line, 0 where the text did.
+    uint32_t wraps;
     float width;
     // Where the line lies down the paragraph: its top, its height and its
     // baseline, from the paragraph's top (src/text_paragraph.c).

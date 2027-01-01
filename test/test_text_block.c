@@ -418,6 +418,81 @@ static void TestKeptWords(void)
     FreeScene(&scene);
 }
 
+// Text in a box sized by its content, in a row 100 wide: the box is as
+// wide as the text where that fits, as the row where the text wraps, and
+// as its longest word where that is wider, and it grows and shrinks with
+// edits that make the text wrap or fit again. Its own line breaks wrap
+// nothing.
+static void TestWrappedWidth(void)
+{
+    static const struct
+    {
+        const char* text;
+        float width;
+        float height;
+        const char* what;
+    } texts[] = {
+        {"ab cd", 50.0f, 10.0f, "one line"},
+        {"aaaa bbbb cccc", 100.0f, 20.0f, "wrapped"},
+        {"aaaa\nbbb", 40.0f, 20.0f, "two paragraphs that fit"},
+        {"aaaa\nbbbb cccc dddd", 100.0f, 30.0f, "one that fits and one that wraps"},
+        {"aaaa\nbbbb cccc", 90.0f, 20.0f, "both fit again"},
+        {"aaaaaaaaaaaa bb", 120.0f, 20.0f, "a word wider than the row"},
+        {"aaaaaaaaaaaa", 120.0f, 10.0f, "that word alone"},
+        {"aaaa bbbbb ", 100.0f, 10.0f, "a space that hangs wraps nothing"},
+    };
+    Scene scene = MakeScene(NULL);
+    muiTextBlockId block = {0, 0};
+    muiTextBlockDef def = muiDefaultTextBlockDef();
+    CHECK(muiCreateTextBlock(scene.service, &def, &block) == mui_success, "block");
+    // Read for its style alone: the block is measured by its key.
+    muiNodeId node = AddText(&scene, s_nullNode, "");
+    for (size_t i = 0; i < sizeof texts / sizeof texts[0]; i++)
+    {
+        CHECK(muiTextBlock_SetText(scene.service, block, texts[i].text, strlen(texts[i].text)) ==
+                  mui_success,
+              "a text");
+        muiSize size = muiMeasureText(&scene.host, node, muiTextBlock_GetKey(block),
+                                      (muiMeasureAxis){100.0f, mui_measureAtMost},
+                                      (muiMeasureAxis){0.0f, mui_measureMaxContent});
+        CHECK(SameSize(size, texts[i].width, texts[i].height), texts[i].what);
+    }
+    FreeScene(&scene);
+}
+
+// A centered paragraph in a box sized by it, in a column 100 wide that does
+// not stretch it: the box is as wide as the column, and each line is
+// centered in that, as browsers show it. The box was once 90 wide, as its
+// first line, and the lines began at 0 and 25.
+static void TestCenteredInItsBox(void)
+{
+    Scene scene = MakeScene(NULL);
+    muiNodeDef def = muiDefaultNodeDef();
+    muiNodeId column = s_nullNode;
+    CHECK(muiCreateNode(scene.context, &def, &column) == mui_success, "a column");
+    muiLayoutStyle layout = muiDefaultLayoutStyle();
+    layout.container.direction = mui_flexColumn;
+    layout.container.alignItems = mui_alignStart;
+    layout.sizing.width = (muiDimension){0.0f, 100.0f, mui_dimensionValue};
+    CHECK(muiNode_SetLayoutValues(scene.context, column, &layout,
+                                  MUI_PROPERTY_BIT(mui_propertyFlexDirection) |
+                                      MUI_PROPERTY_BIT(mui_propertyAlignItems) |
+                                      MUI_PROPERTY_BIT(mui_propertyWidth)) == mui_success,
+          "its style");
+    muiNodeId text = AddText(&scene, column, "aaaa bbbb cccc");
+    muiTextStyle style = muiDefaultTextStyle();
+    style.align = mui_textAlignCenter;
+    SetText(&scene, text, style, ALIGN);
+    Layout(&scene, column, 1000.0f);
+    muiRect box = muiNode_GetRect(scene.context, text);
+    CHECK(box.width == 100.0f && box.height == 20.0f, "as wide as the column, two lines");
+    muiDrawList list = Paint(&scene, column);
+    CHECK(list.commandCount == 2 && list.glyphCount > 9 && list.glyphs[0].x == 5.0f &&
+              list.glyphs[list.commands[1].glyphRun.firstGlyph].x == 30.0f,
+          "each line centered in the box");
+    FreeScene(&scene);
+}
+
 static void TestMeasuring(void)
 {
     Scene scene = MakeScene(NULL);
@@ -427,7 +502,8 @@ static void TestMeasuring(void)
           "max-content: one line of five ems");
     CHECK(SameSize(Measure(&scene, node, mui_measureMinContent, 0.0f), 20.0f, 20.0f),
           "min-content: a line a word, the space hanging");
-    CHECK(SameSize(Measure(&scene, node, mui_measureAtMost, 35.0f), 20.0f, 20.0f), "wrapped at 35");
+    CHECK(SameSize(Measure(&scene, node, mui_measureAtMost, 35.0f), 35.0f, 20.0f),
+          "wrapped at 35, as wide as that");
     CHECK(SameSize(Measure(&scene, node, mui_measureAtMost, 50.0f), 50.0f, 10.0f), "fits at 50");
     CHECK(SameSize(Measure(&scene, node, mui_measureExact, 35.0f), 35.0f, 20.0f),
           "an exact width is the width");
@@ -686,7 +762,7 @@ static void TestKeptLines(void)
     // again.
     Layout(&scene, kept, 100.0f);
     muiSize before = Measure(&scene, kept, mui_measureAtMost, 100.0f);
-    CHECK(SameSize(before, 90.0f, 30.0f), "two words, then one, then the last paragraph");
+    CHECK(SameSize(before, 100.0f, 30.0f), "two words, then one, then the last paragraph");
     muiTextStyle style = muiDefaultTextStyle();
     style.size = (muiDimension){0.0f, 20.0f, mui_dimensionValue};
     SetText(&scene, kept, style, SIZE);
@@ -696,7 +772,7 @@ static void TestKeptLines(void)
     Layout(&scene, fresh, 1000.0f);
     muiSize after = Measure(&scene, kept, mui_measureAtMost, 100.0f);
     muiSize first = Measure(&scene, fresh, mui_measureAtMost, 100.0f);
-    CHECK(SameSize(after, 80.0f, 80.0f) && SameSize(after, first.width, first.height),
+    CHECK(SameSize(after, 100.0f, 80.0f) && SameSize(after, first.width, first.height),
           "a word a line at size 20, as a block given it first");
     style.letterSpacing = (muiDimension){0.0f, 5.0f, mui_dimensionValue};
     SetText(&scene, kept, style, SIZE | SPACING);
@@ -882,8 +958,8 @@ static void TestUnsafeBreaks(void)
     Layout(&scene, kerned, 100000.0f);
     CHECK(SameSize(Measure(&scene, kerned, mui_measureMaxContent, 0.0f), 1300.0f, 1000.0f),
           "kerned on one line");
-    CHECK(SameSize(Measure(&scene, kerned, mui_measureAtMost, 1000.0f), 900.0f, 2000.0f),
-          "broken after the hyphen: 600 and 300");
+    CHECK(SameSize(Measure(&scene, kerned, mui_measureAtMost, 1000.0f), 1000.0f, 2000.0f),
+          "broken after the hyphen");
     muiTextStyle style = muiDefaultTextStyle();
     style.align = mui_textAlignEnd;
     SetText(&scene, kerned, style, ALIGN);
@@ -905,8 +981,8 @@ static void TestUnsafeBreaks(void)
     CHECK(list.commandCount == 2 && list.glyphCount == 2 && list.glyphs[1].id == 5 &&
               list.commands[1].glyphRun.originY == 1800.0f,
           "x alone on the second line");
-    CHECK(SameSize(Measure(&scene, ligature, mui_measureAtMost, 1000.0f), 600.0f, 2000.0f),
-          "two lines 600 wide");
+    CHECK(SameSize(Measure(&scene, ligature, mui_measureAtMost, 1000.0f), 1000.0f, 2000.0f),
+          "two lines");
 
     // A line shaped alone in pieces: an override to right to left, its
     // end, then the space and x across the break.
@@ -1034,6 +1110,8 @@ int main(void)
     TestAccessText();
     TestKeptWords();
     TestMeasuring();
+    TestWrappedWidth();
+    TestCenteredInItsBox();
     TestWrapChanged();
     TestMisuse();
     TestLineBreaksInText();

@@ -637,9 +637,16 @@ static void ApplyAspectRatio(const muiSolver* solver, uint32_t node, muiSizingIn
         // them, and the height follows, as in CSS Sizing 4 and Chrome.
         const muiLayoutStyle* style = &solver->nodes[node - 1].style;
         float box = muiBoxSum(&solver->paddings[node - 1], style, false);
-        float size = ContentAnswer(solver, node, input).width;
-        size = muiMin(muiMax(size, muiMax(height.minimum, box) * ratio),
-                      muiAxisCeiling(&height, box) * ratio);
+        float ceiling = muiAxisCeiling(&height, box) * ratio;
+        // No more than that is offered to what is in it, as its own maximum.
+        // A space alone: a row asks itself its max-content width for one.
+        muiSizingInput offer = *input;
+        if (offer.width.mode == mui_measureAtMost)
+        {
+            offer.width.size = muiMin(offer.width.size, ceiling);
+        }
+        float size = ContentAnswer(solver, node, &offer).width;
+        size = muiMin(muiMax(size, muiMax(height.minimum, box) * ratio), ceiling);
         size = muiClampSize(size, width.minimum, width.maximum,
                             muiBoxSum(&solver->paddings[node - 1], style, true));
         input->width = muiExact(size);

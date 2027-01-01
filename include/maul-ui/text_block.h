@@ -303,8 +303,10 @@ extern "C"
     /// Measures a text block's lines, as a muiMeasureFunction: user is a
     /// muiTextHost, and hostKey a block's key. The width breaks lines:
     /// exact and at-most sizes wrap them to it, max-content keeps only the
-    /// text's own line breaks, min-content breaks at every opportunity. The
-    /// height is the lines' heights; an empty block is 0 by 0, and one
+    /// text's own line breaks, min-content breaks at every opportunity. Text
+    /// that wraps in an at-most size is as wide as that size, or as its
+    /// longest word, as in browsers; text that fits is as wide as its widest
+    /// line. The height is the lines' heights; an empty block is 0 by 0, and one
     /// being edited (muiTextBlock_SetEditing) a line's height, for its
     /// caret. A key that names no block, a font key that names no font, or
     /// a node whose text does not wrap measure as their lines allow; none

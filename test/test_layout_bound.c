@@ -78,6 +78,10 @@ typedef struct Tree
 // Characters of each host node's text, by its key, as both trees read.
 static uint32_t s_characters[MAX_NODES + 1];
 
+// Whether text that wraps takes the space it may have, as the library's
+// own does, or its widest line, as a host's may.
+static bool s_fills;
+
 static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
                        muiMeasureAxis height)
 {
@@ -105,6 +109,10 @@ static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasur
         line += word;
     }
     across = fmaxf(across, line);
+    if (s_fills && lines > 1.0f && width.mode == mui_measureAtMost)
+    {
+        across = fmaxf(across, space);
+    }
     return (muiSize){across, lines * (float)LINE};
 }
 
@@ -596,12 +604,46 @@ static bool SameAsFresh(Tree* edited, Tree* twin)
     return Same(edited, twin);
 }
 
+// An edit around what a maximum width cuts: a text of 3, 7, 11, 15, 19 or
+// 23 characters, or longer than that, a maximum as wide as one of them, a
+// space a little wider than one, or wide, a box's height given, a column;
+// and one in four any other.
+static Edit SnugEdit(const Tree* tree, uint32_t* state)
+{
+    uint32_t pick = Next(state);
+    uint32_t node = Next(state) % tree->count;
+    uint32_t length = 3 + Next(state) % 6 * 4;
+    if (pick % 4 == 0 || !tree->live[node])
+    {
+        return RandomEdit(tree, state, true);
+    }
+    if (pick % 4 == 1)
+    {
+        uint32_t wide = pick / 4 % 3 == 0 ? 390u : length * 7 + 1 + pick / 16 % 13;
+        return (Edit){kindSpace, 0, 0, 0, wide};
+    }
+    if (tree->host[node])
+    {
+        return (Edit){kindContent, node, 0, 0, length + (pick / 4 % 2 == 0 ? 0u : pick / 8 % 18)};
+    }
+    // s_properties' height, direction and maximum width, as SetStyle reads
+    // their values: only a column is cut, its texts asked its whole space.
+    const Edit styles[] = {
+        {kindStyle, node, 0, 1, 41},
+        {kindStyle, node, 0, 7, 2},
+        {kindStyle, node, 0, 4, length * 7 - 8},
+    };
+    return styles[pick / 4 % 3];
+}
+
 // A tree edited at random beside a twin given the same edits at the same
 // steps, every node of it marked before each layout so that it is solved
 // from nothing: estimated lists, which keep what they measured, and
 // popped exits, which keep their last rectangle, have one history in
-// both. It starts from some boxes, each holding host content if filled.
-static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t boxes, bool filled)
+// both. It starts from some boxes, each holding host content if filled;
+// snug, its edits are SnugEdit's.
+static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t boxes, bool filled,
+                                     bool snug)
 {
     uint32_t state = seed;
     Tree edited = MakeTree();
@@ -622,7 +664,8 @@ static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t box
         uint32_t many = 1 + Next(&state) % 3;
         for (uint32_t k = 0; k < many; k++)
         {
-            Both(&edited, &twin, RandomEdit(&edited, &state, true));
+            Both(&edited, &twin,
+                 snug ? SnugEdit(&edited, &state) : RandomEdit(&edited, &state, true));
         }
         same = SameAsFresh(&edited, &twin);
         if (!same)
@@ -643,25 +686,30 @@ static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t box
 // far as it went.
 static void TestBoundedMatchesFresh(void)
 {
-    CheckBoundedMatchesFresh(0x85EBCA6Bu, STEPS, 24, true);
-    CheckBoundedMatchesFresh(0x9E3779B1u, STEPS, 24, true);
-    CheckBoundedMatchesFresh(0x33333335u, STEPS, 24, true);
-    CheckBoundedMatchesFresh(0xF0F0F0F1u, STEPS, 24, true);
+    CheckBoundedMatchesFresh(0x85EBCA6Bu, STEPS, 24, true, false);
+    CheckBoundedMatchesFresh(0x9E3779B1u, STEPS, 24, true, false);
+    CheckBoundedMatchesFresh(0x33333335u, STEPS, 24, true, false);
+    CheckBoundedMatchesFresh(0xF0F0F0F1u, STEPS, 24, true, false);
     // These two from no text, as they were found.
     memset(s_characters, 0, sizeof s_characters);
-    CheckBoundedMatchesFresh(0x777777A2u, 580, 24, true);
+    CheckBoundedMatchesFresh(0x777777A2u, 580, 24, true, false);
     memset(s_characters, 0, sizeof s_characters);
-    CheckBoundedMatchesFresh(0x999999C3u, 1322, 24, true);
+    CheckBoundedMatchesFresh(0x999999C3u, 1322, 24, true, false);
 }
 
-// Many short histories of a few empty boxes, which their first children
-// come into between layouts.
-static void TestEmptyBoxesMatchFresh(uint32_t first, uint32_t last)
+// Many short histories, two for each number: one of a few empty boxes,
+// which their first children come into between layouts, and one of a
+// few boxes with texts, some exactly as wide as a maximum.
+static void TestShortHistories(uint32_t first, uint32_t last)
 {
     for (uint32_t run = first; run <= last && s_failures == 0; run++)
     {
         memset(s_characters, 0, sizeof s_characters);
-        CheckBoundedMatchesFresh(run * 2654435769u, 40, 3 + run % 6, false);
+        CheckBoundedMatchesFresh(run * 2654435769u, 40, 3 + run % 6, false, false);
+        memset(s_characters, 0, sizeof s_characters);
+        s_fills = run % 2 == 0;
+        CheckBoundedMatchesFresh(run * 2654435769u, 40, 2 + run % 4, true, true);
+        s_fills = false;
         if (s_failures != 0)
         {
             printf("run %u\n", run);
@@ -751,6 +799,46 @@ static void TestInsetKeptBelow(void)
     CHECK(same, "an inset stays on the side its box was laid out with");
     muiDestroyContext(twin.context);
     muiDestroyContext(edited.context);
+}
+
+// A box of at most 161 in a wider space offers its text no more than
+// that, so a larger space changes nothing: the box is as wide as the text
+// where that fits, and where it wraps as its widest line there, 147, or as
+// its maximum when the text takes the space it may have. Its height is
+// given, so that an edit may leave its size as it was; once the box kept
+// 161 from a space of 390 in one of 163.
+static void TestOffersItsMaximum(void)
+{
+    static const Edit made[] = {
+        {kindCreate, 0, 0, 0, 0}, {kindCreate, 0, 0, 0, 0},   {kindCreate, 0, 1, 0, 1},
+        {kindStyle, 0, 0, 7, 2},  {kindStyle, 1, 0, 7, 2},    {kindStyle, 1, 0, 4, 153},
+        {kindStyle, 1, 0, 1, 41}, {kindContent, 2, 0, 0, 23}, {kindSpace, 0, 0, 0, 390},
+    };
+    for (int fills = 0; fills < 2; fills++)
+    {
+        s_fills = fills != 0;
+        float wrapped = s_fills ? 161.0f : 147.0f;
+        Tree edited = MakeTree();
+        Tree twin = MakeTree();
+        for (size_t i = 0; i < sizeof made / sizeof made[0]; i++)
+        {
+            Both(&edited, &twin, made[i]);
+        }
+        CHECK(SameAsFresh(&edited, &twin) &&
+                  muiNode_GetRect(edited.context, edited.nodes[0]).width == 161.0f,
+              "as wide as its text");
+        Both(&edited, &twin, (Edit){kindContent, 2, 0, 0, 40});
+        CHECK(SameAsFresh(&edited, &twin) &&
+                  muiNode_GetRect(edited.context, edited.nodes[0]).width == wrapped,
+              "wrapped within its maximum");
+        Both(&edited, &twin, (Edit){kindSpace, 0, 0, 0, 163});
+        CHECK(SameAsFresh(&edited, &twin) &&
+                  muiNode_GetRect(edited.context, edited.nodes[0]).width == wrapped,
+              "the same in a smaller space");
+        muiDestroyContext(twin.context);
+        muiDestroyContext(edited.context);
+    }
+    s_fills = false;
 }
 
 // A row 161 wide laid out alone under a right-to-left root keeps the
@@ -1036,24 +1124,31 @@ int main(int argc, char** argv)
         uint32_t first = (uint32_t)strtoul(argv[1], nullptr, 10);
         uint32_t last = argc > 2 ? (uint32_t)strtoul(argv[2], nullptr, 10) : first;
         CHECK(first != 0 && first <= last, "usage: test_layout_bound [first [last]]");
-        TestEmptyBoxesMatchFresh(first, last);
+        TestShortHistories(first, last);
         return s_failures == 0 ? 0 : 1;
     }
     TestBaselinesAreRead();
     TestRightToLeftAlone();
     TestInsetKeptBelow();
+    TestOffersItsMaximum();
     TestRatioLinesAlone();
     TestBoundedMatchesWhole();
     TestBoundedMatchesFresh();
-    TestEmptyBoxesMatchFresh(1, 1500);
+    TestShortHistories(1, 1500);
     // Found by more of them: a popped scroll container measured at the
     // rectangle it left with, not at the size it was laid out at, and a
     // safe-area inset left on the other side by a question asked in the
     // other direction, and the height an aspect ratio gives, held within
     // limits of the parent's height, which a box laid out alone lacked.
-    TestEmptyBoxesMatchFresh(6105, 6105);
-    TestEmptyBoxesMatchFresh(121599, 121599);
-    TestEmptyBoxesMatchFresh(42411, 42411);
+    TestShortHistories(6105, 6105);
+    TestShortHistories(121599, 121599);
+    TestShortHistories(42411, 42411);
+    // A width cut to a maximum in a larger space, once given again to a
+    // smaller one: in a first answer, after an edit that left the box its
+    // size, and through the maximum height of a box with an aspect ratio.
+    TestShortHistories(492018, 492018);
+    TestShortHistories(13533, 13533);
+    TestShortHistories(33125, 33125);
     TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();

@@ -21,6 +21,8 @@ A size, minimum, maximum or basis is automatic, or `scale x parent content exten
 
 A root lays out in the space the host gives. An automatic width fits its content within that space, as fit-content does, and an automatic height is its content's height.
 
+A column offers its content no more width than its own maximum, so a larger space gives the same answer, and content that wraps ends its lines where the box ends.
+
 Results are unrounded binary32 logical units relative to the parent's border box. Snapping to device pixels happens in the draw list, per command kind ([Draw list](draw-list.md#snapping)), so layout stays independent of the device scale.
 
 The solver is split by concern: [flex.c](../../src/flex.c) runs CSS Flexbox's section 9 for a container's in-flow children, [flex_item.c](../../src/flex_item.c) sizes one item, [flex_resolve.c](../../src/flex_resolve.c) resolves flexible lengths, [absolute.c](../../src/absolute.c) places absolute nodes, and [solve.c](../../src/solve.c) answers sizing queries from a node's cache or computes them. Algorithms reach their children only through `solve`, so the modules that size a node and the ones that call back into it do not include each other.
