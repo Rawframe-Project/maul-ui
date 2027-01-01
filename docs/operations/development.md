@@ -83,7 +83,7 @@ The build generates the rest and never commits it: `maul-ui.mjs` for wasm32-wasi
 The layout corpus in `test/layout/` holds fixtures with the rectangles Chrome gives them ([Layout](../internals/layout.md#conformance)). Rendering needs Node and puppeteer, which `MUI_NODE_MODULES` names; building and testing need neither.
 
 - **A new fixture:** write it in the corpus format (the header of `tools/gen_layout_fixtures.py`), run `python3 tools/gen_layout_fixtures.py --oracle` to render the corpus in headless Chrome and write the rectangles back, then run `test_layout_fixtures`. Without `--oracle` the script only writes the C tables.
-- **Random layouts:** `python3 tools/random_layouts.py generate SEED COUNT [--wide | --words | --deep | --reach | --scroll | --placed | --ratio | --limits]` draws layouts in the corpus format. Put them in a file under `test/layout/`, render it with `--oracle`, and run the fixture test to see which part from Chrome. The ones that agree may stay.
+- **Random layouts:** `python3 tools/random_layouts.py generate SEED COUNT [--wide | --words | --deep | --reach | --scroll | --placed | --ratio | --limits | --spaces | --text | --images]` draws layouts in the corpus format. Put them in a file under `test/layout/`, render it with `--oracle`, and run the fixture test to see which part from Chrome. The ones that agree may stay.
 - **A mismatch:** `python3 tools/random_layouts.py reduce FILE NAME --firefox <firefox>` shrinks a fixture that parts from Chrome to a smallest case, checking Firefox too, so the reduction does not slide into a case where the browsers themselves disagree. The `reducing-a-layout-mismatch` skill walks through the whole procedure.
 
 ## A fuzz finding

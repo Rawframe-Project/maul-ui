@@ -31,7 +31,14 @@
 # layouts again with minimum and maximum sizes, percentages among them,
 # on many in-flow items, with bases beside them and some containers made
 # wrapping columns (from a stream of its own again), under names
-# random_<seed>l_<n>. Put them in a file under test/layout/, render it with gen_layout_fixtures.py
+# random_<seed>l_<n>; --spaces draws the --deep layouts again in spaces
+# from a narrow phone's to a wide screen's, and smaller, most roots sized
+# by their content, under names random_<seed>x_<n>; --text draws the
+# --spaces layouts again with content made words of different lengths,
+# many with minimum and maximum widths, under names random_<seed>u_<n>;
+# --images draws them again with content made images, many with sizes and
+# limits, under names random_<seed>i_<n> (each from a stream of its
+# own). Put them in a file under test/layout/, render it with gen_layout_fixtures.py
 # --oracle and run test_layout_fixtures to see which part from Chrome; the
 # ones that agree may stay in the corpus.
 #
@@ -57,7 +64,7 @@
 #
 # usage: random_layouts.py generate SEED COUNT
 #            [--wide | --words | --deep | --reach | --scroll | --placed | --ratio
-#             | --limits]
+#             | --limits | --spaces | --text | --images]
 #        random_layouts.py reduce FILE NAME [--firefox EXECUTABLE]
 
 import os
@@ -83,9 +90,11 @@ class Generator:
     """Draws fixtures; a seed always draws the same ones."""
 
     def __init__(self, seed, wide=False, words=False, deep=False, reach=False, scroll=False,
-                 placed=False, ratio=False, limits=False):
+                 placed=False, ratio=False, limits=False, spaces=False, text=False,
+                 images=False):
         reach = reach or scroll or placed or ratio or limits
-        deep = deep or reach
+        spaces = spaces or text or images
+        deep = deep or reach or spaces
         self.rng = random.Random(seed)
         # Wide draws add keys the default leaves out; the default's draws
         # stay as they were, so its seeds keep their layouts.
@@ -112,6 +121,60 @@ class Generator:
         # And limits draws: a seed's limits layouts are its reach ones,
         # many in-flow items given minimum and maximum sizes.
         self.limits = random.Random(seed ^ 0x4C494D53) if limits else None
+        # And space, text and image draws: a seed's space layouts are its
+        # deep ones, and its text and image layouts those with other content.
+        self.spaces = random.Random(seed ^ 0x53504143) if spaces else None
+        self.text = random.Random(seed ^ 0x54455854) if text else None
+        self.images = random.Random(seed ^ 0x494D4147) if images else None
+
+    def available(self):
+        """The space a fixture is laid out in."""
+        if not self.spaces:
+            return "500x400"
+        return (f"{self.spaces.choice([10, 40, 90, 163, 240, 320, 390, 768, 1440, 3840])}x"
+                f"{self.spaces.choice([10, 60, 200, 320, 600, 844, 1080, 2160])}")
+
+    def opening(self, keys):
+        """A root's keys, most often without its sizes, so that the space
+        gives them, and then with a maximum now and then."""
+        s = self.spaces
+        dropped = {key for key in ("width", "height") if s.random() < 0.75}
+        kept = [key for key in keys if key.split("=", 1)[0] not in dropped | {"aspect"}]
+        names = {key.split("=", 1)[0] for key in kept}
+        for limit in ("max-width", "max-height"):
+            if limit not in names and s.random() < 0.2:
+                kept.append(f"{limit}={s.choice(['50', '161', '300', '75%', '100%-20'])}")
+        return kept
+
+    def hosting(self, keys):
+        """Keys with a leaf's content made words or an image, with the
+        sizes and limits that meet it."""
+        h = self.text or self.images
+        if h is None or not any(key.startswith("content=") for key in keys) or h.random() < 0.2:
+            return keys
+        replace = {}
+        # An image has no percentages: CSS lets one shrink to nothing in its
+        # container's narrowest width, which the library, asking a measure
+        # function, cannot know to do.
+        shares = ["50%", "75%"] if self.text else []
+        if self.text:
+            words = [h.choice([5, 10, 20, 30, 50, 90, 140]) for _ in range(h.randint(2, 8))]
+            replace["content"] = f"{'+'.join(map(str, words))}x{h.choice([10, 16])}"
+        else:
+            replace["image"] = h.choice(["100x80", "40x40", "30x120", "200x50", "16x16"])
+        for limit, chance in (("min-width", 0.15), ("max-width", 0.5), ("min-height", 0.1),
+                              ("max-height", 0.15)):
+            if h.random() < chance:
+                replace[limit] = h.choice(["10", "40", "100", "150"] + shares)
+        for size, chance in (("width", 0.2), ("height", 0.2)):
+            if self.images and h.random() < chance:
+                replace[size] = h.choice(["20", "50", "120"])
+        dropped = set(replace) | {"content", "aspect", "scroll"}
+        dropped |= {"width", "height"} if h.random() < 0.7 else set()
+        kept = [key for key in keys if key.split("=", 1)[0] not in dropped]
+        if self.images:
+            kept = [key for key in kept if "%" not in key]
+        return kept + [f"{key}={value}" for key, value in replace.items()]
 
     def reached(self, keys, root):
         """Keys with some replaced by what only the reach draws try."""
@@ -270,6 +333,8 @@ class Generator:
             keys = self.limiting(keys)
         if self.scroll and self.scroll.random() < 0.15:
             keys.append(f"scroll={self.scroll.choice(['horizontal', 'vertical', 'both'])}")
+        if self.spaces and root:
+            keys = self.opening(keys)
         levels, _, most = self.shape
         self.nodes += 1
         full = most is not None and self.nodes > most
@@ -280,7 +345,7 @@ class Generator:
                 if self.words and self.words.random() < 0.5:
                     content += f"*{self.words.randint(2, 8)}"
                 keys.append(content)
-            return keys, []
+            return self.hosting(keys), []
         return self.container(keys, depth)
 
     def container(self, keys, depth):
@@ -305,7 +370,8 @@ def render(name, available, nodes):
     for depth, keys in nodes:
         # A scroll container without content has its extent too.
         names = [key.split("=", 1)[0] for key in keys]
-        zeros = " 0 0" if "scroll" in names and "content" not in names else ""
+        host = "content" in names or "image" in names
+        zeros = " 0 0" if "scroll" in names and not host else ""
         lines.append("  " * depth + " ".join(["node"] + keys) + " => 0 0 0 0" + zeros)
     return "\n".join(lines)
 
@@ -321,15 +387,17 @@ def flatten(tree, depth=0):
 def generate(seed, count, draws=""):
     generator = Generator(seed, draws == "--wide", draws == "--words", draws == "--deep",
                           draws == "--reach", draws == "--scroll", draws == "--placed",
-                          draws == "--ratio", draws == "--limits")
+                          draws == "--ratio", draws == "--limits", draws == "--spaces",
+                          draws == "--text", draws == "--images")
     tags = {'--wide': 'w', '--words': 't', '--deep': 'd', '--reach': 'r', '--scroll': 's',
-            '--placed': 'p', '--ratio': 'a', '--limits': 'l'}
+            '--placed': 'p', '--ratio': 'a', '--limits': 'l', '--spaces': 'x', '--text': 'u',
+            '--images': 'i'}
     tag = f"{seed}{tags.get(draws, '')}"
     out = [f"# Random layouts, seed {tag} (tools/random_layouts.py).", "# chrome 0", ""]
     for i in range(count):
         generator.nodes = 0
         tree = generator.node(0, root=True)
-        out += [render(f"random_{tag}_{i}", "500x400", flatten(tree)), ""]
+        out += [render(f"random_{tag}_{i}", generator.available(), flatten(tree)), ""]
     return "\n".join(out)
 
 
@@ -470,7 +538,7 @@ def reduce(path, name, firefox=None):
 def main():
     args = sys.argv[1:]
     draws = ([], ["--wide"], ["--words"], ["--deep"], ["--reach"], ["--scroll"], ["--placed"],
-             ["--ratio"], ["--limits"])
+             ["--ratio"], ["--limits"], ["--spaces"], ["--text"], ["--images"])
     if len(args) in (3, 4) and args[0] == "generate" and args[3:] in draws:
         print(generate(int(args[1]), int(args[2]), "".join(args[3:])))
     elif len(args) in (3, 5) and args[0] == "reduce" and args[3:4] in ([], ["--firefox"]):
@@ -478,7 +546,7 @@ def main():
     else:
         sys.exit("usage: random_layouts.py generate SEED COUNT"
                  " [--wide | --words | --deep | --reach | --scroll | --placed | --ratio"
-                 " | --limits]"
+                 " | --limits | --spaces | --text | --images]"
                  " | reduce FILE NAME [--firefox EXECUTABLE]")
 
 
