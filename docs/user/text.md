@@ -108,7 +108,7 @@ static muiResult FrameWithText(muiContext* context, muiTextService* service, mui
 }
 ```
 
-A label in a column 120 wide takes one line for "Hello" and wraps a longer text onto as many lines as it needs, at the break opportunities Unicode gives, its height growing. Each line's glyphs reach the draw list as glyph runs, in their font and size ([Drawing](drawing.md)).
+A label in a column 120 wide takes one line for "Hello" and wraps a longer text onto as many lines as it needs, at the break opportunities Unicode gives, its height growing. In a box sized by its content, a text that wraps is as wide as the space it may have, as in a browser, and a shorter one as wide as itself. Each line's glyphs reach the draw list as glyph runs, in their font and size ([Drawing](drawing.md)).
 
 A block's text is the program's to change. The context does not watch it: marking the node's content changed has it measured and painted again, and its siblings move if its size changes.
 

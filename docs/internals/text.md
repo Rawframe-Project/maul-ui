@@ -66,6 +66,8 @@ Spans (`muiTextSpan`) style parts of a block apart from its node's style: a byte
 
 Measuring uses the font's own advances, shaped at a scale of its units per em and scaled by size over units per em. Nothing is hinted, so sizes are the same at every device scale and glyph images sit on the advances text is laid out with.
 
+Asked to fit a width, text that fits in it is as wide as its widest line, and text that wraps takes the whole width, or its longest word's where that is wider, as in browsers (CSS Sizing 3, fit-content). So a box sized by its text does not change its width with where the lines happen to end, and a centered paragraph is centered in the space it has.
+
 Metrics (`muiFont_GetMetrics`) are in ems. The ascent, descent and line gap are the typographic ones when the font sets `USE_TYPO_METRICS`, else the horizontal header's, else the typographic or Windows ones, as HarfBuzz chooses.
 
 ## Dependencies

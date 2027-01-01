@@ -89,6 +89,17 @@ static float Widest(const float* widths, uint32_t count)
     return muiMax(muiMax(widest[0], widest[1]), muiMax(widest[2], widest[3]));
 }
 
+// How many of count lines the width ended.
+static uint32_t Wraps(const muiTextLine* lines, uint32_t count)
+{
+    uint32_t wraps = 0;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        wraps += lines[i].wraps;
+    }
+    return wraps;
+}
+
 // Breaks again the cache's stale paragraphs, all of them when it was
 // made for another shaping, line scale or width.
 MUI_NODISCARD static bool Refresh(muiParagraph* paragraph, muiLineCache* cache, muiBreakMode mode,
@@ -102,6 +113,7 @@ MUI_NODISCARD static bool Refresh(muiParagraph* paragraph, muiLineCache* cache, 
                                 cache->widths,
                                 0,
                                 block->length,
+                                0,
                                 block->shapings,
                                 paragraph->scale.size,
                                 paragraph->scale.spacing,
@@ -137,6 +149,7 @@ MUI_NODISCARD static bool Refresh(muiParagraph* paragraph, muiLineCache* cache, 
     // The stale region begins and ends at the same place of the old text
     // as of the new, moved by the edit.
     MUI_ASSERT(first <= after && after <= cache->count);
+    uint32_t replaced = Wraps(old + first, after - first);
     if (!MakeRoom(&service->allocator, cache, first, count, after, cache->count - after, delta))
     {
         return false;
@@ -154,6 +167,9 @@ MUI_NODISCARD static bool Refresh(muiParagraph* paragraph, muiLineCache* cache, 
         }
         widths[i] = glyphs.width;
     }
+    // Counted from what changed alone, a text's lines being many.
+    MUI_ASSERT(replaced <= cache->wraps);
+    cache->wraps = cache->wraps - replaced + Wraps(region, count);
     cache->widest = Widest(widths, cache->count);
     cache->length = block->length;
     cache->stale.on = false;
@@ -202,7 +218,7 @@ bool muiLayLines(muiParagraph* paragraph, muiBreakMode mode, float width, uint32
 }
 
 bool muiMeasureLines(muiParagraph* paragraph, muiBreakMode mode, float width, float* widestOut,
-                     float* heightOut)
+                     float* heightOut, bool* wrapsOut)
 {
     uint32_t count = 0;
     if (paragraph->block->runStyleCount != 0)
@@ -224,6 +240,7 @@ bool muiMeasureLines(muiParagraph* paragraph, muiBreakMode mode, float width, fl
         }
         *widestOut = widest;
         *heightOut = muiParagraphHeight(lines, count);
+        *wrapsOut = Wraps(lines, count) != 0;
         return true;
     }
     const muiLineCache* cache = Kept(paragraph, mode, width);
@@ -232,6 +249,7 @@ bool muiMeasureLines(muiParagraph* paragraph, muiBreakMode mode, float width, fl
         return false;
     }
     *widestOut = cache->widest;
+    *wrapsOut = cache->wraps != 0;
     // As the last line's top and height add up.
     *heightOut = cache->count != 0
                      ? (float)(cache->count - 1u) * paragraph->lineHeight + paragraph->lineHeight

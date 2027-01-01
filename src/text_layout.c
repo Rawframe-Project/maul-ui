@@ -9,6 +9,7 @@
 
 #include "fpenv.h"
 #include "invariant.h"
+#include "minmax.h"
 #include "text_boxes.h"
 #include "text_host.h"
 #include "text_lines.h"
@@ -35,10 +36,11 @@ static muiSize MeasureText(void* user, muiNodeId nodeId, uint64_t hostKey, muiMe
     muiParagraph paragraph;
     float widest = 0.0f;
     float tall = 0.0f;
+    bool wraps = false;
     uint64_t failures = FailuresOf(user);
     if (!muiPrepareParagraph(user, nodeId, hostKey, &paragraph) ||
         !muiMeasureLines(&paragraph, muiParagraphBreakMode(&paragraph, width.mode), width.size,
-                         &widest, &tall))
+                         &widest, &tall, &wraps))
     {
         // Text that could not be measured is measured again by the next
         // layout (muiMeasureFunction).
@@ -49,6 +51,13 @@ static muiSize MeasureText(void* user, muiNodeId nodeId, uint64_t hostKey, muiMe
     if (paragraph.block->length == 0 && paragraph.source->editing.on)
     {
         tall = paragraph.lineHeight;
+    }
+    // Text that wraps takes the space it may have, wherever its lines end
+    // in it, and a word longer than that its own (CSS Sizing 3
+    // fit-content, as Chrome and Firefox).
+    if (wraps && width.mode == mui_measureAtMost)
+    {
+        widest = muiMax(widest, width.size);
     }
     return (muiSize){width.mode == mui_measureExact ? width.size : widest, tall};
 }

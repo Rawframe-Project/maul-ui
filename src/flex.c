@@ -129,10 +129,11 @@ static muiFlexFrame Setup(const muiSolver* solver, uint32_t node, const muiSizin
         muiEdgeStart(&padding, !frame.row) + muiEdgeStart(&style->border, !frame.row);
     frame.boxCross = muiBoxSum(&padding, style, !frame.row);
     frame.mainIn = frame.row ? input->width : input->height;
-    frame.crossIn = frame.row ? input->height : input->width;
     float parentMain = frame.row ? input->parentWidth : input->parentHeight;
     float parentCross = frame.row ? input->parentHeight : input->parentWidth;
     LimitsOf(&frame, input, parentMain, parentCross);
+    const float cap = muiAxisCeiling(&frame.crossLimits, frame.boxCross);
+    frame.crossIn = frame.row ? input->height : muiOffer(input->width, cap);
     frame.gap = frame.row ? style->container.columnGap : style->container.rowGap;
     frame.crossGap = frame.row ? style->container.rowGap : style->container.columnGap;
     frame.multiLine = style->container.wrap != mui_wrapNone;

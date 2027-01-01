@@ -86,6 +86,22 @@ static inline MUI_SIZE_OUTLINE float muiAxisCeiling(const muiAxisSizing* axis, f
     return muiMax(muiMax(axis->maximum, axis->minimum), box);
 }
 
+// The width a box offers what is in it, of the one it is asked: no more
+// than its own maximum, so that its content ends its lines where the box
+// ends, and a larger space gives the same answer.
+static inline muiMeasureAxis muiOffer(muiMeasureAxis asked, float maximum)
+{
+    if (asked.mode == mui_measureAtMost)
+    {
+        asked.size = muiMin(asked.size, maximum);
+    }
+    else if (asked.mode == mui_measureMaxContent && maximum < INFINITY)
+    {
+        asked = (muiMeasureAxis){maximum, mui_measureAtMost};
+    }
+    return asked;
+}
+
 static inline muiMeasureAxis muiExact(float size)
 {
     return (muiMeasureAxis){size, mui_measureExact};

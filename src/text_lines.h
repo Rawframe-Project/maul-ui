@@ -18,9 +18,10 @@
 MUI_NODISCARD bool muiLayLines(muiParagraph* paragraph, muiBreakMode mode, float width,
                                uint32_t* countOut);
 
-// The widest of a paragraph's lines' glyphs and the lines' height, the
-// lines broken as muiLayLines breaks them; false when memory runs out.
+// The widest of a paragraph's lines' glyphs, the lines' height and whether
+// the width ended one of them, the lines broken as muiLayLines breaks
+// them; false when memory runs out.
 MUI_NODISCARD bool muiMeasureLines(muiParagraph* paragraph, muiBreakMode mode, float width,
-                                   float* widestOut, float* heightOut);
+                                   float* widestOut, float* heightOut, bool* wrapsOut);
 
 #endif // MAUL_UI_SRC_TEXT_LINES_H
