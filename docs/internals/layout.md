@@ -19,7 +19,7 @@ Every node is a flex container and every box is a border box. Defaults are CSS's
 
 A size, minimum, maximum or basis is automatic, or `scale x parent content extent + offset`, which is CSS's `calc(scale * 100% + offset)` (Scale+Offset, as Roblox's `UDim`). Against an indefinite extent a value with a scale is automatic, and a value without one is a plain length. Padding, border, margin and gap are lengths.
 
-A root lays out in the space the host gives. An automatic width fits its content within that space, as fit-content does, and an automatic height is its content's height.
+A root lays out in the space the host gives. An automatic width fits its content within that space, as fit-content does, and an automatic height is its content's height. The free height limits nothing in the root: its content is asked at an open height, as in browsers, and only percentages and a height the root's style gives read it.
 
 A column offers its content no more width than its own maximum, so a larger space gives the same answer, and content that wraps ends its lines where the box ends.
 

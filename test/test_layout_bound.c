@@ -841,6 +841,45 @@ static void TestOffersItsMaximum(void)
     s_fills = false;
 }
 
+// An image of 100 by 80 that keeps its ratio within the height it is asked.
+static muiSize MeasureImage(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                            muiMeasureAxis height)
+{
+    (void)user;
+    (void)nodeId;
+    (void)hostKey;
+    (void)width;
+    bool open = height.mode == mui_measureMaxContent || height.mode == mui_measureMinContent;
+    float tall = open ? 80.0f : fminf(80.0f, height.size);
+    return (muiSize){tall * 1.25f, tall};
+}
+
+// An image in a root row of at most 50 makes it 100 wide whatever height
+// is free, as in Chrome and Firefox: the height a root may have limits
+// nothing in it. It was once 75 wide where 60 were free.
+static void TestFreeHeightLimitsNothing(void)
+{
+    Tree tree = MakeTree();
+    Apply(&tree, &(Edit){kindCreate, 0, 0, 0, 0});
+    Apply(&tree, &(Edit){kindCreate, 0, 0, 0, 1});
+    muiLayoutStyle style = muiDefaultLayoutStyle();
+    style.sizing.maxHeight = (muiDimension){0.0f, 50.0f, mui_dimensionValue};
+    CHECK(muiNode_SetLayoutValues(tree.context, tree.nodes[0], &style,
+                                  MUI_PROPERTY_BIT(mui_propertyMaxHeight)) == mui_success,
+          "a row of at most 50");
+    static const float heights[] = {60.0f, 600.0f, 60.0f};
+    for (size_t i = 0; i < sizeof heights / sizeof heights[0]; i++)
+    {
+        const muiLayoutInput input = {600.0f, heights[i], MeasureImage, NULL,
+                                      0,      NULL,       {0, 0, 0, 0}};
+        CHECK(muiNode_ComputeLayout(tree.context, tree.nodes[0], &input) == mui_success,
+              "laid out");
+        muiRect row = muiNode_GetRect(tree.context, tree.nodes[0]);
+        CHECK(row.width == 100.0f && row.height == 50.0f, "as wide as the image");
+    }
+    muiDestroyContext(tree.context);
+}
+
 // A row 161 wide laid out alone under a right-to-left root keeps the
 // direction it inherits: its label at its right.
 static void TestRightToLeftAlone(void)
@@ -1131,6 +1170,7 @@ int main(int argc, char** argv)
     TestRightToLeftAlone();
     TestInsetKeptBelow();
     TestOffersItsMaximum();
+    TestFreeHeightLimitsNothing();
     TestRatioLinesAlone();
     TestBoundedMatchesWhole();
     TestBoundedMatchesFresh();
