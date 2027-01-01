@@ -1,7 +1,9 @@
-# Random layouts in spaces from 10 to 3840 wide and 10 to 2160 high, most roots
-# sized by their content:
-# those of seeds 1, 2, 3, 4, 5, 6 (tools/random_layouts.py --spaces)
-# that the library lays out as Chrome does.
+# Random layouts in spaces from 10 to 3840 wide and 10 to 2160 high,
+# most roots sized by their content.
+# Drawn by tools/random_layouts.py with --spaces: 1,300, of seeds 1 and 2
+# (generate SEED 150) and 3 to 6 (generate SEED 250). Kept of those that
+# agree with Chrome: ones of 2 to 25 nodes, picked evenly over the number of
+# nodes. Those where Firefox 162 parts from Chrome are left out.
 # chrome 160.0.8195.19
 
 fixture random_1x_20 available=390x2160
@@ -22,29 +24,6 @@ node direction=column wrap=wrap-reverse align-items=stretch dir=rtl => 0 0 80 25
   node width=60 max-width=25% shrink=0 margin=0,5,auto,auto border=3,3,7,7 padding=3,7,0,0 row-gap=4 => 5 112 20 144
     node width=80 basis=10%+10 border=7,7,0,0 padding=3,0,3,3 content=50x20 => -53 7 67 130
     node width=100%-20 height=120 margin=5 => -58 12 0 120
-
-fixture random_1x_24 available=40x844
-node direction=row-reverse row-gap=4 => 0 0 132 274
-  node padding=2 direction=row align-content=space-evenly column-gap=4 => 10 0 122 274
-    node margin=7,3,3,0 direction=column align-items=end => 9 5 90 267
-      node width=20 shrink=3 aspect=1.5 margin=0,3,0,0 padding=0 direction=row-reverse => 67 0 20 163
-        node height=10% min-height=20 align-self=start padding=0,0,7,0 align-items=stretch => -10 0 30 20
-          node height=80 align-self=end margin=0,7,0,3 border=5 padding=3,0,3,0 => 0 -63 13 80
-          node height=25%+20 grow=2 shrink=3 basis=75% align-self=stretch position=absolute bottom=5 content=10x16*2 => 0 -10 20 25
-          node width=10 height=150 margin=0,0,3,3 border=0,7,7,0 content=80x10*2 => 20 10 10 150
-          node max-height=10% shrink=3 position=absolute end=20 top=10 bottom=5 anchor=1,0.5 content=10x40*8 => -10 9 10 2
-      node height=10 padding=7,3,7,7 content=80x40*3 => 0 163 90 14
-      node width=40 min-height=80 max-width=100% align-self=start margin=7,3,7,3 border=10 padding=5 justify=end align-items=baseline align-content=end => 7 184 40 80
-        node height=30 max-height=25% aspect=0.5 wrap=nowrap column-gap=0 => -284 25.625 266 12.5
-          node width=80 height=75% aspect=1.5 => 0 0 21.34375 9.375
-          node width=25% height=100% border=3,0,3,3 padding=7,0,7,3 => 21.34375 0 25.0625 16
-          node height=150 min-height=150 grow=1 aspect=1 margin=3,7,0,0 padding=10 => 49.40625 0 150 150
-          node basis=75%-20 margin=auto,0,auto,0 border=7,3,3,0 padding=3,3,0,3 => 206.40625 6.5 59.59375 6
-        node width=60 height=10%+5 max-width=75%-20 max-height=75% margin=10 border=0,3,3,3 padding=3,7,0,0 => -8 25 13 10
-        node align-content=space-around row-gap=4 => 15 30 10 10
-          node width=10% max-height=50% shrink=1 margin=5 => 5 5 0 0
-    node width=100%-5 height=150 basis=30 padding=2 content=10x16*7 => 106 2 14 150
-  node max-width=10% padding=5 => 0 0 10 274
 
 fixture random_1x_26 available=390x600
 node border=5 padding=2 max-height=50 direction=row-reverse wrap=nowrap => 0 0 14 14
@@ -164,60 +143,6 @@ fixture random_2x_23 available=768x10
 node width=25% max-width=10 row-gap=10 => 0 0 10 70
   node width=25% height=60 margin=7,7,7,3 padding=0,3,3,3 => 7 7 3 60
 
-fixture random_2x_25 available=1440x200
-node width=0 border=0,7,3,0 direction=row-reverse dir=ltr => 0 0 7 174
-  node width=0 height=50% margin=3,3,3,7 border=5 padding=2 justify=space-evenly => -17 6 14 161
-    node width=10 height=75% shrink=0 align-self=end margin=0,5,5,auto wrap=wrap-reverse align-items=end => 7 12 10 142
-      node width=120 shrink=3 border=3,3,0,7 padding=10 content=10x20 => 0 95 36 47
-      node width=120 margin=5,5,0,auto padding=3,0,7,7 wrap=wrap-reverse justify=space-between align-content=space-evenly => 5 33 33 62
-        node width=30 margin=0 content=20x16*3 => 3 7 30 48
-      node padding=3,7,0,7 direction=row-reverse align-content=space-evenly => 0 0 307 33
-        node height=0 shrink=0 aspect=2 margin=10 padding=0,7,3,3 direction=row justify=center column-gap=4 => 13 10 277 6
-          node width=150 height=30 min-width=50%-20 grow=2 margin=0,5,5,auto border=7,3,7,0 padding=0,0,3,7 content=80x16 => 0 8 166.5 30
-          node grow=2 content=20x40*2 => 175.5 3 56.5 0
-          node width=10% min-height=120 margin=0,7,3,0 content=80x40 => 236 6 27 120
-
-fixture random_2x_48 available=40x2160
-node max-height=161 => 0 0 60 80
-  node width=20 height=80 padding=10 direction=row align-content=center => 0 0 20 80
-    node width=120 align-self=start margin=auto,auto,auto,0 border=0,3,7,3 padding=3,3,7,3 justify=space-evenly align-content=space-evenly column-gap=4 => 10 10 120 120
-      node width=80 height=25% shrink=3 margin=7,0,0,3 border=3,3,7,3 => 10 14 6 10
-      node height=0 align-self=start margin=10 padding=3,0,3,7 direction=column wrap=wrap justify=start => 30 24 158 10
-        node height=60 shrink=1 direction=row => 3 3 40 60
-          node height=40 min-height=120 shrink=0 margin=10 => 10 10 0 120
-          node width=75% min-width=20 basis=80 border=7,0,7,0 => 20 0 20 60
-        node height=20 align-self=end margin=0 padding=0,0,7,7 direction=column-reverse row-gap=10 => 43 3 100 20
-          node width=120 height=120 shrink=3 position=absolute start=0 aspect=0.5 margin=auto,auto,5,0 padding=10 content=10x16*5 => 0 -107 120 120
-          node height=40 max-width=10%+5 content=20x16*2 => 0 -19 15 32
-          node width=30 grow=2 shrink=1 margin=3,0,0,0 border=10 content=30x10*3 => 3 -79 30 50
-          node height=10%+10 shrink=1 aspect=2 margin=0 border=10 content=80x16 => 0 -109 100 20
-        node width=150 height=50% margin=auto,5,5,0 => 143 8 150 0
-      node height=80 margin=10 padding=7,0,3,0 direction=column => 212 24 92 80
-        node width=100%-20 height=40 grow=2 shrink=0 margin=0 padding=0 direction=column justify=space-evenly align-items=start => 7 3 65 77
-          node width=80 height=20 grow=1 basis=25%+20 margin=5,0,5,5 padding=7,7,3,0 => 5 5 80 67
-  node width=40 height=50%-5 margin=0,0,3,3 padding=5 direction=row-reverse wrap=nowrap align-content=stretch row-gap=0 => 20 3 40 30
-    node grow=2 margin=auto,0,auto,0 border=5 padding=3,0,7,3 => 5 5 30 20
-
-fixture random_2x_56 available=1440x200
-node height=10%-5 max-height=30 border=7,3,0,3 direction=column align-content=space-between => 0 0 585 15
-  node height=30 grow=2 shrink=0 align-self=stretch align-content=center => 7 0 575 30
-    node height=20 min-width=120 margin=0 padding=2 wrap=nowrap justify=space-around => 0 0 179 20
-      node height=25% margin=0 direction=column-reverse wrap=nowrap align-items=center align-content=stretch => 2 2 175 4
-        node height=80 direction=row justify=space-between align-items=center column-gap=10 => 0 -76 175 80
-          node width=75%-20 height=20 padding=10 => 0 30 20 20
-          node width=10 margin=0,7,7,3 border=5 padding=5 content=80x40*3 => 30 -28 20 140
-          node height=100% align-self=end margin=7,7,7,7 border=2 => 74 -7 4 80
-          node height=50%+10 min-width=80 shrink=0 content=80x10 => 95 15 80 50
-        node width=100% height=60 grow=0 border=3,3,3,0 => 0 -79 175 3
-    node width=10%-10 grow=2 margin=auto,0,auto,5 padding=7,3,7,3 direction=row-reverse wrap=nowrap justify=end align-items=start align-content=space-between => 179 0 396 40
-      node height=10 margin=0,auto,5,0 border=3,7,7,7 content=10x10 => 373 12 20 14
-      node height=30 padding=3,3,3,7 direction=row justify=space-around align-items=end column-gap=0 => 7 7 366 30
-        node width=100%+5 height=10 margin=auto,auto,auto,0 direction=column wrap=wrap-reverse row-gap=4 => 3 13 360 10
-          node width=100% grow=1 margin=0,0,0,0 content=80x16*4 => 0 0 360 16
-          node width=30 shrink=0 margin=5 => -35 5 30 0
-  node align-self=center margin=7,7,7,3 border=7,0,7,3 => 261 37 67 24
-    node width=60 height=100% padding=7,7,7,7 => 7 7 60 14
-
 fixture random_2x_59 available=40x320
 node border=3,3,0,7 direction=column-reverse row-gap=10 => 0 0 86 60.328125
   node width=80 height=30 grow=2 basis=50%+10 aspect=1.5 justify=space-evenly column-gap=0 => 3 0 80 53.328125
@@ -321,22 +246,6 @@ node border=5 direction=column wrap=wrap justify=space-around row-gap=10 => 0 0 
   node width=120 height=120 grow=1 align-self=center border=3,7,7,3 content=30x40 => 10 144.328125 120 120
   node width=80 grow=0 aspect=0.5 margin=3,3,7,0 padding=5 content=10x10 => 8 281.328125 80 160
 
-fixture random_2x_128 available=1440x200
-node border=0,3,7,3 max-width=75% max-height=75% align-content=start => 0 0 522 150
-  node height=25% shrink=0 aspect=2 border=3,3,3,7 padding=5 justify=start align-items=stretch align-content=space-evenly => 0 7 496 248
-    node height=80 align-self=end content=80x40*6 => 8 156 480 80
-    node height=50%+20 grow=1 position=absolute end=20 bottom=5 border=10 justify=end align-content=space-evenly column-gap=0 => 158 97 315 139
-      node width=10%-20 height=25%-5 min-height=60 border=3,0,7,0 padding=7,7,0,0 => 10 10 17 60
-      node height=150 margin=10 padding=7,7,3,0 content=30x10 => 37 20 44 150
-      node width=60 grow=2 margin=0 dir=rtl => 91 10 60 119
-        node width=150 height=10%-20 aspect=1 margin=auto,5,0,0 border=2 padding=5 direction=row align-items=start => 19 0 41 14
-          node max-width=120 border=7,0,7,3 content=20x10 => 7 7 27 20
-        node direction=row dir=rtl => -16 0 30 119
-          node width=30 height=80 border=3,3,0,0 padding=2 => 0 0 30 80
-        node width=40 height=80 basis=50% aspect=1.5 margin=5 padding=0 content=10x20 => -61 5 40 80
-      node height=10%-10 shrink=0 margin=0 padding=2 content=30x20*5 => 151 10 154 4
-  node width=25%+5 grow=1 shrink=0 margin=10 border=3,0,3,3 => 506 17 134.75 120
-
 fixture random_2x_131 available=1440x600
 node width=200 max-height=10 border=0,7,0,3 justify=start align-items=baseline => 0 0 200 10
   node height=30 basis=10 margin=auto,5,0,5 border=7,7,7,7 content=50x10*6 => 60.5 103 64 30
@@ -351,26 +260,6 @@ fixture random_3x_7 available=320x10
 node max-height=20 border=10 direction=column wrap=wrap-reverse => 0 0 160 20
   node width=120 grow=2 margin=10 padding=10 content=10x20*4 => 20 20 120 40
 
-fixture random_3x_20 available=10x600
-node height=150 padding=2 wrap=wrap-reverse => 0 0 54 150
-  node width=40 grow=1 margin=7,3,7,3 border=5 wrap=wrap align-items=stretch => 9 -614 40 759
-    node height=25%+20 min-height=50%+20 margin=0,5,0,0 align-content=stretch column-gap=10 => 5 5 65 394.5
-      node width=60 height=75% margin=auto,5,5,auto border=0,7,7,3 padding=3,0,7,7 direction=column wrap=nowrap column-gap=0 => 0 5 60 295.875
-        node width=100% height=120 grow=0 shrink=0 aspect=0.5 border=7,7,7,3 align-items=stretch dir=rtl => 3 14 50 120
-          node border=10 padding=0,0,3,0 content=30x10*3 => -7 7 50 110
-          node width=40 height=10 grow=0 align-self=baseline content=30x20 => -37 7 30 10
-          node width=50%-5 height=10% border=10 content=50x10*7 => -57 7 20 20
-        node width=25%+5 height=50%-5 max-width=150 margin=0,3,7,3 border=3,3,7,7 direction=column-reverse => 3 141 17.5 130.9375
-          node align-self=start margin=10 content=80x40*7 => 13 -166.0625 80 280
-          node width=120 padding=0 content=30x20 => 3 -196.0625 120 20
-          node height=40 grow=0 border=3,3,0,3 padding=5 => 3 -209.0625 16 13
-          node shrink=3 border=3,0,0,0 content=10x10*5 => 3 -259.0625 11.5 50
-        node width=120 max-height=75% grow=1 dir=rtl => 3 274.9375 120 16
-          node width=150 height=10 max-height=40 aspect=0.5 border=3,3,7,7 content=80x40*8 => 34 0 86 14
-          node width=100% content=50x16 => -16 0 50 16
-          node align-self=center margin=7,3,3,3 => -23 8 0 0
-        node height=150 shrink=3 border=0,3,7,3 padding=10 => 3 290.9375 50 30
-
 fixture random_3x_21 available=240x320
 node max-height=100%-20 direction=row align-content=space-between => 0 0 0 0
   node width=30 height=50%-20 min-height=50% grow=1 align-self=baseline position=absolute end=10 top=5 anchor=0,1 justify=space-between dir=ltr => -40 5 30 0
@@ -382,32 +271,6 @@ node max-height=100%-20 direction=row align-content=space-between => 0 0 0 0
 fixture random_3x_25 available=40x844
 node padding=2 justify=space-between => 0 0 4 4
   node height=150 grow=0 position=absolute top=10 bottom=10 margin=0,5,0,auto content=50x20 => 2 10 50 150
-
-fixture random_3x_42 available=1440x844
-node min-width=75%-20 direction=column wrap=nowrap align-items=baseline align-content=center => 0 0 1060 80
-  node width=40 height=20 shrink=3 padding=0,0,7,3 row-gap=4 dir=rtl => 0 0 40 20
-    node shrink=1 position=absolute end=20 bottom=10 margin=2 padding=2 wrap=wrap align-content=space-around => 22 -317 191 325
-      node height=40 grow=2 wrap=wrap-reverse justify=space-between => 2 2 187 40
-        node width=10 height=60 grow=1 shrink=0 border=7,0,0,3 wrap=nowrap column-gap=0 => 151.75 -20 35.25 60
-          node width=30 height=150 margin=0,5,5,5 border=2 content=30x20*2 => -1.75 5 30 150
-          node height=120 min-height=25% position=absolute start=5 top=10 bottom=20 margin=3,0,3,3 => 20.25 13 0 120
-        node aspect=2 border=0 content=80x20 => 71.75 -30 80 70
-        node width=25%+5 margin=10 padding=0,0,7,3 content=80x20*2 => 10 -20 51.75 50
-        node height=100% shrink=1 align-self=center border=2 padding=0 direction=row wrap=nowrap column-gap=10 => 0 -70 187 40
-          node height=80 basis=10 aspect=0.5 padding=7,7,0,0 content=20x16 => 145 2 40 80
-          node height=150 content=80x10 => 55 2 80 150
-          node grow=1 margin=5 padding=0,3,7,7 content=30x10*2 => 7 7 33 26
-      node height=75% border=7,3,7,7 padding=0,3,0,7 direction=row-reverse align-items=stretch => 2 42 187 281
-        node width=75%-20 align-self=center margin=7,7,7,7 => 13 137 8.609375 0
-        node min-height=120 margin=2 direction=column-reverse wrap=nowrap justify=space-evenly align-content=center => 30.609375 9 130 256
-          node grow=0 align-self=stretch padding=5 => 0 246 130 10
-          node width=120 height=120 margin=3,7,3,3 padding=5 content=10x20*6 => 7 123 120 120
-          node height=120 align-self=start padding=5 content=10x40*4 => 80 0 50 120
-        node height=0 min-width=10% shrink=3 basis=10% direction=column-reverse wrap=wrap-reverse align-items=stretch dir=ltr => 162.609375 7 17.390625 0
-          node width=100%+10 content=20x20 => -10 -20 27.390625 20
-          node width=10 height=75%-20 align-self=end aspect=1 => -20 0 10 0
-          node width=10 height=50% grow=1 border=10 => -40 -20 20 20
-  node width=100% height=30 basis=60 align-self=center margin=7,0,0,0 border=3,0,0,7 padding=0 content=50x10*3 => 3.5 20 1060 60
 
 fixture random_3x_45 available=768x844
 node height=300 justify=center align-content=center row-gap=10 => 0 0 80 300
@@ -441,19 +304,6 @@ fixture random_3x_59 available=320x600
 node max-width=161 direction=column => 0 0 0 130
   node width=75% height=120 grow=1 margin=0,0,3,7 border=0 align-items=end column-gap=4 => 0 3 0 120
     node height=25%-10 align-self=end position=absolute start=5 margin=2 padding=10 => 7 98 20 20
-
-fixture random_3x_70 available=1440x844
-node column-gap=0 dir=rtl => 0 0 214 163
-  node width=0 height=60 grow=1 shrink=0 aspect=0.5 border=7,3,7,3 content=80x16*8 => 204 0 10 60
-  node grow=2 margin=3,3,3,0 row-gap=0 column-gap=4 => 3 3 198 160
-    node height=150 margin=3,7,3,7 border=10 align-content=stretch => 165 3 30 150
-      node width=10 height=120 padding=2 direction=column align-items=start align-content=start column-gap=10 => 10 10 10 120
-        node height=30 shrink=3 align-self=baseline margin=10 content=20x16*4 => -22 12 20 30
-        node height=10%+10 grow=2 border=10 padding=3,3,0,3 content=30x20 => -48 52 56 56
-        node shrink=3 aspect=1 border=0,7,7,0 padding=3,0,0,3 => -2 108 10 10
-    node width=150 shrink=1 basis=120 justify=space-around => 34 0 120 160
-      node height=30 shrink=3 align-self=center padding=2 => 58 65 4 30
-    node height=150 min-height=10% grow=1 shrink=3 align-self=auto margin=5 content=20x40 => 5 5 20 150
 
 fixture random_3x_71 available=10x2160
 node border=3,0,0,0 direction=row-reverse justify=center align-items=end => 0 0 139 120
@@ -523,30 +373,11 @@ node wrap=nowrap column-gap=4 dir=rtl => 0 0 181 14
     node width=75% height=100% margin=3,7,7,7 padding=3,3,7,3 direction=row-reverse align-items=stretch align-content=space-evenly row-gap=0 => 7 14 23 10
       node min-width=100% max-height=30 margin=0,0,3,7 border=0 padding=0,7,3,0 content=10x10 => 3 10 17 3
 
-fixture random_3x_140 available=768x60
-node height=75% padding=0 max-height=75% direction=column dir=ltr => 0 0 116 45
-  node border=10 padding=10 justify=space-between => 0 0 116 97
-    node margin=5 border=5 padding=0,3,0,7 direction=row-reverse align-content=stretch => 25 25 66 47
-      node height=25% border=3,0,3,7 padding=7,3,3,7 content=10x10*4 => 5 5 53 20
-  node width=0 height=150 max-width=20 position=absolute end=10 aspect=2 border=7,7,7,0 justify=start align-items=stretch => 86 0 20 150
-    node min-width=40 grow=1 align-self=center padding=0,0,7,0 direction=row align-content=space-around => 7 55 40 47
-      node width=120 height=50%-20 content=20x40 => 0 7 40 40
-    node height=60 margin=0 border=3,7,3,0 justify=start => 47 7 147 60
-      node align-self=stretch padding=10 dir=ltr => 3 3 137 57
-        node width=100% aspect=1 margin=auto,auto,0,5 border=3,0,0,3 row-gap=10 column-gap=10 => 10 10 93 32
-          node width=100%+10 max-height=10 aspect=2 margin=3,0,3,0 border=7,0,3,0 content=80x40 => 6 3 87 10
-        node width=0 margin=10 padding=2 content=20x40*5 => 113 20 4 17
-
 fixture random_3x_141 available=40x600
 node height=25%-5 padding=3,7,7,0 direction=row-reverse align-content=center => 0 0 110 145
   node width=80 align-self=auto margin=auto,0,5,auto padding=3,7,0,3 => 23 12 80 3
   node width=20 grow=0 => 3 7 20 138
   node grow=0 shrink=1 => 3 7 0 138
-
-fixture random_3x_143 available=1440x2160
-node height=50% border=2 max-height=100%-20 direction=row => 0 0 84 1080
-  node shrink=3 basis=10 margin=5,5,auto,5 content=10x20*7 => 7 933 10 140
-  node width=60 max-height=150 content=10x10 => 22 2 60 150
 
 fixture random_3x_144 available=320x60
 node border=7,3,3,0 direction=column-reverse wrap=nowrap => 0 0 187 160
@@ -654,33 +485,6 @@ node padding=0,7,3,7 justify=space-evenly => 0 0 240 160
           node width=120 height=75%+20 aspect=2 margin=5,5,0,0 content=80x10*6 => 5 0 80 20
           node width=30 height=60 grow=0 shrink=0 content=50x10*8 => 90 0 30 60
     node width=50%-10 margin=7,0,0,3 => 0 0 20.328125 43.65625
-
-fixture random_3x_204 available=320x600
-node max-height=50 justify=space-evenly align-items=center row-gap=0 => 0 0 437 50
-  node height=30 => 0 10 403.3125 30
-    node width=120 max-width=40 grow=1 margin=5 border=0,7,0,7 padding=10 content=20x20*7 => 5 5 40 27
-    node height=50% min-width=25% grow=2 basis=120 border=5 align-items=center => 50 0 220.3125 15
-      node grow=1 aspect=2 margin=10 direction=row wrap=wrap-reverse justify=space-around dir=rtl => 15 -52.5 57.3125 120
-        node width=100%+10 min-height=120 padding=7,0,0,7 content=50x40*2 => 0 0 57.3125 120
-      node margin=3,3,7,0 border=7,0,3,3 padding=5 => 85.3125 -7 67 36
-        node width=50%-5 height=20 min-width=40 margin=0,auto,0,auto padding=0 content=50x10 => 12 8 40 20
-        node height=40 grow=0 position=absolute end=5 margin=3,7,3,3 content=30x16*4 => 10 11 45 40
-      node width=40 min-height=25% margin=10 border=10 align-items=start => 165.3125 -46 40 107
-        node height=75% basis=60 margin=5 border=7,7,0,7 padding=5 content=10x20*3 => 15 15 34 77
-    node aspect=0.5 margin=10 => 280.3125 10 103 10
-      node width=10% height=50% shrink=3 margin=0,3,3,7 border=5 padding=5 wrap=wrap justify=space-evenly align-items=end => 0 3 20 20
-        node border=0,7,0,0 => 10 10 7 0
-        node width=40 padding=7,3,7,7 => 10 10 40 19
-          node width=120 margin=0,0,5,auto => 7 12 30 0
-        node width=40 height=0 grow=2 position=absolute start=5 end=5 bottom=20 anchor=0,0.5 margin=2 => 12 -7 40 0
-          node width=10% height=120 shrink=3 align-self=center position=absolute top=20 margin=0,7,0,7 content=10x16 => 0 20 4 120
-          node width=10 height=30 aspect=1 margin=5 => 5 5 10 30
-      node width=40 height=100% shrink=1 padding=3,7,3,0 => 23 0 40 10
-    node height=150 shrink=1 padding=3,7,3,3 => 393.3125 0 10 150
-  node width=10%-10 height=150 direction=column wrap=wrap => 403.3125 -50 33.6875 150
-    node height=60 align-self=auto margin=0,7,0,0 direction=row-reverse wrap=nowrap align-items=end row-gap=0 => 0 0 27 60
-      node height=50%-20 min-width=75% margin=5,5,0,5 padding=7,0,3,0 => 1.75 45 20.25 10
-      node height=10 min-width=100% shrink=3 aspect=1 margin=0,0,3,7 padding=5 content=10x20*3 => -30.25 43 27 10
 
 fixture random_3x_210 available=320x200
 node height=10 min-height=120 padding=3,3,7,7 justify=space-around column-gap=0 => 0 0 253 120
@@ -822,30 +626,6 @@ node min-height=40 padding=0,0,3,7 align-items=stretch => 0 0 171 394
           node shrink=3 align-self=center content=20x16 => -10 7 20 16
         node min-height=100%+10 grow=0 padding=0 content=30x16 => 25 2 30 156
 
-fixture random_4x_37 available=40x60
-node direction=column wrap=nowrap align-items=center align-content=center => 0 0 81 78
-  node width=75% height=40 min-height=30 shrink=1 margin=7,7,7,7 padding=3,3,7,3 wrap=nowrap align-content=start column-gap=10 => 10.125 7 60.75 40
-    node max-height=50% grow=2 shrink=0 border=3,3,0,7 wrap=wrap justify=space-between align-content=stretch row-gap=0 => 3 7 61 15
-      node height=40 aspect=1 margin=5,auto,5,auto content=50x16*2 => 8 5 50 40
-      node height=50% position=absolute top=10 anchor=1,0.5 margin=3,0,3,3 direction=row => -64 11 70 4
-        node margin=5 padding=10 align-content=start => 5 5 40 20
-          node width=20 height=25% min-height=30 grow=1 shrink=3 aspect=1 border=0,3,0,0 content=30x10*7 => 10 10 20 30
-        node width=120 height=150 grow=1 basis=150 position=absolute top=5 margin=5,0,auto,0 direction=column-reverse align-items=center align-content=space-around => 5 5 120 150
-          node height=50%+5 max-width=80 basis=50% margin=0 border=0,7,0,7 content=80x10 => 20 87.59375 80 62.40625
-          node grow=2 => 60 87.59375 0 0
-          node margin=0 border=5 padding=0,0,7,7 content=10x16 => 50 47.59375 20 40
-          node height=25%+20 margin=0,0,auto,auto padding=2 content=20x10 => 48 0 24 47.59375
-        node width=120 shrink=0 position=absolute top=20 wrap=wrap => 0 20 120 80
-          node width=60 height=80 shrink=0 align-self=start aspect=2 margin=5,auto,0,0 border=10 content=50x10 => 5 0 60 80
-        node width=20 margin=0,0,7,0 border=0 => 50 7 20 0
-          node height=10% min-height=150 border=3,0,0,0 padding=7,7,3,3 content=20x20 => 0 0 37 150
-      node => 58 0 0 45
-  node height=10 grow=2 border=7,0,0,7 padding=3,0,7,7 direction=row-reverse wrap=nowrap align-content=space-between row-gap=4 => 28.5 54 24 21
-    node height=100% min-height=25% basis=120 => 24 7 0 0
-    node height=150 max-width=60 grow=2 margin=0 border=7,7,0,3 => 10 7 14 150
-  node width=30 height=0 margin=7,7,0,3 direction=column => 25.5 75 30 0
-    node height=150 margin=auto,0,auto,auto border=2 padding=2 content=10x20*8 => 0 0 30 88
-
 fixture random_4x_38 available=90x200
 node border=7,3,3,0 padding=7,7,0,7 direction=row justify=space-between align-content=start row-gap=4 dir=rtl => 0 0 74 30
   node content=10x20*5 => 10 3 50 20
@@ -912,31 +692,6 @@ node height=60 min-width=120 border=0,7,3,7 padding=10 max-width=100%-20 directi
           node width=0 shrink=3 align-self=end position=absolute start=0 bottom=20 border=5 content=80x20*4 => 10 -100 10 90
       node width=40 => -186.625 0 0 8
   node width=100% min-height=20 grow=1 shrink=0 align-self=end margin=5,5,auto,auto border=0 => 15 26 93 20
-
-fixture random_4x_71 available=3840x10
-node border=0,7,7,3 max-height=100%-20 align-items=start => 0 0 54 10
-  node width=40 height=40 margin=7,0,3,0 wrap=wrap-reverse row-gap=4 => 7 10 40 40
-    node height=10%+10 margin=2 wrap=wrap-reverse align-items=center => 2 24 131 14
-      node aspect=1 border=2 padding=0,7,7,7 direction=column-reverse wrap=nowrap align-content=start => 0 -117 131 131
-        node height=0 min-width=30 aspect=1.5 margin=0 => 2 122 120 0
-        node width=10%-10 height=100% shrink=3 justify=space-around align-content=start column-gap=10 => 2 9 2 113
-          node width=120 height=10%+10 align-self=end content=80x40*6 => 0 91.703125 80 21.296875
-        node width=50% grow=2 basis=150 position=absolute start=10 bottom=20 anchor=0.5,1 border=2 padding=7,3,0,7 direction=column align-content=space-evenly => -19.75 -239 63.5 174
-          node width=100% height=25% margin=0,auto,auto,auto border=7,0,0,3 padding=0 content=30x40 => 9 2 49.5 43
-          node height=120 shrink=3 border=7,0,7,3 padding=5 content=80x20*2 => 9 45 49.5 120
-      node width=25%+5 grow=0 align-self=stretch margin=7,0,0,0 direction=row-reverse align-items=center align-content=center => 7 -185 37.75 68
-        node width=0 margin=auto,5,0,5 padding=0 => 32.75 9 0 45
-          node width=75%+5 height=100% shrink=0 basis=120 margin=0,5,5,0 content=30x40 => 0 5 120 40
-          node height=40 grow=0 align-self=stretch margin=2 padding=5 content=30x40*4 => 127 2 40 40
-          node height=30 padding=5 => 169 0 10 30
-          node width=20 align-self=center position=absolute start=10 end=5 anchor=1,0 margin=0,0,3,0 border=5 content=20x16*8 => -10 -45 20 138
-        node height=50% margin=2 padding=10 justify=end align-items=stretch => -65.25 17 96 34
-          node margin=0 padding=2 content=10x40 => 10 10 14 14
-          node margin=5,0,auto,auto content=50x40 => 29 10 50 40
-          node shrink=3 border=0 padding=0,7,7,3 => 79 10 7 14
-    node margin=0 wrap=nowrap justify=end row-gap=4 column-gap=10 => 0 0 55 16.5
-      node grow=1 aspect=1 margin=5,auto,auto,5 border=7,0,3,7 => 5 1.5 10 10
-      node width=30 aspect=2 content=20x10 => 25 0 30 16.5
 
 fixture random_4x_85 available=10x200
 node padding=7,0,7,7 max-width=161 direction=row align-items=start align-content=end => 0 0 37 34
@@ -1065,32 +820,6 @@ node min-height=30 max-width=60 border=10 direction=column-reverse dir=rtl => 0 
       node width=30 height=150 max-width=100% grow=1 align-self=end position=absolute top=20 anchor=0.5,0.5 border=3,3,0,0 padding=7,7,7,3 content=10x20 => 10 -55 20 150
   node height=60 margin=5,auto,5,5 content=30x10*5 => 10 15 35 60
 
-fixture random_4x_186 available=3840x844
-node width=75%+10 max-height=100%-20 => 0 0 2890 80
-  node height=80 align-self=start padding=2 align-content=space-around column-gap=0 => 0 0 354.84375 80
-    node height=80 grow=0 margin=10 column-gap=10 => 12 12 307.84375 80
-      node width=25% height=20 margin=0,3,7,7 border=5 direction=column-reverse wrap=wrap-reverse align-content=stretch => 0 7 76.953125 20
-        node width=10% height=40 margin=2 border=0,0,3,0 padding=3,0,3,3 content=10x10*5 => 63.265625 -27 6.6875 40
-        node height=10 grow=0 margin=0,3,0,7 direction=column => -71.734375 -2 130 10
-          node width=50%+10 height=60 min-width=120 max-height=10% shrink=0 aspect=2 margin=5,5,0,auto => 5 0 120 1
-          node width=25% height=20 basis=120 content=10x10*5 => 0 1 32.5 20
-        node width=100%+5 border=0,7,7,0 padding=7,7,7,3 content=30x16 => -143.6875 -18 71.953125 33
-      node align-self=stretch margin=3,0,7,0 border=0,3,7,0 padding=10 content=80x40 => 92.953125 7 103 73
-    node height=120 border=10 padding=3,0,7,7 => 329.84375 2 23 120
-  node height=0 max-height=30 aspect=1 margin=7,0,3,0 row-gap=10 => 361.84375 3 60 0
-    node height=60 min-width=10 grow=0 border=3,0,3,0 => 0 0 10 60
-    node basis=0 margin=10 border=3,7,0,7 content=20x40*5 => 20 10 30 7
-  node width=100% margin=5 border=0,7,7,3 padding=7,7,3,0 content=30x10*3 => 426.84375 5 2458.15625 70
-
-fixture random_4x_188 available=40x600
-node border=0,3,3,7 padding=2 wrap=nowrap justify=space-evenly column-gap=0 => 0 0 7 14
-  node width=30 min-width=10% grow=0 basis=100% position=absolute start=20 anchor=0,0 aspect=1.5 margin=7,0,7,3 direction=row => 27 12 30 153
-    node height=120 content=50x20*6 => 0 0 50 120
-    node height=150 margin=0,0,0,3 border=0 padding=3,7,0,0 => 50 0 10 150
-    node height=120 grow=2 margin=5,5,0,5 => 65 0 0 120
-    node width=80 padding=7,0,0,3 direction=column-reverse wrap=wrap-reverse align-items=stretch => 70 0 57 153
-      node width=10% height=10% max-width=50% margin=0,auto,0,auto content=50x16*4 => 7 0 5 15
-
 fixture random_4x_189 available=40x320
 node min-height=30 direction=row-reverse wrap=wrap-reverse align-content=space-between row-gap=0 => 0 0 40 30
   node width=50%-10 height=20 align-self=start border=0,3,7,3 content=20x40*6 => 30 10 10 20
@@ -1208,22 +937,6 @@ fixture random_5x_50 available=163x844
 node height=25% max-width=0 align-items=end => 0 0 0 211
   node height=10 margin=0,7,0,0 border=2 padding=3,7,7,0 => 0 200 14 11
   node width=40 height=10% align-self=baseline margin=10 border=5 => 31 10 10 21.09375
-
-fixture random_5x_61 available=10x320
-node border=0 max-height=50 direction=row align-items=stretch row-gap=10 column-gap=4 => 0 0 163 50
-  node => 0 0 0 50
-  node grow=2 margin=3,3,3,3 padding=5 align-content=center => 7 3 129 44
-    node height=25%+5 max-height=40 shrink=0 direction=column column-gap=10 => 5 5 119 13.5
-      node grow=1 aspect=0.5 margin=0 border=2 => 0 0 119 238
-        node width=50% min-height=10 direction=row-reverse wrap=wrap align-items=center => 2 2 15 234
-          node aspect=1.5 border=7,3,3,3 padding=2 => 0 112 15 10
-        node max-width=20 content=50x10*7 => 17 2 20 234
-        node width=80 grow=2 border=7,3,7,7 direction=row-reverse align-items=start align-content=end dir=ltr => 37 2 80 234
-          node width=120 align-self=start border=10 => 44 7 33 20
-          node width=40 height=80 padding=0,7,3,0 content=30x10 => 7 7 37 80
-          node width=60 position=absolute start=20 end=10 top=10 bottom=0 content=10x16 => 27 17 60 210
-      node shrink=0 padding=0 => 0 238 119 0
-  node width=50%+10 height=150 padding=10 => 143 0 20 150
 
 fixture random_5x_62 available=10x2160
 node height=300 direction=row align-items=baseline dir=ltr => 0 0 30 300
@@ -1352,60 +1065,6 @@ node height=80 max-width=30 justify=space-between => 0 0 30 80
       node width=120 grow=2 shrink=1 basis=75% padding=5 => 6 7 101.859375 10
     node width=10%-10 grow=2 align-self=end margin=2 padding=3,0,3,3 => -207 76 3 6
 
-fixture random_5x_142 available=240x1080
-node min-height=80 padding=5 max-width=300 wrap=nowrap align-items=start => 0 0 240 160
-  node height=150 margin=5,5,auto,auto direction=row wrap=wrap-reverse row-gap=4 => 10 5 220 150
-    node width=25%+10 shrink=0 basis=10%+10 padding=7,7,7,7 wrap=wrap-reverse justify=space-around align-items=stretch align-content=space-between => 0 -99 65 249
-      node width=20 grow=0 align-items=end => 8.75 162 20 80
-        node height=10% min-height=40 grow=0 padding=0 content=20x20*4 => 0 40 20 40
-      node width=10 height=25%-20 border=10 padding=2 column-gap=10 => 32.25 203.25 24 38.75
-        node height=80 align-self=stretch position=absolute bottom=20 anchor=1,0.5 margin=0,7,0,7 border=10 content=80x40 => -88 -118.25 100 80
-        node width=100% height=10 align-self=start position=absolute start=5 end=10 top=20 bottom=0 margin=0 padding=2 wrap=wrap => 15 20 4 10
-          node width=30 content=30x10*4 => 2 2 30 40
-          node width=0 height=75%+5 shrink=1 content=20x40 => 2 42 0 9.5
-          node width=25% height=30 shrink=1 basis=10% padding=5 content=30x20*4 => 2 51.5 10 30
-        node width=100%+10 => 12 12 10 14.75
-          node width=25% height=80 margin=5,5,auto,5 border=3,7,7,0 content=50x40*2 => 5 0 10 80
-      node width=60 min-width=10% max-width=50% border=7,0,7,7 content=80x16*7 => 19.75 7 25.5 126
-    node min-height=20 padding=0,3,7,0 => 65 -99 116 249
-      node width=40 height=75% aspect=0.5 border=0 padding=10 content=20x40 => 0 7 40 181.5
-      node width=40 height=0 border=10 content=20x16*4 => 40 7 40 20
-      node width=25%+20 height=10 border=0 => 80 7 0 10
-      node width=30 height=10%-20 margin=3,0,7,0 wrap=wrap justify=end => 83 14 30 4.1875
-        node width=10% height=120 grow=0 border=10 wrap=wrap-reverse justify=space-around => 0 0 20 120
-          node border=7,7,3,0 padding=0 content=50x20 => 10 10 64 100
-        node height=10 grow=2 margin=auto,0,0,0 => 20 0 10 10
-        node height=60 margin=10 padding=0,3,7,3 direction=column-reverse => 17 130 3 60
-          node width=25% position=absolute start=0 end=0 anchor=0.5,0 margin=0,0,0,3 border=0 padding=2 => -2 50 4 4
-
-fixture random_5x_144 available=40x320
-node height=100% max-height=50% padding=3,7,3,3 direction=row justify=space-between dir=rtl => 0 0 155 160
-  node width=25% height=120 min-width=20 grow=2 margin=2 padding=0,0,7,0 direction=column justify=start dir=rtl => 12 5 138 120
-    node padding=7,7,7,3 direction=row-reverse justify=start column-gap=4 => 0 7 138 70
-      node width=60 height=60 position=absolute start=10 end=10 anchor=0,1 margin=2 justify=start column-gap=0 => 66 -51 60 60
-        node height=10%+5 margin=auto,5,5,auto padding=7,0,0,7 direction=row wrap=nowrap align-items=stretch => -27 5 87 11
-          node width=10%-20 max-height=25% grow=2 content=80x10*8 => 0 0 80 1
-        node height=60 align-self=end margin=3,0,3,3 padding=0,0,3,3 direction=row => -165 -3 130 60
-          node width=40 min-width=75% aspect=1 margin=0,0,5,auto content=50x20*3 => 32.5 8 97.5 97.5
-          node width=10% height=30 grow=0 aspect=0.5 padding=7,3,3,3 content=50x10 => 19.5 3 13 30
-          node align-self=center position=absolute start=5 end=5 anchor=0,1 margin=10 content=30x10 => 15 15 100 10
-          node width=30 height=10% align-self=auto border=7,7,3,7 padding=7,7,0,0 => -8.5 3 28 10
-      node width=100% height=100% shrink=1 margin=3,0,7,7 border=3,0,3,0 padding=10 direction=column justify=space-between => 7 14 60.640625 60
-        node width=120 position=absolute start=10 top=20 padding=0,7,0,7 wrap=wrap-reverse row-gap=0 column-gap=0 => -72.359375 23 120 54
-          node width=10 max-width=25% max-height=20 shrink=3 align-self=center => 110 23.5 10 0
-          node align-self=center padding=3,7,7,0 content=10x40*8 => 20 0 90 47
-      node width=60 height=50% max-height=0 grow=1 margin=0 justify=center row-gap=4 => 74.640625 7 22.359375 0
-        node width=25%+10 grow=1 direction=column justify=space-between column-gap=4 => 0 0 22.359375 0
-          node width=0 height=40 grow=2 shrink=3 margin=7,3,7,7 content=80x10 => 15.359375 7 0 10
-        node height=60 => 0 0 0 60
-      node height=40 margin=10 padding=3,7,3,0 => 111 17 10 40
-  node max-height=60 padding=3,0,7,3 => 7 3 3 60
-
-fixture random_5x_147 available=768x10
-node width=200 max-width=10 max-height=50% padding=5 align-items=end => 0 0 10 10
-  node height=10 grow=1 shrink=3 align-self=stretch position=absolute top=5 bottom=5 anchor=1,1 margin=auto,5,auto,5 border=3,0,7,3 padding=0,3,7,7 wrap=wrap-reverse justify=center => -24 -48 29 24
-    node height=20 grow=2 margin=3,0,3,3 border=10 => 6 -9 20 20
-
 fixture random_5x_157 available=768x60
 node max-width=50 wrap=wrap-reverse align-items=end => 0 0 50 57
   node margin=3,3,3,7 padding=0,3,7,0 justify=end row-gap=0 => 3 3 66 47
@@ -1459,27 +1118,6 @@ node height=300 padding=7,3,3,3 => 0 0 167 300
   node width=150 height=60 => 7 3 150 60
   node height=10% shrink=3 border=7,0,7,3 => 157 3 7 29.390625
 
-fixture random_5x_246 available=390x320
-node min-height=0 border=3,0,7,0 max-height=100%-20 align-items=baseline => 0 0 43 47
-  node width=40 height=75% grow=1 aspect=1 padding=3,3,7,0 wrap=wrap-reverse justify=space-around dir=ltr => 3 7 40 40
-    node height=100% shrink=1 content=20x20 => 10 7 20 33
-    node height=75%+20 margin=0,0,7,0 border=7,0,7,7 wrap=wrap align-items=baseline => 3 -37.75 217 44.75
-      node width=10%-20 height=60 align-self=baseline aspect=1.5 margin=0,0,0,0 align-items=end row-gap=0 column-gap=4 => 7 37 1 60
-        node height=100% margin=0,auto,auto,5 border=5 justify=start align-content=end => 0 0 17 60
-          node width=0 height=150 align-self=baseline padding=0 content=10x16*3 => 5 5 0 150
-          node width=25%-5 grow=0 align-self=stretch padding=7,0,7,7 => 5 5 7 50
-        node height=0 justify=space-evenly column-gap=4 => 21 60 112 0
-          node height=40 shrink=0 padding=10 content=20x40 => 0 0 40 40
-          node width=25% max-height=10%+10 grow=2 aspect=1 margin=10 padding=7,3,3,7 => 54 10 10 10
-          node grow=2 align-self=stretch margin=5,5,0,5 content=20x10*8 => 83 0 20 0
-          node height=120 align-self=end => 112 -120 0 120
-        node height=120 margin=5,5,auto,0 padding=0,3,3,7 direction=column-reverse => 142 0 63 120
-          node height=75%-10 shrink=0 margin=5 content=50x40 => 5 35.5 50 72.5
-      node grow=1 margin=2 border=2 padding=7,7,7,3 content=10x40 => 10 9 86.5 54
-      node height=30 shrink=0 position=absolute end=10 top=0 anchor=0,1 margin=0,7,3,3 border=10 content=30x16*8 => 7 -20 193 30
-      node width=60 grow=1 border=10 padding=3,0,7,7 => 98.5 24 118.5 34
-    node border=7,7,7,7 content=10x10*4 => 3 -78.75 34 34
-
 fixture random_6x_9 available=1440x2160
 node height=0 padding=5 max-height=100%-20 direction=column align-content=space-between => 0 0 171 10
   node height=80 min-width=80 direction=column-reverse align-items=baseline => 5 5 161 80
@@ -1503,32 +1141,6 @@ node height=0 padding=5 max-height=100%-20 direction=column align-content=space-
           node width=25%-5 position=absolute top=0 margin=2 padding=10 content=20x10 => 12 12 35.125 30
           node min-width=40 align-self=start margin=3,0,0,7 border=2 content=20x20*3 => 13 10 40 64
           node grow=2 aspect=0.5 border=2 => 53 10 117.5 235
-
-fixture random_6x_16 available=1440x200
-node padding=7,7,3,3 max-height=50 direction=column align-content=start => 0 0 44 42
-  node width=30 height=10%-20 shrink=0 align-self=center border=5 justify=end => 7 3 30 36
-    node height=10 align-self=auto border=10 padding=7,7,3,3 align-content=space-around => -155 5 160 26
-      node width=100% height=150 grow=0 border=7,3,7,7 padding=0,3,3,0 direction=column wrap=nowrap column-gap=4 => 17 13 126 150
-        node height=30 grow=0 basis=100%-5 padding=0 align-items=start align-content=center => 7 10 113 88
-          node width=25% height=80 margin=10 border=0,7,7,3 => 10 10 23.296875 80
-          node width=80 min-width=30 grow=1 margin=3,3,7,0 padding=5 => 46.296875 7 63.703125 10
-        node width=20 direction=row-reverse wrap=nowrap align-content=space-evenly => 7 98 20 45
-          node shrink=0 padding=10 content=20x10 => -20 0 40 45
-          node grow=1 align-self=end margin=0,0,auto,auto => -20 22.5 0 0
-          node height=40 grow=1 margin=auto,5,0,5 content=10x10*4 => -35 0 10 40
-    node width=10 height=0 align-self=baseline padding=10 => 5 5 20 20
-      node height=120 shrink=1 border=7,3,3,3 direction=column-reverse row-gap=0 => 10 10 90 120
-        node height=80 align-self=center padding=3,0,0,7 content=50x20*5 => 7 37 80 80
-        node height=120 grow=1 margin=7,7,7,3 wrap=nowrap justify=space-evenly row-gap=0 => 14 -86 66 120
-          node width=100%+20 height=120 align-self=auto content=50x40 => 0 0 66 120
-          node height=40 position=absolute margin=2 border=0,3,3,7 padding=3,7,3,3 content=30x10 => 11.5 2 43 40
-        node grow=1 align-content=center => 7 -153 80 60
-          node height=60 max-width=100%+5 shrink=1 align-self=center padding=0 content=80x20*3 => 0 0 80 60
-        node width=30 height=60 aspect=1 padding=2 direction=column justify=center => 7 -207 30 54
-          node height=75%+20 shrink=3 border=7,7,7,3 content=30x40 => 2 2 26 50
-      node width=120 shrink=0 margin=0,7,0,0 padding=7,7,3,7 direction=column justify=start => 100 10 120 10
-        node height=40 shrink=0 basis=30 border=10 justify=start column-gap=10 => 7 3 106 40
-          node height=60 shrink=0 aspect=1 padding=2 content=80x20*4 => 10 10 84 60
 
 fixture random_6x_18 available=768x60
 node width=0 border=2 align-content=space-between => 0 0 4 24
@@ -1554,29 +1166,6 @@ node border=10 direction=column-reverse row-gap=10 => 0 0 100 93
   node content=80x20 => 10 43 80 20
   node width=50%-10 max-width=10 shrink=1 align-self=end aspect=0.5 margin=0,3,0,3 justify=end column-gap=4 => 77 10 10 20
     node height=30 margin=7,3,0,3 padding=7,7,7,0 content=30x16 => -37 0 44 30
-
-fixture random_6x_35 available=1440x600
-node direction=row justify=space-around align-content=end => 0 0 299 60
-  node height=60 min-width=20 content=80x40*3 => 0 0 240 60
-  node height=40 grow=1 shrink=3 margin=0,0,auto,auto padding=10 direction=column => 240 10 59 40
-    node width=75% basis=100% margin=auto,0,0,0 align-content=space-evenly dir=rtl => 10 10 29.25 80
-      node width=100% height=50%-10 grow=2 margin=0,7,3,7 padding=5 => 19.25 3 10 30
-      node width=0 min-height=80 max-height=20 border=0,0,7,7 padding=7,7,3,0 wrap=nowrap align-items=stretch align-content=stretch => -1.75 0 14 80
-        node width=40 height=0 aspect=0.5 margin=3,0,0,0 content=20x10*5 => -16 10 20 0
-        node width=25% height=50%-5 align-self=start position=absolute start=5 end=5 top=20 bottom=20 anchor=1,0.5 margin=3,7,7,0 padding=3,3,3,0 direction=column-reverse justify=space-evenly dir=rtl => 6 20 6 28
-          node width=0 height=60 basis=25% padding=5 content=20x40 => -7 8 10 50
-          node width=20 height=100%-20 max-height=80 grow=1 padding=0 content=20x40 => -17 3 20 5
-        node height=0 shrink=1 margin=0,7,3,7 direction=column column-gap=0 dir=ltr => -57 13 34 0
-          node height=75%+20 min-width=20 grow=2 align-self=baseline margin=7,7,7,3 => 7 7 20 0
-          node width=25% margin=3,3,0,0 => 3 10 8.5 0
-          node margin=5 border=7,0,3,0 padding=3,7,3,0 => 5 15 24 6
-          node height=30 margin=2 => 2 28 30 0
-        node height=50% grow=2 margin=7,0,0,0 border=2 padding=0,0,3,3 wrap=wrap justify=center dir=rtl => -138 10 74 31.5
-          node margin=5,0,0,auto => 34.5 5 0 0
-          node height=10 aspect=1.5 margin=0,auto,auto,5 border=0,0,0,3 padding=10 content=50x20*7 => 2 5 70 23
-          node max-width=10 basis=40 border=2 padding=7,7,3,7 content=30x16 => 48 33 18 30
-          node width=20 grow=0 margin=10 => 18 43 20 10
-      node width=10% max-width=75% margin=0,5,5,0 border=3,0,3,0 => -4.75 5 3 75
 
 fixture random_6x_52 available=90x10
 node width=400 height=75%+20 dir=ltr => 0 0 400 27.5
@@ -1609,21 +1198,6 @@ node direction=row-reverse => 0 0 298 138
     node max-height=150 shrink=0 aspect=2 content=20x16 => 83.171875 7 20 120
     node width=120 height=80 grow=0 margin=5,5,auto,0 border=7,7,7,0 => 108.171875 47 103.828125 80
     node shrink=3 position=absolute start=10 top=20 margin=2 => 12 22 0 0
-
-fixture random_6x_67 available=3840x1080
-node justify=space-between => 0 0 222 222
-  node width=50% min-height=75% aspect=0.5 border=3,7,0,0 align-items=stretch => 0 0 111 222
-    node width=150 min-height=0 basis=10 align-self=baseline border=3,3,3,0 padding=0,0,0,3 wrap=nowrap justify=space-between align-items=start => 3 0 86 133
-      node width=60 shrink=3 direction=column-reverse wrap=nowrap => 3 3 60 23
-        node shrink=0 margin=5,0,0,0 padding=7,7,0,7 content=20x16 => 5 0 55 23
-        node width=10% max-height=30 => 0 0 6 0
-        node width=0 align-self=auto position=absolute border=7,0,0,7 content=50x16 => 0 0 7 23
-      node position=absolute end=0 bottom=10 margin=3,3,7,0 border=0,0,0,3 content=50x20 => 30 100 50 23
-      node width=20 height=120 aspect=0.5 margin=0,0,7,0 => 63 10 20 120
-    node width=40 max-width=60 basis=60 align-self=end align-items=center => 89 172 40 50
-      node width=120 height=40 grow=0 shrink=0 margin=5 => 5 5 120 40
-    node height=20 grow=0 shrink=0 border=3,3,3,0 content=50x40 => 129 0 56 20
-  node width=30 height=100%+5 padding=5 content=20x10 => 192 0 30 20
 
 fixture random_6x_69 available=10x60
 node padding=10 => 0 0 40 384
@@ -1890,25 +1464,6 @@ node border=0,7,0,0 direction=row wrap=nowrap justify=center align-items=center 
         node height=30 position=absolute start=20 end=5 anchor=0.5,1 padding=10 wrap=nowrap => 13 23 20 30
           node width=10 height=120 margin=2 => 8 12 0 120
           node padding=3,3,7,3 => 0 10 6 10
-
-fixture random_6x_236 available=90x320
-node min-width=80 padding=5 max-width=100%-20 max-height=300 align-items=stretch => 0 0 80 63
-  node width=10 height=40 margin=0 content=50x16*4 => 5 5 10 40
-  node height=0 min-width=25% max-height=20 padding=0 content=30x40*6 => 15 5 17.5 0
-  node grow=1 align-self=auto margin=0 wrap=wrap justify=space-between => 32.5 5 214 53
-    node width=75%-10 height=20 grow=0 margin=5,auto,0,0 direction=row-reverse justify=space-evenly => 5 0 150.5 20
-      node width=60 height=0 min-height=0 margin=auto,5,auto,0 padding=2 => 144 16 8 4
-        node min-height=10% align-items=end => 2 2 4 0
-          node width=0 align-self=center border=2 => 0 -2 4 4
-      node width=100% height=50% padding=5 content=20x40 => 114 0 30 10
-      node width=75%-5 max-height=80 aspect=1.5 margin=5 border=7,7,0,0 direction=row-reverse justify=space-around align-items=center align-content=start => 5 5 104 10
-        node width=60 height=20 margin=auto,0,0,0 direction=column-reverse justify=start row-gap=4 => 47 -5 50 20
-          node shrink=3 basis=120 margin=0,auto,0,auto => 0 20 0 0
-          node align-self=start content=50x20 => 0 -4 50 20
-        node width=10 margin=0 => 40.84375 5 6.15625 0
-        node width=25% border=0,0,3,7 => 27 0 13.84375 10
-        node width=0 margin=10 content=50x40 => 17 -15 0 40
-    node width=150 height=25% min-height=25% border=7,3,7,0 padding=5 content=80x16 => 0 28 150 17
 
 fixture random_6x_244 available=40x320
 node => 0 0 172 123

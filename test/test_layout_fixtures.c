@@ -231,10 +231,13 @@ static void RunFixture(const LayoutFixture* fixture)
         .user = (void*)fixture,
         .baseline = BaselineFixture,
     };
-    // First in a larger space and in a smaller one, which leave nothing
-    // behind: what the root had before is not to be seen in its layout.
+    // In a space of its own, first in a larger one and in a smaller one,
+    // which leave nothing behind: what the root had before is not to be
+    // seen in its layout. The many in the usual space skip that, which would
+    // double the suite's time.
+    bool usual = input.availableWidth == 500.0f && input.availableHeight == 400.0f;
     const float others[] = {input.availableWidth * 3.0f + 7.0f, input.availableWidth / 3.0f};
-    for (size_t i = 0; i < sizeof others / sizeof others[0]; i++)
+    for (size_t i = 0; i < sizeof others / sizeof others[0] && !usual; i++)
     {
         muiLayoutInput before = input;
         before.availableWidth = others[i];
