@@ -18,6 +18,7 @@
 #include "maul-ui/virtual.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum
@@ -432,6 +433,16 @@ static Tree MakeTree(void)
     // Any node may become a list, or exit.
     def.limits.virtualLists = MAX_NODES;
     def.limits.exits = MAX_NODES;
+    // The rest as small as the trees are: thousands are made.
+    def.limits.nodes = MAX_NODES;
+    def.limits.propertySets = 1;
+    def.limits.notifications = 16;
+    def.limits.tokenNames = 1;
+    def.limits.themeOverrides = 1;
+    def.limits.drawCommands = 16;
+    def.limits.drawClips = 16;
+    def.limits.drawGradients = 1;
+    def.limits.drawGlyphs = 1;
     CHECK(muiCreateContext(&def, &tree.context) == mui_success, "a context");
     tree.space = 400.0f;
     return tree;
@@ -570,6 +581,21 @@ static void Both(Tree* tree, Tree* twin, Edit edit)
     Apply(twin, &edit);
 }
 
+// Lays both out, the twin from nothing, every node of it marked first, and
+// compares them.
+static bool SameAsFresh(Tree* edited, Tree* twin)
+{
+    LayOut(edited);
+    for (uint32_t i = 0; i < twin->count; i++)
+    {
+        CHECK(!twin->live[i] ||
+                  muiNode_MarkContentChanged(twin->context, twin->nodes[i]) == mui_success,
+              "marked");
+    }
+    LayOut(twin);
+    return Same(edited, twin);
+}
+
 // A tree edited at random beside a twin given the same edits at the same
 // steps, every node of it marked before each layout so that it is solved
 // from nothing: estimated lists, which keep what they measured, and
@@ -598,15 +624,7 @@ static void CheckBoundedMatchesFresh(uint32_t seed, uint32_t steps, uint32_t box
         {
             Both(&edited, &twin, RandomEdit(&edited, &state, true));
         }
-        LayOut(&edited);
-        for (uint32_t i = 0; i < twin.count; i++)
-        {
-            CHECK(!twin.live[i] ||
-                      muiNode_MarkContentChanged(twin.context, twin.nodes[i]) == mui_success,
-                  "marked");
-        }
-        LayOut(&twin);
-        same = Same(&edited, &twin);
+        same = SameAsFresh(&edited, &twin);
         if (!same)
         {
             printf("step %u\n", step);
@@ -638,9 +656,9 @@ static void TestBoundedMatchesFresh(void)
 
 // Many short histories of a few empty boxes, which their first children
 // come into between layouts.
-static void TestEmptyBoxesMatchFresh(void)
+static void TestEmptyBoxesMatchFresh(uint32_t first, uint32_t last)
 {
-    for (uint32_t run = 1; run <= 1500 && s_failures == 0; run++)
+    for (uint32_t run = first; run <= last && s_failures == 0; run++)
     {
         memset(s_characters, 0, sizeof s_characters);
         CheckBoundedMatchesFresh(run * 2654435769u, 40, 3 + run % 6, false);
@@ -689,6 +707,50 @@ static void TestFilledAfterLayout(void)
               "as large as what it holds");
         muiDestroyContext(tree.context);
     }
+}
+
+// A chain of eight boxes, the last inside a safe area's edge, turns right
+// to left from its second box on. The sixth, edited then, is asked what
+// its parent had asked before the turn, and asks those below it left to
+// right again. They keep their layout, and the last its inset at the
+// right, though nothing visits it: once it was left at the left.
+static void TestInsetKeptBelow(void)
+{
+    static const struct
+    {
+        Edit edit;
+        bool layOut;
+    } steps[] = {
+        {{kindCreate, 0, 0, 0, 0}, false},
+        {{kindCreate, 0, 0, 0, 0}, false},
+        {{kindCreate, 0, 1, 0, 0}, false},
+        {{kindCreate, 0, 2, 0, 0}, false},
+        {{kindCreate, 0, 3, 0, 0}, true},
+        {{kindCreate, 0, 4, 0, 0}, true},
+        {{kindExit, 1, 0, 0, 1}, false},
+        // Widths that are asked again at each layout.
+        {{kindStyle, 2, 0, 16, 1}, false},
+        {{kindCreate, 0, 5, 0, 0}, true},
+        {{kindStyle, 2, 0, 2, 1}, true},
+        {{kindCreate, 0, 6, 0, 0}, false},
+        {{kindStyle, 4, 0, 16, 1}, false},
+        // An inset of one unit, the last box's start edge in it, and the turn.
+        {{kindSafe, 0, 0, 0, 9}, false},
+        {{kindStyle, 7, 0, 40, 1}, true},
+        {{kindStyle, 1, 0, 38, 2}, true},
+        {{kindList, 5, 0, 1, 0}, true},
+    };
+    Tree edited = MakeTree();
+    Tree twin = MakeTree();
+    bool same = true;
+    for (size_t i = 0; i < sizeof steps / sizeof steps[0]; i++)
+    {
+        Both(&edited, &twin, steps[i].edit);
+        same = (!steps[i].layOut || SameAsFresh(&edited, &twin)) && same;
+    }
+    CHECK(same, "an inset stays on the side its box was laid out with");
+    muiDestroyContext(twin.context);
+    muiDestroyContext(edited.context);
 }
 
 // A row 161 wide laid out alone under a right-to-left root keeps the
@@ -965,14 +1027,33 @@ static void TestBaselinesAreRead(void)
     }
 }
 
-int main(void)
+// With a number, the history a failure printed alone; with two, those
+// from the first to the last, as the nightly runs 50,000.
+int main(int argc, char** argv)
 {
+    if (argc > 1)
+    {
+        uint32_t first = (uint32_t)strtoul(argv[1], nullptr, 10);
+        uint32_t last = argc > 2 ? (uint32_t)strtoul(argv[2], nullptr, 10) : first;
+        CHECK(first != 0 && first <= last, "usage: test_layout_bound [first [last]]");
+        TestEmptyBoxesMatchFresh(first, last);
+        return s_failures == 0 ? 0 : 1;
+    }
     TestBaselinesAreRead();
     TestRightToLeftAlone();
+    TestInsetKeptBelow();
     TestRatioLinesAlone();
     TestBoundedMatchesWhole();
     TestBoundedMatchesFresh();
-    TestEmptyBoxesMatchFresh();
+    TestEmptyBoxesMatchFresh(1, 1500);
+    // Found by more of them: a popped scroll container measured at the
+    // rectangle it left with, not at the size it was laid out at, and a
+    // safe-area inset left on the other side by a question asked in the
+    // other direction, and the height an aspect ratio gives, held within
+    // limits of the parent's height, which a box laid out alone lacked.
+    TestEmptyBoxesMatchFresh(6105, 6105);
+    TestEmptyBoxesMatchFresh(121599, 121599);
+    TestEmptyBoxesMatchFresh(42411, 42411);
     TestFilledAfterLayout();
     TestOneChangeIsBounded();
     TestDeepChangeIsBounded();
