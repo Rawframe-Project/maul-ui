@@ -11,7 +11,8 @@
 // and the caret over the text. An input method's preedit goes into the focused field
 // (muiTextBlock_ShowPreedit) and the window's candidate box follows the caret
 // (muiNode_SetWindowTextCaret), the on-screen keyboard shown for the field's purpose
-// as the focus enters it and hidden as it leaves (muiNode_RequestWindowKeyboard).
+// as the focus enters it or the user taps it, and hidden as the focus leaves
+// (muiNode_RequestWindowKeyboard).
 // Headless, a person's typing, editing, selecting, copying, pasting, undoing and
 // composing, with a composition a focus loss ends, is posted and the texts, the
 // caret's pixels, the window's caret and the accessibility tree checked.
@@ -57,6 +58,8 @@ typedef struct Texts
     // The field the focus is in, or -1, and the caret the window was
     // last given.
     int focused;
+    // Whether the user tapped a field since the last frame.
+    bool tapped;
     muiTextPosition placedCaret;
     mwinRect placed;
     // A second window, whose reset must leave the fields' compositions.
@@ -89,12 +92,18 @@ static void Changed(SampleApp* app, const Field* field, bool changed)
                    "an edit");
 }
 
-// A field's events go to the editor.
+// A field's events go to the editor. A tap is noted: it brings back a
+// keyboard the user closed while the focus stayed in the field.
 static bool Hear(void* user, muiNodeId nodeId, muiPhase phase, const muiEvent* event)
 {
     Texts* texts = user;
-    return phase == mui_phaseBubble && FieldOf(texts, nodeId) >= 0 &&
-           SampleEdit(texts->app, nodeId, event, NULL);
+    if (phase != mui_phaseBubble || FieldOf(texts, nodeId) < 0)
+    {
+        return false;
+    }
+    texts->tapped = texts->tapped || (event->kind == mui_eventPointer &&
+                                      event->pointer->kind == mui_pointerRecordClick);
+    return SampleEdit(texts->app, nodeId, event, NULL);
 }
 
 // An input method's preedit goes into the focused field, and a reset of the
@@ -133,13 +142,14 @@ static void Update(void* user, SampleApp* app)
 {
     Texts* texts = user;
     int focused = FieldOf(texts, muiContext_GetFocus(app->context, 0));
-    if (focused != texts->focused)
+    if (focused != texts->focused || (texts->tapped && focused >= 0))
     {
         const muiNodeId shown = focused >= 0 ? texts->fields[focused].node : (muiNodeId){0, 0};
         SampleAppCheck(app,
                        muiNode_RequestWindowKeyboard(app->glue, &app->host, shown) == mui_success,
                        "the keyboard asked for");
     }
+    texts->tapped = false;
     if (focused >= 0)
     {
         Field* field = &texts->fields[focused];
@@ -401,6 +411,16 @@ static void Still(void* user, SampleApp* app)
     SampleAppCheck(app, Reports(app, &texts->fields[0], "Maul"), "Name's value reported");
 }
 
+// Whether the window's on-screen keyboard shows, for plain text.
+static bool ShowsKeyboard(const SampleApp* app)
+{
+    bool visible = false;
+    mwinInputPurpose purpose = mwin_purposePassword;
+    return mwinWindow_GetTestVirtualKeyboard(app->windows, app->window, &visible, &purpose) ==
+               mwin_success &&
+           visible && purpose == mwin_purposeText;
+}
+
 static bool Script(void* user, SampleApp* app, int frame)
 {
     Texts* texts = user;
@@ -531,9 +551,25 @@ static bool Script(void* user, SampleApp* app, int frame)
         SampleAppCheck(app, Holds(app, name, "MaXYMaXY"), "pasted after itself");
         PostShortcut(app, mwin_codeKeyZ, 'z');
         return true;
-    default:
+    case 12:
         SampleAppCheck(app, Holds(app, name, "MaXY") && Reports(app, name, "MaXY"),
                        "the paste undone");
+        SampleAppCheck(app, ShowsKeyboard(app), "the keyboard for the focused name");
+        // Hidden as if the user closed it, and the name tapped again.
+        SampleAppCheck(app,
+                       mwinWindow_RequestVirtualKeyboard(app->windows, app->window, false,
+                                                         mwin_purposeText, NULL) == mwin_success,
+                       "the keyboard closed");
+        return true;
+    case 13:
+        SampleAppCheck(app, !ShowsKeyboard(app), "the keyboard gone");
+        Click(app, name->node);
+        return true;
+    case 14:
+        // The window carries the request out a frame later.
+        return true;
+    default:
+        SampleAppCheck(app, ShowsKeyboard(app), "the keyboard back with a tap");
         return false;
     }
 }

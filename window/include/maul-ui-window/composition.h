@@ -100,7 +100,10 @@ extern "C"
     /// (muiTextBlock_GetInputPurpose; plain text for a block not
     /// editing), or, with the null id, to hide it
     /// (mwinWindow_RequestVirtualKeyboard). Ask as the focus enters and leaves a
-    /// field.
+    /// field, and again when the user taps the focused one: a keyboard the
+    /// user closed stays closed until it is asked for. Have the window
+    /// accept text too (muiNode_SetWindowTextCaret): on Android the back
+    /// key closes the keyboard only then.
     ///
     /// @param glue    The glue.
     /// @param host    The text host the node's block is in.
