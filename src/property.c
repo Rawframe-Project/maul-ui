@@ -706,17 +706,28 @@ bool muiDoPropertiesDiffer(muiConstValuesRef a, muiConstValuesRef b, muiProperty
 }
 
 // Whether two gradients have the same bits where they are read: not in
-// the padding, nor in the stops past the last.
+// the padding, nor in the stops past the last, nor, in one of no kind, in
+// the angle.
 MUI_NODISCARD static bool AreGradientsSame(const void* a, const void* b)
 {
     muiGradient x;
     muiGradient y;
     memcpy(&x, a, sizeof x);
     memcpy(&y, b, sizeof y);
+    if (x.kind != y.kind || x.stopCount != y.stopCount)
+    {
+        return false;
+    }
+    if (x.kind == mui_gradientNone)
+    {
+        return true;
+    }
+    uint32_t angleX = 0;
+    uint32_t angleY = 0;
+    memcpy(&angleX, &x.angle, sizeof angleX);
+    memcpy(&angleY, &y.angle, sizeof angleY);
     size_t stops = x.stopCount < MUI_MAX_GRADIENT_STOPS ? x.stopCount : MUI_MAX_GRADIENT_STOPS;
-    return x.kind == y.kind && x.stopCount == y.stopCount &&
-           memcmp(&x.angle, &y.angle, sizeof x.angle) == 0 &&
-           memcmp(x.stops, y.stops, stops * sizeof x.stops[0]) == 0;
+    return angleX == angleY && memcmp(x.stops, y.stops, stops * sizeof x.stops[0]) == 0;
 }
 
 bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b, muiPropertyBits properties)

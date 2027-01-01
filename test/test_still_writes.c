@@ -331,6 +331,19 @@ static void TestGradientFromUsedMemory(void)
                   mui_success &&
               Frame(&side, 0).header.generation != first,
           "another last stop does not");
+    // One of no kind has no angle and no stops to compare.
+    for (int pattern = 0; pattern < 3; pattern++)
+    {
+        memset(&visual.gradient, pattern * 0x3C, sizeof visual.gradient);
+        visual.gradient.kind = mui_gradientNone;
+        visual.gradient.stopCount = 0;
+        CHECK(muiNode_SetVisualValues(side.context, side.nodes[0], &visual,
+                                      MUI_VISUAL_PROPERTIES) == mui_success,
+              "no gradient");
+        uint64_t generation = Frame(&side, 0).header.generation;
+        CHECK(pattern == 0 || generation == first, "none again keeps the list");
+        first = generation;
+    }
     muiDestroyContext(side.context);
 }
 
