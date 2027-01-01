@@ -18,6 +18,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum
@@ -718,6 +719,50 @@ static void TestJoinedSides(muiTextService* service)
     CHECK(muiDestroyTextBlock(service, scene.block) == mui_success, "gone");
 }
 
+static size_t s_held;
+
+static void* Allocate(size_t size, size_t alignment, void* context)
+{
+    (void)alignment;
+    (void)context;
+    void* memory = malloc(size);
+    s_held += memory != NULL ? size : 0;
+    return memory;
+}
+
+static void Release(void* memory, size_t size, size_t alignment, void* context)
+{
+    (void)alignment;
+    (void)context;
+    s_held -= memory != NULL ? size : 0;
+    free(memory);
+}
+
+// Typing over what was undone lets its styles go: the same edit made and
+// undone again and again holds no more memory.
+static void TestNothingLeft(void)
+{
+    muiTextServiceDef def = muiDefaultTextServiceDef();
+    def.allocator = (muiAllocator){Allocate, Release, NULL};
+    static Scene scene;
+    CHECK(muiCreateTextService(&def, &scene.service) == mui_success, "service");
+    Make(&scene, "bold", 4);
+    const muiTextSpan bold = Span(0, 4, 700.0f, 0.0f);
+    const muiTextSelection middle = {2, {2, mui_affinityDownstream}};
+    bool well = muiTextBlock_SetSpans(scene.service, scene.block, &bold, 1) == mui_success;
+    size_t held = 0;
+    for (uint32_t i = 0; well && i < 2000; i++)
+    {
+        held = i == 20 ? s_held : held;
+        well = muiTextBlock_Select(scene.service, scene.block, middle) == mui_success &&
+               muiTextBlock_Type(scene.service, scene.block, "x", 1, NULL) == mui_success &&
+               muiTextBlock_Undo(scene.service, scene.block, NULL) == mui_success;
+    }
+    CHECK(well && Shows(&scene, &bold, 1) && held != 0 && s_held == held, "no more held");
+    muiDestroyTextService(scene.service);
+    CHECK(s_held == 0, "all given back");
+}
+
 int main(void)
 {
     muiTextServiceDef def = muiDefaultTextServiceDef();
@@ -728,6 +773,7 @@ int main(void)
     TestOrderKept(service);
     TestMostSpans(service);
     TestJoinedSides(service);
+    TestNothingLeft();
     for (uint32_t run = 1; run <= RUNS && s_failures < 8; run++)
     {
         TestRun(service, run);
