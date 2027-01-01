@@ -1,0 +1,42 @@
+# Images (an img in the browser) in the flow. With the node's aspect set
+# to the image's, a limit on one axis moves the other too, as an img does
+# by itself; without it the library moves one alone (docs/internals/layout.md),
+# so no such case is here. Firefox agrees with every one.
+# chrome 160.0.8195.19
+
+fixture image_plain available=500x400
+node align-items=start => 0 0 100 80
+  node image=100x80 => 0 0 100 80
+
+fixture image_max_width available=500x400
+node align-items=start => 0 0 50 40
+  node image=100x80 max-width=50 => 0 0 50 40
+
+fixture image_ratio_max_width available=500x400
+node align-items=start => 0 0 50 40
+  node image=100x80 aspect=1.25 max-width=50 => 0 0 50 40
+
+fixture image_ratio_max_height available=500x400
+node align-items=start => 0 0 50 40
+  node image=100x80 aspect=1.25 max-height=40 => 0 0 50 40
+
+fixture image_ratio_max_height_column available=500x400
+node direction=column align-items=center width=300 => 0 0 300 40
+  node image=100x80 aspect=1.25 max-height=40 => 125 0 50 40
+
+fixture image_ratio_min_width available=500x400
+node align-items=start => 0 0 200 160
+  node image=100x80 aspect=1.25 min-width=200 => 0 0 200 160
+
+fixture image_ratio_min_height available=500x400
+node align-items=start => 0 0 200 160
+  node image=100x80 aspect=1.25 min-height=160 => 0 0 200 160
+
+fixture image_ratio_both_maximums available=500x400
+node align-items=start => 0 0 80 20
+  node image=200x50 aspect=4 max-width=120 max-height=20 => 0 0 80 20
+
+fixture image_ratio_beside_text available=240x400
+node column-gap=10 align-items=start => 0 0 240 40
+  node image=100x80 aspect=1.25 max-height=40 shrink=0 => 0 0 50 40
+  node content=50+60+40+90x16 => 60 0 180 32

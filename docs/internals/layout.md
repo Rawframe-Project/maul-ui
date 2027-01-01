@@ -12,6 +12,7 @@ The host writes sizes, flex fields and edges, and reads back rectangles. The sol
 - [Right to left and the safe area](#right-to-left-and-the-safe-area)
 - [Measurement and caching](#measurement-and-caching)
 - [Conformance](#conformance)
+- [Where it parts from Chrome](#where-it-parts-from-chrome)
 
 ## The model
 
@@ -91,8 +92,16 @@ A run is bounded by the change ([layout_bound.c](../../src/layout_bound.c)). A p
 
 ## Conformance
 
-`test/layout/*.txt` holds the fixture corpus: layouts written for Maul UI with Chrome's rectangles, about 1,300 of them. [gen_layout_fixtures.py](../../tools/gen_layout_fixtures.py) turns the corpus into the tables `test_layout_fixtures` runs. With `--oracle` it renders each fixture in headless Chrome through [layout_oracle.mjs](../../tools/layout_oracle.mjs) and writes the rectangles back. Comparisons allow 1/32 unit, twice Chrome's 1/64 pixel step. CI checks that the tables match the corpus and does not run Chrome.
+`test/layout/*.txt` holds the fixture corpus: layouts written for Maul UI with Chrome's rectangles, about 1,700 of them. [gen_layout_fixtures.py](../../tools/gen_layout_fixtures.py) turns the corpus into the tables `test_layout_fixtures` runs. With `--oracle` it renders each fixture in headless Chrome through [layout_oracle.mjs](../../tools/layout_oracle.mjs) and writes the rectangles back. Comparisons allow 1/32 unit, twice Chrome's 1/64 pixel step. CI checks that the tables match the corpus and does not run Chrome.
 
 [random_layouts.py](../../tools/random_layouts.py) draws random layouts in the corpus format to compare with Chrome, and reduces one that disagrees to a smallest case, optionally against Firefox too, so a reduction does not slide into a case where the engines themselves disagree. [Development](../operations/development.md#layout-fixtures) gives the procedure.
 
 The cost of following the browser is that the solver carries CSS's subtleties, such as the min-content pass for automatic minimums, and takes no shortcut that would later need a compatibility flag.
+
+## Where it parts from Chrome
+
+Host content that is an image (an `img` in a browser) is laid out as any other host content, since the solver sees a measure function and not what it measures. Chrome and Firefox treat an image apart in three places:
+
+- **A limit on one axis.** In a browser a maximum height also makes an image narrower, and a minimum width also makes it higher. Here the limit moves its own axis alone, except that an image wider than its maximum width is measured again at that width. With the node's `aspectRatio` set to the image's, a limit moves both, as in a browser, for an image without padding or borders (`test/layout/images.txt`).
+- **Two opposite insets.** An absolute image with both insets on an axis and an automatic size there is stretched between them, as any box is. A browser keeps the image's size. A program that wants that gives the node its size, or one inset on the axis.
+- **A percentage size or maximum.** A browser counts such an image as having no width when it looks for the narrowest its container can be, so the container can shrink below the image. Here the image's own width counts. A program gives the container a width, or gives the image its size in units. Where the container is a flex item of a node that has a width, a minimum width of 0 is enough.

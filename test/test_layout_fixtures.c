@@ -26,6 +26,65 @@ enum
 
 static const float TOLERANCE = 1.0f / 32.0f;
 
+// An image keeps its ratio when one side is given, and is as large as it
+// is otherwise: only its container's flexing makes it smaller.
+static muiSize MeasureImage(muiSize natural, muiMeasureAxis width, muiMeasureAxis height)
+{
+    if (width.mode == mui_measureExact)
+    {
+        return (muiSize){width.size, width.size * natural.height / natural.width};
+    }
+    if (height.mode == mui_measureExact)
+    {
+        return (muiSize){height.size * natural.width / natural.height, height.size};
+    }
+    return natural;
+}
+
+// Words of their own widths, broken greedily at a width, at least one a
+// line: the widest line, and how many there are.
+static float BreakWords(const LayoutFixtureNode* node, float width, float* linesOut)
+{
+    float widest = 0.0f;
+    float line = 0.0f;
+    *linesOut = 1.0f;
+    for (uint32_t i = 0; i < node->words; i++)
+    {
+        if (line > 0.0f && line + node->widths[i] > width + TOLERANCE)
+        {
+            *linesOut += 1.0f;
+            line = 0.0f;
+        }
+        line += node->widths[i];
+        widest = fmaxf(widest, line);
+    }
+    return widest;
+}
+
+// As muiMeasureText measures a text of those words.
+static muiSize MeasureWords(const LayoutFixtureNode* node, muiMeasureAxis width)
+{
+    float lines = 1.0f;
+    float space = width.mode == mui_measureMinContent   ? 0.0f
+                  : width.mode == mui_measureMaxContent ? INFINITY
+                                                        : width.size;
+    float across = BreakWords(node, space, &lines);
+    if (width.mode == mui_measureExact)
+    {
+        across = width.size;
+    }
+    else if (width.mode == mui_measureAtMost && lines > 1.0f)
+    {
+        float longest = fmaxf(across, space);
+        if (across > space)
+        {
+            (void)BreakWords(node, longest, &lines);
+        }
+        across = longest;
+    }
+    return (muiSize){across, lines * node->content.height};
+}
+
 // Host content: the fixture node whose index is the host key. Words wrap
 // greedily as Chrome's inline blocks do: as many a line as the width
 // holds, at least one.
@@ -33,9 +92,16 @@ static muiSize MeasureFixture(void* user, muiNodeId nodeId, uint64_t hostKey, mu
                               muiMeasureAxis height)
 {
     (void)nodeId;
-    (void)height;
     const LayoutFixture* fixture = user;
     const LayoutFixtureNode* node = &fixture->nodes[hostKey];
+    if (node->image)
+    {
+        return MeasureImage(node->content, width, height);
+    }
+    if (node->widths != NULL)
+    {
+        return MeasureWords(node, width);
+    }
     if (node->words == 0 || node->content.width <= 0.0f)
     {
         return node->content;
@@ -165,6 +231,19 @@ static void RunFixture(const LayoutFixture* fixture)
         .user = (void*)fixture,
         .baseline = BaselineFixture,
     };
+    // In a space of its own, first in a larger one and in a smaller one,
+    // which leave nothing behind: what the root had before is not to be
+    // seen in its layout. The many in the usual space skip that, which would
+    // double the suite's time.
+    bool usual = input.availableWidth == 500.0f && input.availableHeight == 400.0f;
+    const float others[] = {input.availableWidth * 3.0f + 7.0f, input.availableWidth / 3.0f};
+    for (size_t i = 0; i < sizeof others / sizeof others[0] && !usual; i++)
+    {
+        muiLayoutInput before = input;
+        before.availableWidth = others[i];
+        before.availableHeight = input.availableHeight * (i == 0 ? 2.0f : 0.25f);
+        CHECK(muiNode_ComputeLayout(context, ids[0], &before) == mui_success, "another space");
+    }
     CHECK(muiNode_ComputeLayout(context, ids[0], &input) == mui_success, "layout");
     for (int i = 0; i < fixture->count; i++)
     {
