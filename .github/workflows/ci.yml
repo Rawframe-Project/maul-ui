@@ -740,10 +740,9 @@ jobs:
         env:
           BIN: ${{ matrix.bin }}
         run: |
-          for sample in controls text; do
-            node tools/screen_reader/walk.mjs "$PWD/$BIN/sample_$sample" \
-              "tools/screen_reader/$sample.steps" "walk-$sample"
-          done
+          node tools/screen_reader/walk.mjs \
+            "$PWD/$BIN/sample_controls" tools/screen_reader/controls.steps walk-controls \
+            "$PWD/$BIN/sample_text" tools/screen_reader/text.steps walk-text
       - name: Walk logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -809,10 +808,10 @@ jobs:
           grep -A1 '^\[editableText\]' "$ini"
       - name: Walk the samples in Chrome
         run: |
-          for sample in controls text; do
-            node tools/screen_reader/walk.mjs "$PWD/out/web/sample_$sample.js" \
-              "tools/screen_reader/$sample-web.steps" "walk-web-$sample"
-          done
+          node tools/screen_reader/walk.mjs \
+            "$PWD/out/web/sample_controls.js" tools/screen_reader/controls-web.steps \
+            walk-web-controls \
+            "$PWD/out/web/sample_text.js" tools/screen_reader/text-web.steps walk-web-text
       - name: Walk logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
