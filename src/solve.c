@@ -837,7 +837,7 @@ muiSizingInput muiRootInput(const muiLayoutStyle* style, const muiSides* safe, f
     const muiEdges padding = muiPaddingOf(style, safe, muiIsRtl(style, false));
     muiSizingInput input = {
         .width = {availableWidth, mui_measureAtMost},
-        .height = {availableHeight, mui_measureAtMost},
+        .height = {0.0f, mui_measureMaxContent},
         .parentWidth = availableWidth,
         .parentHeight = availableHeight,
     };
