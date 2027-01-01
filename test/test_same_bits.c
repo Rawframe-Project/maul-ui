@@ -53,9 +53,9 @@
 
 // What every build gives, of the layouts, the draw lists and the
 // accessibility updates.
-#define LAYOUTS 0xCBC3ACF9E61E8E63u
-#define DRAWN   0x94A1C873D5FC351Au
-#define TOLD    0x0C30E5D7ED66CBF3u
+#define LAYOUTS 0x739222653B7AF7E0u
+#define DRAWN   0xA40910C0924DC37Cu
+#define TOLD    0xBB74AB0FD8950701u
 
 enum
 {

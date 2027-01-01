@@ -107,16 +107,11 @@ static void FreeScene(Scene* scene)
     muiDestroyTextService(scene->service);
 }
 
-// A node showing text at size 10, its key's block made for it.
-static muiNodeId AddText(Scene* scene, muiNodeId parent, const char* text)
+// A node showing a key's block at size 10.
+static muiNodeId AddKey(Scene* scene, muiNodeId parent, uint64_t key)
 {
-    muiTextBlockId block = {0, 0};
-    muiTextBlockDef blockDef = muiDefaultTextBlockDef();
-    blockDef.text = text;
-    blockDef.length = strlen(text);
-    CHECK(muiCreateTextBlock(scene->service, &blockDef, &block) == mui_success, "block");
     muiNodeDef def = muiDefaultNodeDef();
-    def.hostKey = muiTextBlock_GetKey(block);
+    def.hostKey = key;
     muiNodeId node = s_nullNode;
     CHECK(muiCreateNode(scene->context, &def, &node) == mui_success, "node");
     if (parent.index1 != 0)
@@ -133,6 +128,25 @@ static muiNodeId AddText(Scene* scene, muiNodeId parent, const char* text)
     style.size = (muiDimension){0.0f, 10.0f, mui_dimensionValue};
     CHECK(muiNode_SetTextValues(scene->context, node, &style, SIZE) == mui_success, "size");
     return node;
+}
+
+// A node showing text at size 10, its key's block made for it.
+static muiNodeId AddText(Scene* scene, muiNodeId parent, const char* text)
+{
+    muiTextBlockId block = {0, 0};
+    muiTextBlockDef blockDef = muiDefaultTextBlockDef();
+    blockDef.text = text;
+    blockDef.length = strlen(text);
+    CHECK(muiCreateTextBlock(scene->service, &blockDef, &block) == mui_success, "block");
+    return AddKey(scene, parent, muiTextBlock_GetKey(block));
+}
+
+static uint32_t Random(uint32_t* state)
+{
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    return *state;
 }
 
 static void SetText(Scene* scene, muiNodeId node, muiTextStyle style, muiPropertyMask mask)
@@ -439,6 +453,7 @@ static void TestWrappedWidth(void)
         {"aaaa\nbbbb cccc", 90.0f, 20.0f, "both fit again"},
         {"aaaaaaaaaaaa bb", 120.0f, 20.0f, "a word wider than the row"},
         {"aaaaaaaaaaaa", 120.0f, 10.0f, "that word alone"},
+        {"aaaaaaaaaaaa bb cccccccc", 120.0f, 20.0f, "the lines of that word's width"},
         {"aaaa bbbbb ", 100.0f, 10.0f, "a space that hangs wraps nothing"},
     };
     Scene scene = MakeScene(NULL);
@@ -457,6 +472,134 @@ static void TestWrappedWidth(void)
                                       (muiMeasureAxis){0.0f, mui_measureMaxContent});
         CHECK(SameSize(size, texts[i].width, texts[i].height), texts[i].what);
     }
+    FreeScene(&scene);
+}
+
+// A text with a word longer than the maximum width of its own: the box is
+// cut to that, and as high as the three lines the text has there, not the
+// two it has at the word's width.
+static void TestLongWordInItsMaximum(void)
+{
+    Scene scene = MakeScene(NULL);
+    muiNodeId text = AddText(&scene, s_nullNode, "aaaaaaaaaaaa bb cccccccc");
+    muiLayoutStyle layout = muiDefaultLayoutStyle();
+    layout.sizing.maxWidth = (muiDimension){0.0f, 100.0f, mui_dimensionValue};
+    CHECK(muiNode_SetLayoutValues(scene.context, text, &layout,
+                                  MUI_PROPERTY_BIT(mui_propertyMaxWidth)) == mui_success,
+          "its maximum");
+    Layout(&scene, text, 600.0f);
+    muiRect box = muiNode_GetRect(scene.context, text);
+    CHECK(box.width == 100.0f && box.height == 30.0f, "three lines in 100");
+    CHECK(Paint(&scene, text).commandCount == 3, "as many as are drawn");
+    FreeScene(&scene);
+}
+
+// muiMeasureText, never asked with both axes exact, as layout.h promises.
+static muiSize MeasureAsked(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                            muiMeasureAxis height)
+{
+    CHECK(width.mode != mui_measureExact || height.mode != mui_measureExact,
+          "a size that is decided is not asked");
+    return muiMeasureText(user, nodeId, hostKey, width, height);
+}
+
+// Random texts of words of 1 to 15 letters, each with or without a
+// minimum and a maximum width of its own, as the root and in a column or a
+// row that wraps or not and stretches it or not: each box is as wide as
+// CSS sizes it from the text's narrowest and widest, and as high as the
+// lines the text has at that width, however long a word is.
+static void TestBoxesHoldTheirLines(void)
+{
+    Scene scene = MakeScene(NULL);
+    muiTextBlockId block = {0, 0};
+    muiTextBlockDef blockDef = muiDefaultTextBlockDef();
+    CHECK(muiCreateTextBlock(scene.service, &blockDef, &block) == mui_success, "block");
+    const uint64_t key = muiTextBlock_GetKey(block);
+    muiNodeDef def = muiDefaultNodeDef();
+    muiNodeId root = s_nullNode;
+    CHECK(muiCreateNode(scene.context, &def, &root) == mui_success, "a root");
+    muiNodeId inner = AddKey(&scene, root, key);
+    muiNodeId alone = AddKey(&scene, s_nullNode, key);
+    uint32_t state = 0x9E3779B9u;
+    bool same = true;
+    for (uint32_t run = 0; run < 4000 && same; run++)
+    {
+        char text[128];
+        size_t length = 0;
+        for (uint32_t words = 1 + Random(&state) % 6; words > 0; words--)
+        {
+            for (uint32_t letters = 1 + Random(&state) % 15; letters > 0; letters--)
+            {
+                text[length++] = 'a';
+            }
+            text[length++] = words > 1 ? ' ' : '\0';
+        }
+        CHECK(muiTextBlock_SetText(scene.service, block, text, length - 1) == mui_success, "text");
+        uint32_t pick = Random(&state);
+        bool isRoot = pick % 5 == 0;
+        bool row = !isRoot && pick / 5 % 2 == 0;
+        bool stretched = !isRoot && !row && pick / 10 % 2 == 0;
+        bool wraps = pick / 160 % 3 == 0;
+        float space = (float)(40 + 10 * (Random(&state) % 20));
+        bool floored = pick / 20 % 4 == 0;
+        bool capped = pick / 80 % 2 == 0;
+        float least = floored ? (float)(10 * (Random(&state) % 16)) : 0.0f;
+        float most = capped ? (float)(10 + 10 * (Random(&state) % 20)) : INFINITY;
+        muiLayoutStyle style = muiDefaultLayoutStyle();
+        style.container.direction = row ? mui_flexRow : mui_flexColumn;
+        style.container.wrap = wraps ? mui_wrapWrap : mui_wrapNone;
+        style.container.alignItems = stretched ? mui_alignStretch : mui_alignStart;
+        style.sizing.width = (muiDimension){0.0f, space, mui_dimensionValue};
+        CHECK(muiNode_SetLayoutValues(scene.context, root, &style,
+                                      MUI_PROPERTY_BIT(mui_propertyFlexDirection) |
+                                          MUI_PROPERTY_BIT(mui_propertyFlexWrap) |
+                                          MUI_PROPERTY_BIT(mui_propertyAlignItems) |
+                                          MUI_PROPERTY_BIT(mui_propertyWidth)) == mui_success,
+              "the root's style");
+        muiNodeId node = isRoot ? alone : inner;
+        style = muiDefaultLayoutStyle();
+        if (floored)
+        {
+            style.sizing.minWidth = (muiDimension){0.0f, least, mui_dimensionValue};
+        }
+        if (capped)
+        {
+            style.sizing.maxWidth = (muiDimension){0.0f, most, mui_dimensionValue};
+        }
+        CHECK(muiNode_SetLayoutValues(scene.context, node, &style,
+                                      MUI_PROPERTY_BIT(mui_propertyMinWidth) |
+                                          MUI_PROPERTY_BIT(mui_propertyMaxWidth)) == mui_success &&
+                  muiNode_MarkContentChanged(scene.context, node) == mui_success,
+              "the text's");
+        const muiLayoutInput input = {space, 1000.0f, MeasureAsked, &scene.host,
+                                      0,     NULL,    {0, 0, 0, 0}};
+        CHECK(muiNode_ComputeLayout(scene.context, isRoot ? alone : root, &input) == mui_success,
+              "layout");
+        float narrowest = Measure(&scene, node, mui_measureMinContent, 0.0f).width;
+        float widest = Measure(&scene, node, mui_measureMaxContent, 0.0f).width;
+        // A row's item shrinks to its narrowest, or to a minimum given; a
+        // stretched one is as wide as the column, or, where the column
+        // wraps, as its line, which a long word makes wider than that.
+        float fitted = row && floored ? space : fmaxf(narrowest, space);
+        float line = wraps ? fmaxf(fminf(fitted, most), space) : space;
+        float width = stretched ? line : fminf(widest, fitted);
+        width = fmaxf(fminf(width, most), least);
+        muiRect box = muiNode_GetRect(scene.context, node);
+        float height = Measure(&scene, node, mui_measureExact, width).height;
+        same = box.width == width && box.height == height;
+        if (!same)
+        {
+            printf("run %u: \"%s\" in %g, %s%s%s, within %g and %g: %g by %g, not %g by %g\n", run,
+                   text, (double)space,
+                   isRoot ? "the root"
+                   : row  ? "a row"
+                          : "a column",
+                   stretched ? ", stretched" : "", wraps ? ", wrapping" : "", (double)least,
+                   (double)most, (double)box.width, (double)box.height, (double)width,
+                   (double)height);
+        }
+    }
+    CHECK(same, "as wide as CSS has it, and as high as its lines");
     FreeScene(&scene);
 }
 
@@ -1112,6 +1255,8 @@ int main(void)
     TestMeasuring();
     TestWrappedWidth();
     TestCenteredInItsBox();
+    TestLongWordInItsMaximum();
+    TestBoxesHoldTheirLines();
     TestWrapChanged();
     TestMisuse();
     TestLineBreaksInText();

@@ -79,27 +79,22 @@ typedef struct Tree
 static uint32_t s_characters[MAX_NODES + 1];
 
 // Whether text that wraps takes the space it may have, as the library's
-// own does, or its widest line, as a host's may.
+// own does, or its widest line, as a host's may; its first word is then
+// five long, wider than many a maximum and space.
 static bool s_fills;
 
-static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
-                       muiMeasureAxis height)
+// Breaks words of WORD units, the first of first units and the last of
+// what is left, greedily: a line takes words while they fit, at least one.
+// The widest line; how many there are.
+static float BreakWords(float wide, float first, float space, float* linesOut)
 {
-    (void)user;
-    (void)nodeId;
-    (void)height;
-    // Words of WORD units but the last, which takes what is left, broken
-    // greedily: a line takes words while they fit, at least one.
-    float wide = (float)s_characters[hostKey] * 7.0f;
-    float space = width.mode == mui_measureMinContent   ? 0.0f
-                  : width.mode == mui_measureMaxContent ? INFINITY
-                                                        : width.size;
     float across = 0.0f;
     float line = 0.0f;
     float lines = 1.0f;
-    for (float left = wide; left > 0.0f; left -= (float)WORD)
+    float next = first;
+    for (float left = wide; left > 0.0f; left -= next, next = (float)WORD)
     {
-        float word = fminf(left, (float)WORD);
+        float word = fminf(left, next);
         if (line > 0.0f && line + word > space)
         {
             across = fmaxf(across, line);
@@ -108,10 +103,28 @@ static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasur
         }
         line += word;
     }
-    across = fmaxf(across, line);
+    *linesOut = lines;
+    return fmaxf(across, line);
+}
+
+static muiSize Measure(void* user, muiNodeId nodeId, uint64_t hostKey, muiMeasureAxis width,
+                       muiMeasureAxis height)
+{
+    (void)user;
+    (void)nodeId;
+    CHECK(width.mode != mui_measureExact || height.mode != mui_measureExact,
+          "a size that is decided is not asked");
+    float wide = (float)s_characters[hostKey] * 7.0f;
+    float first = (float)(s_fills ? 5 * WORD : WORD);
+    float space = width.mode == mui_measureMinContent   ? 0.0f
+                  : width.mode == mui_measureMaxContent ? INFINITY
+                                                        : width.size;
+    float lines = 1.0f;
+    float across = BreakWords(wide, first, space, &lines);
     if (s_fills && lines > 1.0f && width.mode == mui_measureAtMost)
     {
-        across = fmaxf(across, space);
+        // At the width of a word longer than the space, more may fit.
+        across = across > space ? fmaxf(BreakWords(wide, first, across, &lines), across) : space;
     }
     return (muiSize){across, lines * (float)LINE};
 }
