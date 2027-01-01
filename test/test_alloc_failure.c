@@ -983,8 +983,8 @@ static const Step s_steps[] = {
     {"muiGlyphAtlas_GetGlyphMultiField", NULL, AtlasGetMultiField, false},
 };
 
-// What the step could change: the block's text, selection, history and
-// composition.
+// What the step could change: the block's text, spans, selection, history
+// and composition.
 static uint64_t Digest(const World* world)
 {
     const char* text = NULL;
@@ -1011,6 +1011,16 @@ static uint64_t Digest(const World* world)
     (void)muiTextBlock_GetComposition(world->service, world->block, &start, &shown);
     hash = (hash ^ start) * 1099511628211u;
     hash = (hash ^ shown) * 1099511628211u;
+    const muiTextSpan* spans = NULL;
+    uint32_t count = 0;
+    (void)muiTextBlock_GetSpans(world->service, world->block, &spans, &count);
+    hash = (hash ^ count) * 1099511628211u;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        hash = (hash ^ spans[i].start) * 1099511628211u;
+        hash = (hash ^ spans[i].length) * 1099511628211u;
+        hash = (hash ^ (uint64_t)spans[i].style.size.offset) * 1099511628211u;
+    }
     return hash;
 }
 
