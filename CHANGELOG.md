@@ -10,6 +10,110 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.7.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.6.0...v1.7.0) (2027-01-01)
+
+A list can now be as long as you like. Far down a very long one, rows used
+to stand apart from where they belong, by two pixels at row 200,000 and
+by thirty at row 10,000,000, and a slow scroll did not move it at all.
+Rows now stand within a pixel of their place at any length, and every
+scroll moves them.
+
+A log or a chat that adds a line at its end pays the same for it in a list
+of ten rows and one of 200,000. And undo brings text back as it looked:
+a bold word deleted and undone is bold again.
+
+A panel that a program fills after its first layout gets its size at once.
+An empty item with a given basis, which `flex: 1` has too, could keep its
+old size when its first child came in, and the child stuck out of it. That
+was so since 1.3.13.
+
+On Android the on-screen keyboard stays when the user turns the phone.
+
+There are three new functions, all for long lists. No other function or
+type changes. As a minor release it has an ABI version of its own.
+
+**What an application does:**
+
+- **Every program:** compile it again with the new headers, as for every
+  minor release: an object made with a def of 1.6 is refused with
+  `mui_errorVersion`. Maul RHI stays as 1.6.0 takes it.
+- **With `maul-ui-window`:** also take Maul Window 0.18.6 and compile
+  against its headers. Its functions and types are those of 0.18.5.
+- **If it shows the on-screen keyboard:** ask for it when the user taps a
+  field too, not only as the focus enters one. A keyboard the user closed
+  now stays closed until the program asks again, so a tap on the field
+  that still has the focus would bring none. Let the window accept text as
+  well (`muiNode_SetWindowTextCaret`): on Android the back key closes the
+  keyboard only then
+  ([guide](https://github.com/Rawframe-Project/maul-ui/blob/v1.7.0/docs/user/maul-window.md)).
+- **With lists of more than some 25,000 rows:** to take a list to a row,
+  or along a scrollbar the program draws, read the row's place with
+  `muiNode_GetVirtualItemPosition` and set it with
+  `muiNode_SetScrollPosition`, which use doubles. The calls in floats
+  still work and still round.
+- **With a header in such a list, or any child that is not one of its
+  items:** put it beside the list, not in it. A list with such a child
+  stays as it was in 1.6.0
+  ([guide](https://github.com/Rawframe-Project/maul-ui/blob/v1.7.0/docs/user/scrolling-and-lists.md)).
+- **With an editor of styled text:** if the program put the styles back
+  itself after an undo, it no longer has to. Doing so does no harm.
+
+**Which results change:**
+
+- Where rows are drawn, hit and told to assistive technology in a list
+  scrolled past 524,288 units, some 25,000 rows of 21 units. A shorter
+  list keeps every bit.
+- The size of an item that was laid out empty and then got its first
+  child, as below, and what lies beside it.
+- The spans of a text block after `muiTextBlock_Undo` and
+  `muiTextBlock_Redo`, and so how that text is laid out and drawn: text
+  that came back plain now has its style, as in Chrome, Firefox and Qt.
+- The caret after a redo in text whose bytes are not all characters, as
+  below.
+
+Everything else, styles, layouts, line breaks, glyph images and motion
+curves, is that of 1.6.0.
+
+### Added
+
+- Virtual lists: rows keep their place at any length.
+  `muiNode_SetScrollPosition`, `muiNode_GetScrollPosition` and
+  `muiNode_GetVirtualItemPosition` set and read places in doubles, and End
+  goes to the very end of a list of any length
+  ([#576](https://github.com/Rawframe-Project/maul-ui/issues/576),
+  [#584](https://github.com/Rawframe-Project/maul-ui/pull/584)).
+- Window glue: `maul-ui-window` builds with Maul Window 0.18.6, with which
+  an on-screen keyboard on Android stays when the phone is turned. Its own
+  API is unchanged
+  ([#587](https://github.com/Rawframe-Project/maul-ui/pull/587)).
+
+### Changed
+
+- Virtual lists of estimated heights: one row added at the end of 200,000
+  takes 0.19 us instead of 129, and one in the middle 70 instead of 136.
+  50 rows set before 10,000 take about 10 us, as before. Timed on x64
+  ([#579](https://github.com/Rawframe-Project/maul-ui/issues/579),
+  [#585](https://github.com/Rawframe-Project/maul-ui/pull/585)).
+- Scrolling a list of 100,000 rows from top to bottom takes about 1 % more
+  instructions than in 1.6.0
+  ([#584](https://github.com/Rawframe-Project/maul-ui/pull/584)).
+
+### Fixed
+
+- Layout: an item of a row or column that was laid out while it was empty
+  grows with its first child. It kept its size until something else made
+  its parent lay out again, if it had a given basis, or a size of its own
+  in a line that shrinks
+  ([#588](https://github.com/Rawframe-Project/maul-ui/pull/588)).
+- Text editing: undo and redo bring text back in the style its spans gave
+  it when it went, whatever spans were set in between. It came back plain
+  ([#582](https://github.com/Rawframe-Project/maul-ui/issues/582),
+  [#586](https://github.com/Rawframe-Project/maul-ui/pull/586)).
+- Text editing: a redo leaves the caret after the character its bytes
+  make, never inside it. It takes text that is not well-formed UTF-8 to
+  see
+  ([#581](https://github.com/Rawframe-Project/maul-ui/pull/581)).
+
 ## [1.6.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.5.0...v1.6.0) (2026-12-31)
 
 A long list no longer fights the finger. When a player flicked up through
