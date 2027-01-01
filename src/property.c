@@ -705,6 +705,52 @@ bool muiDoPropertiesDiffer(muiConstValuesRef a, muiConstValuesRef b, muiProperty
     return false;
 }
 
+// Whether two gradients have the same bits where they are read: not in
+// the padding, nor in the stops past the last, nor, in one of no kind, in
+// the angle.
+MUI_NODISCARD static bool AreGradientsSame(const void* a, const void* b)
+{
+    muiGradient x;
+    muiGradient y;
+    memcpy(&x, a, sizeof x);
+    memcpy(&y, b, sizeof y);
+    if (x.kind != y.kind || x.stopCount != y.stopCount)
+    {
+        return false;
+    }
+    if (x.kind == mui_gradientNone)
+    {
+        return true;
+    }
+    uint32_t angleX = 0;
+    uint32_t angleY = 0;
+    memcpy(&angleX, &x.angle, sizeof angleX);
+    memcpy(&angleY, &y.angle, sizeof angleY);
+    size_t stops = x.stopCount < MUI_MAX_GRADIENT_STOPS ? x.stopCount : MUI_MAX_GRADIENT_STOPS;
+    return angleX == angleY && memcmp(x.stops, y.stops, stops * sizeof x.stops[0]) == 0;
+}
+
+bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b, muiPropertyBits properties)
+{
+    for (uint32_t group = 0; group < MUI_PROPERTY_GROUPS; group++)
+    {
+        for (uint64_t left = properties.words[group]; left != 0; left &= left - 1)
+        {
+            const Row* row = &s_groups[group].rows[muiLowestBit(left)];
+            const unsigned char* x = GroupOf(a, group) + row->offset;
+            const unsigned char* y = GroupOf(b, group) + row->offset;
+            // No other value has padding.
+            bool same =
+                row->kind == kindGradient ? AreGradientsSame(x, y) : memcmp(x, y, row->size) == 0;
+            if (!same)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 // The channels of n lengths of 0 or more, or of n finite numbers.
 static void ReadFloats(const void* at, uint32_t n, float out[])
 {

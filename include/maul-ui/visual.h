@@ -229,7 +229,7 @@ extern "C"
 
     /// Writes visual properties of a node directly, as
     /// muiNode_SetLayoutValues does layout ones; the node's paint, not its
-    /// layout, is redone.
+    /// layout, is redone, and neither for the values it was given before.
     ///
     /// @param context  The context.
     /// @param nodeId   The node.

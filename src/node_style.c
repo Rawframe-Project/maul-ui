@@ -135,9 +135,23 @@ muiState muiNode_GetStates(const muiContext* context, muiNodeId nodeId)
     return slot != 0 ? muiStatesOf(&context->style.nodes[slot - 1]) : 0;
 }
 
+// Whether a node was given these properties directly, with these very
+// values: a write of them changes nothing. None of them moves, as a direct
+// write stops a transition and styling starts none for a direct property.
+MUI_NODISCARD static bool IsWritten(const muiContext* context, uint32_t slot,
+                                    muiConstValuesRef values, muiPropertyBits properties)
+{
+    const muiNodeStyle* node = &context->style.nodes[slot - 1];
+    const muiConstValuesRef now = {&context->layout[slot - 1].style, &context->visual[slot - 1],
+                                   &context->text[slot - 1], &context->interaction[slot - 1]};
+    return !muiAnyProperty(muiWithout(properties, node->direct)) &&
+           muiArePropertiesSame(values, now, properties);
+}
+
 // Writes the properties of a group mask names, within allowed, directly:
 // at once, stopping their transitions; a layout one lays the node out
-// again, a visual one paints it again.
+// again, a visual one paints it again. A host that writes all it has each
+// frame pays for what differs.
 static muiResult SetDirect(muiContext* context, muiNodeId nodeId, muiConstValuesRef values,
                            muiPropertyGroup group, muiPropertyMask mask, muiPropertyMask allowed)
 {
@@ -157,7 +171,7 @@ static muiResult SetDirect(muiContext* context, muiNodeId nodeId, muiConstValues
     }
     muiResult status = mui_success;
     uint32_t slot = muiResolveEdit(context, nodeId, &status);
-    if (slot == 0)
+    if (slot == 0 || IsWritten(context, slot, values, properties))
     {
         return status;
     }

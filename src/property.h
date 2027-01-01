@@ -115,6 +115,11 @@ void muiApplyProperties(muiValuesRef target, muiConstValuesRef source, muiProper
 MUI_NODISCARD bool muiDoPropertiesDiffer(muiConstValuesRef a, muiConstValuesRef b,
                                          muiPropertyBits properties);
 
+// Whether every property named has the same bits in a and b: 0 and -0,
+// equal above, are not, as the one written is the one read and drawn.
+MUI_NODISCARD bool muiArePropertiesSame(muiConstValuesRef a, muiConstValuesRef b,
+                                        muiPropertyBits properties);
+
 enum
 {
     // The most channels a property moves through: a shadow's.

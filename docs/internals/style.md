@@ -32,7 +32,7 @@ A node's classes are its node type's, then its own. A class destroyed while list
 
 `muiState` has sixteen bits for its eight states, and a class's variants are numbered after all sixteen: a state's variant is its bit's index plus one, and the conditions' start at `mui_variantCondition0`, 17. So a state can be added in a later release without moving any variant a program names. A bit that names no state, and a variant between the states and the conditions, are refused. A class holds a base property set and one per variant. Each set is created when its first value is set and given back when its last is reset. The context reserves classes, node types and property sets at creation, each up to a named limit.
 
-Direct writes win until reset. The node keeps which properties it writes directly, and resolution leaves those alone. `muiNode_SetLayoutValues` with every layout property writes the whole layout this way.
+Direct writes win until reset. The node keeps which properties it writes directly, and resolution leaves those alone. `muiNode_SetLayoutValues` with every layout property writes the whole layout this way. A write of the very bits a node was given directly before requests no stage, so a host may write all it has each frame and pays for what differs. A property that came from a class, or that a transition moves, is written even if the value is the same, since the write also takes it from the class and stops the motion.
 
 ## Conditions
 
@@ -42,7 +42,7 @@ Conditions read the state before the pass. Size and direction come from the node
 
 A condition's values may not set what it reads: the sizes and limits of an axis it reads, the aspect ratio when it reads either axis, and the direction when it reads direction. Such a write is refused.
 
-A rule can still feed itself through layout: a narrow node made wider stops being narrow. Such a rule flickers between two sizes. The context keeps a node's last stylings since the host last restyled it ([restyle.c](../../src/restyle.c)). When four in a row read two sizes in turn, exactly, and the conditions' outcome flipped each time, it posts `mui_notificationOscillation` for the node and holds its conditions at their outcome. A host edit of the node, of a class, a node type or the environment, or any third size releases it. A host that writes a parent's size back and forth between two values every run makes the same pattern and is reported the same way.
+A rule can still feed itself through layout: a narrow node made wider stops being narrow. Such a rule flickers between two sizes. The context keeps a node's last stylings since the host last restyled it ([restyle.c](../../src/restyle.c)). When four in a row read two sizes in turn, exactly, and the conditions' outcome flipped each time, it posts `mui_notificationOscillation` for the node and holds its conditions at their outcome. A host edit of the node, of a class, a node type or the environment, or any third size releases it. A direct write of what the node already has is no edit and releases nothing, so a host that writes a node's values every run has such a rule held and reported too. A host that writes a parent's size back and forth between two values every run makes the same pattern and is reported the same way.
 
 ## Transitions
 

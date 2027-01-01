@@ -651,7 +651,9 @@ extern "C"
 
     /// Writes layout properties of a node directly from the fields of
     /// values: they win over every class until reset, at once. The node and
-    /// its parent are laid out again at the next muiNode_ComputeLayout.
+    /// its parent are laid out again at the next muiNode_ComputeLayout,
+    /// unless it was given these very values directly before: such a write
+    /// costs no later stage anything, whichever values it writes.
     /// MUI_LAYOUT_PROPERTIES as the mask writes every layout property.
     ///
     /// @param context  The context.
