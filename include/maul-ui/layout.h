@@ -361,7 +361,9 @@ extern "C"
     // What muiNode_ComputeLayout lays a root out in.
     typedef struct muiLayoutInput
     {
-        // The space the root fits into, at least 0.
+        // The space the root is laid out in, at least 0. An automatic width
+        // fits into it. An automatic height is the content's, however high:
+        // only percentages read the height given here.
         float availableWidth;
         float availableHeight;
         // Sizes host content; NULL sizes it as empty.
