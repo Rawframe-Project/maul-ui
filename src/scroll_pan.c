@@ -12,6 +12,7 @@
 #include "scroll.h"
 #include "scroll_store.h"
 #include "tree.h"
+#include "virtual_origin.h"
 
 #include "maul-tween/spring.h"
 
@@ -84,17 +85,17 @@ static float BandPast(float caught, float port)
     return caught != 0.0f ? fabsf(caught) : port;
 }
 
-// Where a pan along one axis puts the offset, within 0 and limit, and
+// Where a pan along one axis puts the offset, within least and limit, and
 // the overscroll past either, signed, when the rule allows it.
-static float Along(const muiContext* context, float wanted, float limit, float port, float caught,
-                   bool axis, float* overOut)
+static float Along(const muiContext* context, float wanted, float least, float limit, float port,
+                   float caught, bool axis, float* overOut)
 {
-    float offset = muiMin(muiMax(wanted, 0.0f), limit);
+    float offset = muiMin(muiMax(wanted, least), limit);
     *overOut = 0.0f;
     if (context->scrolling.rule.overscroll && axis && wanted != offset)
     {
-        *overOut = wanted < 0.0f ? -Band(-wanted, BandPast(muiMin(caught, 0.0f), port))
-                                 : Band(wanted - limit, BandPast(muiMax(caught, 0.0f), port));
+        *overOut = wanted < least ? -Band(least - wanted, BandPast(muiMin(caught, 0.0f), port))
+                                  : Band(wanted - limit, BandPast(muiMax(caught, 0.0f), port));
     }
     return offset;
 }
@@ -122,12 +123,12 @@ static void Pan(muiContext* context, uint32_t slot, const muiScrollPan* pan,
     float down = scroll->bottom ? record->offsetY : -record->offsetY;
     float overX = 0.0f;
     float overY = 0.0f;
-    float x =
-        Along(context, pan->startX + across, muiScrollLimit(&layout->style, size, scroll, true),
-              port.width, pan->caughtX, (axes & mui_scrollHorizontal) != 0, &overX);
-    float y =
-        Along(context, pan->startY + down, muiScrollLimit(&layout->style, size, scroll, false),
-              port.height, pan->caughtY, (axes & mui_scrollVertical) != 0, &overY);
+    float x = Along(context, pan->startX + across, muiVirtualLeast(context, slot, true),
+                    muiScrollLimit(&layout->style, size, scroll, true), port.width, pan->caughtX,
+                    (axes & mui_scrollHorizontal) != 0, &overX);
+    float y = Along(context, pan->startY + down, muiVirtualLeast(context, slot, false),
+                    muiScrollLimit(&layout->style, size, scroll, false), port.height, pan->caughtY,
+                    (axes & mui_scrollVertical) != 0, &overY);
     if (x != scroll->x || y != scroll->y || overX != scroll->overX || overY != scroll->overY)
     {
         scroll->x = x;

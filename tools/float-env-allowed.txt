@@ -123,9 +123,6 @@ stored values and ids read, floats copied as they are:
     muiNode_GetPopup
     muiNode_GetPopupSide
     muiNode_GetPreviousSibling
-    muiNode_GetRect
-    muiNode_GetScroll
-    muiNode_GetScrollExtent
     muiNode_GetStates
     muiNode_GetTextStyle
     muiNode_GetTheme

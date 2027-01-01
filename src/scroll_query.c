@@ -10,6 +10,7 @@
 #include "minmax.h"
 #include "scroll_store.h"
 #include "tree.h"
+#include "virtual_origin.h"
 
 #include "maul-ui/scroll.h"
 
@@ -57,9 +58,12 @@ static MUI_NOINLINE muiResult NodeGetScrollThumbWorker(const muiContext* context
         *thumbOut = (muiScrollThumb){0.0f, track};
         return mui_success;
     }
-    float extent = horizontal ? scroll->extentWidth : scroll->extentHeight;
+    // From the start of what it scrolls.
+    float extent = muiVirtualWhole(context, slot, horizontal,
+                                   horizontal ? scroll->extentWidth : scroll->extentHeight);
+    limit = muiVirtualWhole(context, slot, horizontal, limit);
     float length = muiMin(muiMax(track * (extent - limit) / extent, minimum), track);
-    float offset = horizontal ? scroll->x : scroll->y;
+    float offset = muiVirtualWhole(context, slot, horizontal, horizontal ? scroll->x : scroll->y);
     // From the track's start, which is the scroll origin's side unless the
     // origin is the far edge of its top or inline start.
     bool far = horizontal ? scroll->right != layout->rtl : scroll->bottom;
@@ -77,15 +81,17 @@ muiResult muiNode_GetScrollThumb(const muiContext* context, muiNodeId nodeId, mu
     return result;
 }
 
-muiResult muiNode_GetScroll(const muiContext* context, muiNodeId nodeId, float* xOut, float* yOut)
+static MUI_NOINLINE muiResult NodeGetScrollPositionWorker(const muiContext* context,
+                                                          muiNodeId nodeId, double* xOut,
+                                                          double* yOut)
 {
     if (xOut != nullptr)
     {
-        *xOut = 0.0f;
+        *xOut = 0.0;
     }
     if (yOut != nullptr)
     {
-        *yOut = 0.0f;
+        *yOut = 0.0;
     }
     if (context == nullptr || xOut == nullptr || yOut == nullptr)
     {
@@ -95,13 +101,50 @@ muiResult muiNode_GetScroll(const muiContext* context, muiNodeId nodeId, float* 
     uint32_t slot = ResolveRead(context, nodeId, &status);
     if (slot != 0)
     {
-        *xOut = context->scrolls[slot - 1].x;
-        *yOut = context->scrolls[slot - 1].y;
+        const muiScrollState* scroll = &context->scrolls[slot - 1];
+        *xOut = muiVirtualOrigin(context, slot, true) + (double)scroll->x;
+        *yOut = muiVirtualOrigin(context, slot, false) + (double)scroll->y;
     }
     return status;
 }
 
-muiResult muiNode_GetScrollExtent(const muiContext* context, muiNodeId nodeId, muiSize* extentOut)
+muiResult muiNode_GetScrollPosition(const muiContext* context, muiNodeId nodeId, double* xOut,
+                                    double* yOut)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiResult result = NodeGetScrollPositionWorker(context, nodeId, xOut, yOut);
+    muiFloatEnvLeave(floatEnv);
+    return result;
+}
+
+static MUI_NOINLINE muiResult NodeGetScrollWorker(const muiContext* context, muiNodeId nodeId,
+                                                  float* xOut, float* yOut)
+{
+    double x = 0.0;
+    double y = 0.0;
+    muiResult status = NodeGetScrollPositionWorker(context, nodeId, xOut != nullptr ? &x : nullptr,
+                                                   yOut != nullptr ? &y : nullptr);
+    if (xOut != nullptr)
+    {
+        *xOut = (float)x;
+    }
+    if (yOut != nullptr)
+    {
+        *yOut = (float)y;
+    }
+    return status;
+}
+
+muiResult muiNode_GetScroll(const muiContext* context, muiNodeId nodeId, float* xOut, float* yOut)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiResult result = NodeGetScrollWorker(context, nodeId, xOut, yOut);
+    muiFloatEnvLeave(floatEnv);
+    return result;
+}
+
+static MUI_NOINLINE muiResult NodeGetScrollExtentWorker(const muiContext* context, muiNodeId nodeId,
+                                                        muiSize* extentOut)
 {
     if (extentOut != nullptr)
     {
@@ -116,7 +159,16 @@ muiResult muiNode_GetScrollExtent(const muiContext* context, muiNodeId nodeId, m
     if (slot != 0)
     {
         const muiScrollState* scroll = &context->scrolls[slot - 1];
-        *extentOut = (muiSize){scroll->extentWidth, scroll->extentHeight};
+        *extentOut = (muiSize){muiVirtualWhole(context, slot, true, scroll->extentWidth),
+                               muiVirtualWhole(context, slot, false, scroll->extentHeight)};
     }
     return status;
+}
+
+muiResult muiNode_GetScrollExtent(const muiContext* context, muiNodeId nodeId, muiSize* extentOut)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiResult result = NodeGetScrollExtentWorker(context, nodeId, extentOut);
+    muiFloatEnvLeave(floatEnv);
+    return result;
 }

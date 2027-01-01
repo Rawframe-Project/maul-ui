@@ -11,6 +11,7 @@
 #include "minmax.h"
 #include "tree.h"
 #include "virtual.h"
+#include "virtual_origin.h"
 #include "virtual_store.h"
 
 #include "maul-ui/virtual.h"

@@ -20,6 +20,7 @@
 #include "scroll.h"
 #include "scroll_store.h"
 #include "tree.h"
+#include "virtual_origin.h"
 
 #include "maul-tween/spring.h"
 
@@ -51,9 +52,9 @@ static void Reach(const muiContext* context, uint32_t slot, float* x, float* y, 
     const muiLayoutNode* layout = &context->layout[slot - 1];
     const muiScrollState* scroll = &context->scrolls[slot - 1];
     const muiSize size = {layout->rect.width, layout->rect.height};
-    *x = muiMin(muiMax(*x + (scroll->right ? -right : right), 0.0f),
+    *x = muiMin(muiMax(*x + (scroll->right ? -right : right), muiVirtualLeast(context, slot, true)),
                 muiScrollLimit(&layout->style, size, scroll, true));
-    *y = muiMin(muiMax(*y + (scroll->bottom ? -down : down), 0.0f),
+    *y = muiMin(muiMax(*y + (scroll->bottom ? -down : down), muiVirtualLeast(context, slot, false)),
                 muiScrollLimit(&layout->style, size, scroll, false));
 }
 
@@ -74,7 +75,22 @@ void muiScrollCancel(muiContext* context, uint32_t slot)
     }
 }
 
-muiResult muiSetNodeScroll(muiContext* context, muiNodeId nodeId, float x, float y)
+// Moves the list at slot along its axis to the offset for that axis among
+// x and y, from its start, which then holds where that left the list, from
+// its origin.
+static void MoveList(muiContext* context, uint32_t slot, muiVirtualEntry* entry, double* x,
+                     double* y)
+{
+    const muiScrollState* scroll = &context->scrolls[slot - 1];
+    bool horizontal = entry->list.axis == mui_axisHorizontal;
+    double* along = horizontal ? x : y;
+    double end = muiVirtualLimit(context, slot, entry);
+    (void)muiVirtualMoveTo(context, slot, entry, muiMinDouble(muiMaxDouble(*along, 0.0), end),
+                           false);
+    *along = (double)(horizontal ? scroll->x : scroll->y);
+}
+
+muiResult muiSetNodeScroll(muiContext* context, muiNodeId nodeId, double x, double y)
 {
     if (context == nullptr)
     {
@@ -91,19 +107,30 @@ muiResult muiSetNodeScroll(muiContext* context, muiNodeId nodeId, float x, float
         return status;
     }
     muiScrollState* scroll = &context->scrolls[slot - 1];
-    Reach(context, slot, &x, &y, 0.0f, 0.0f);
-    muiScrollCancel(context, slot);
-    if (x != scroll->x || y != scroll->y)
+    bool far = scroll->farX || scroll->farY;
+    muiVirtualEntry* entry = far || x > MUI_ORIGIN_FAR || y > MUI_ORIGIN_FAR
+                                 ? muiVirtualEntryOf(context, slot)
+                                 : nullptr;
+    // A list that ends nearer is held within its end as any scroller is.
+    if (entry != nullptr && (far || muiVirtualLimit(context, slot, entry) > MUI_ORIGIN_FAR))
     {
-        scroll->x = x;
-        scroll->y = y;
+        MoveList(context, slot, entry, &x, &y);
+    }
+    float toX = (float)x;
+    float toY = (float)y;
+    Reach(context, slot, &toX, &toY, 0.0f, 0.0f);
+    muiScrollCancel(context, slot);
+    if (toX != scroll->x || toY != scroll->y)
+    {
+        scroll->x = toX;
+        scroll->y = toY;
         muiNoteScrolled(context, slot);
     }
     return mui_success;
 }
 
-static MUI_NOINLINE muiResult NodeSetScrollWorker(muiContext* context, muiNodeId nodeId, float x,
-                                                  float y)
+static MUI_NOINLINE muiResult NodeSetScrollWorker(muiContext* context, muiNodeId nodeId, double x,
+                                                  double y)
 {
     muiResult status = muiEnter(context);
     if (status == mui_success)
@@ -114,7 +141,21 @@ static MUI_NOINLINE muiResult NodeSetScrollWorker(muiContext* context, muiNodeId
     return status;
 }
 
+static MUI_NOINLINE muiResult NodeSetScrollRoundedWorker(muiContext* context, muiNodeId nodeId,
+                                                         float x, float y)
+{
+    return NodeSetScrollWorker(context, nodeId, (double)x, (double)y);
+}
+
 muiResult muiNode_SetScroll(muiContext* context, muiNodeId nodeId, float x, float y)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiResult result = NodeSetScrollRoundedWorker(context, nodeId, x, y);
+    muiFloatEnvLeave(floatEnv);
+    return result;
+}
+
+muiResult muiNode_SetScrollPosition(muiContext* context, muiNodeId nodeId, double x, double y)
 {
     uint64_t floatEnv = muiFloatEnvEnter();
     muiResult result = NodeSetScrollWorker(context, nodeId, x, y);
@@ -134,7 +175,8 @@ static void MoveContent(muiContext* context, uint32_t container, bool horizontal
     double offset = (double)(horizontal ? scroll->x : scroll->y) + (far ? move : -move);
     const muiSize size = {layout->rect.width, layout->rect.height};
     float limit = muiScrollLimit(&layout->style, size, scroll, horizontal);
-    float clamped = muiMin(muiMax((float)offset, 0.0f), limit);
+    float least = muiVirtualLeast(context, container, horizontal);
+    float clamped = muiMin(muiMax((float)offset, least), limit);
     float* field = horizontal ? &scroll->x : &scroll->y;
     if (clamped != *field)
     {
@@ -380,6 +422,14 @@ static void Step(muiContext* context, uint32_t slot, float right, float down, ui
                                       .startNs = timeNs};
 }
 
+// Where a step along one axis is, eased of its way on. The sum may miss
+// where the step goes by a step of floats, which far down a long list is a
+// whole unit: there, done, it is where it goes.
+static float Stepped(float from, float to, float eased, bool far)
+{
+    return far && eased >= 1.0f ? to : from + (to - from) * eased;
+}
+
 // Moves a step's offsets to where elapsed nanoseconds take them, a cubic
 // ease out within the limits layout left; whether it is done.
 MUI_NODISCARD static bool Ease(muiContext* context, uint32_t slot, const muiScrollEase* ease,
@@ -390,8 +440,10 @@ MUI_NODISCARD static bool Ease(muiContext* context, uint32_t slot, const muiScro
     float eased = (float)(1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t));
     // Between offsets within the limits, at most the limits layout left.
     muiScrollState* scroll = &context->scrolls[slot - 1];
-    scroll->x = ease->fromX + (ease->toX - ease->fromX) * eased;
-    scroll->y = ease->fromY + (ease->toY - ease->fromY) * eased;
+    bool far =
+        scroll->farX || scroll->farY || (double)muiMax(ease->toX, ease->toY) > MUI_ORIGIN_FAR;
+    scroll->x = Stepped(ease->fromX, ease->toX, eased, far);
+    scroll->y = Stepped(ease->fromY, ease->toY, eased, far);
     Reach(context, slot, &scroll->x, &scroll->y, 0.0f, 0.0f);
     return t >= 1.0;
 }
@@ -435,26 +487,26 @@ static double CrossingTime(const mtwnDecay* decay, double from, double v, double
 }
 
 // An axis of a fling from from at velocity v on decay, seconds on:
-// within 0 and limit, the decay's; past one, at it, and with overscroll
+// within least and limit, the decay's; past one, at it, and with overscroll
 // the bounded decay's spring on past it, which takes over at the edge at
 // the speed the fling met it.
 static muiFlung FlingAxis(const mtwnDecay* decay, const mtwnSpring* spring, double from, double v,
-                          double limit, double seconds, bool overscroll)
+                          double least, double limit, double seconds, bool overscroll)
 {
     // Where it began, should Maul Tween refuse the sample.
     double at = from;
     muiAssertCall(mtwnSampleDecay(decay, from, v, seconds, &at, NULL) == mtwn_success);
-    if (at >= 0.0 && at <= limit)
+    if (at >= least && at <= limit)
     {
         return (muiFlung){(float)at, 0.0f, v == 0.0};
     }
-    double edge = at > limit ? limit : 0.0;
+    double edge = at > limit ? limit : least;
     // A fling that began outside the limits, layout having moved one behind
     // it, or that never meets the edge (by rounding) stops at the limit.
-    bool began = from >= 0.0 && from <= limit;
+    bool began = from >= least && from <= limit;
     mtwnBoundedDecay bounded;
     if (!overscroll || !began || isinf(CrossingTime(decay, from, v, edge)) ||
-        mtwnMakeBoundedDecay(decay, spring, 0.0, limit, &bounded) != mtwn_success)
+        mtwnMakeBoundedDecay(decay, spring, least, limit, &bounded) != mtwn_success)
     {
         return (muiFlung){(float)edge, 0.0f, true};
     }
@@ -489,9 +541,11 @@ MUI_NODISCARD static bool Decay(muiContext* context, uint32_t slot, const muiScr
     bool overscroll = context->scrolling.rule.overscroll;
     muiScrollAxes axes = layout->style.scrollAxes;
     muiFlung x = FlingAxis(&decay, &spring, (double)ease->fromX, (double)ease->velocityX,
+                           (double)muiVirtualLeast(context, slot, true),
                            (double)muiScrollLimit(&layout->style, size, scroll, true), seconds,
                            overscroll && (axes & mui_scrollHorizontal) != 0);
     muiFlung y = FlingAxis(&decay, &spring, (double)ease->fromY, (double)ease->velocityY,
+                           (double)muiVirtualLeast(context, slot, false),
                            (double)muiScrollLimit(&layout->style, size, scroll, false), seconds,
                            overscroll && (axes & mui_scrollVertical) != 0);
     scroll->x = x.offset;
@@ -646,12 +700,13 @@ bool muiScrollPage(muiContext* context, uint32_t container, muiKeyCode code, boo
     float down = 0.0f;
     switch (code)
     {
-    // From anywhere within the limit, to the ends.
+    // From anywhere within the limit, to the ends; from its origin a long
+    // list's start lies further off than its limit.
     case mui_codeHome:
-        down = -limit;
+        down = scroll->farY ? -INFINITY : -limit;
         break;
     case mui_codeEnd:
-        down = limit;
+        down = scroll->farY ? INFINITY : limit;
         break;
     default:
         down = backward ? -page : page;

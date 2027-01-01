@@ -16,6 +16,7 @@
 #include "scroll.h"
 #include "scroll_store.h"
 #include "tree.h"
+#include "virtual_origin.h"
 
 #include "maul-ui/access.h"
 #include "maul-ui/focus.h"
@@ -37,13 +38,14 @@ MUI_NODISCARD static bool Page(muiContext* context, uint32_t slot, muiAccessActi
     page = action == mui_actionScrollUp || action == mui_actionScrollLeft ? -page : page;
     // From the right or the bottom, the offset grows toward the left or
     // the top.
-    float x = scroll->x + (horizontal ? (scroll->right ? -page : page) : 0.0f);
-    float y = scroll->y + (horizontal ? 0.0f : (scroll->bottom ? -page : page));
-    float oldX = scroll->x;
-    float oldY = scroll->y;
+    float x = horizontal ? (scroll->right ? -page : page) : 0.0f;
+    float y = horizontal ? 0.0f : (scroll->bottom ? -page : page);
+    double oldX = muiVirtualOrigin(context, slot, true) + (double)scroll->x;
+    double oldY = muiVirtualOrigin(context, slot, false) + (double)scroll->y;
     muiNodeId nodeId = muiTreeIdOf(&context->tree, slot);
-    (void)muiSetNodeScroll(context, nodeId, x, y);
-    return scroll->x != oldX || scroll->y != oldY;
+    (void)muiSetNodeScroll(context, nodeId, oldX + (double)x, oldY + (double)y);
+    return muiVirtualOrigin(context, slot, true) + (double)scroll->x != oldX ||
+           muiVirtualOrigin(context, slot, false) + (double)scroll->y != oldY;
 }
 
 // Does what a request asks of the node at slot, which takes its action;
@@ -81,13 +83,13 @@ MUI_NODISCARD static bool Perform(muiContext* context, uint32_t slot,
         return Page(context, slot, request->action);
     case mui_actionSetScrollOffset:
     {
-        float x = 0.0f;
-        float y = 0.0f;
-        (void)muiNode_GetScroll(context, nodeId, &x, &y);
-        (void)muiSetNodeScroll(context, nodeId, request->x, request->y);
-        float movedX = 0.0f;
-        float movedY = 0.0f;
-        (void)muiNode_GetScroll(context, nodeId, &movedX, &movedY);
+        double x = 0.0;
+        double y = 0.0;
+        (void)muiNode_GetScrollPosition(context, nodeId, &x, &y);
+        (void)muiSetNodeScroll(context, nodeId, (double)request->x, (double)request->y);
+        double movedX = 0.0;
+        double movedY = 0.0;
+        (void)muiNode_GetScrollPosition(context, nodeId, &movedX, &movedY);
         return movedX != x || movedY != y;
     }
     default:

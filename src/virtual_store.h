@@ -33,6 +33,13 @@ typedef struct muiVirtualEntry
     muiNodeId anchor;
     double anchorPlace;
     double pending;
+    // All the items' extents and the gaps between them, as last set on the
+    // scroll state; the length the extent was last set for; and the place
+    // along the list that its offset and its items' rectangles are
+    // measured from (src/virtual_origin.c).
+    double total;
+    double length;
+    double origin;
 } muiVirtualEntry;
 
 // A node bound to an item since removed: out of the flow, placed nowhere.

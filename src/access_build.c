@@ -20,6 +20,7 @@
 #include "style_store.h"
 #include "tree.h"
 #include "virtual.h"
+#include "virtual_origin.h"
 #include "virtual_store.h"
 
 #include "maul-ui/access.h"
@@ -142,10 +143,12 @@ static void PlaceOf(const muiContext* context, uint32_t slot, muiAccessNode* nod
     if ((node->flags & mui_accessScrolls) != 0)
     {
         const muiSize size = {layout->rect.width, layout->rect.height};
-        node->scrollX = scroll->x;
-        node->scrollY = scroll->y;
-        node->scrollXMax = muiScrollLimit(&layout->style, size, scroll, true);
-        node->scrollYMax = muiScrollLimit(&layout->style, size, scroll, false);
+        float limitX = muiScrollLimit(&layout->style, size, scroll, true);
+        float limitY = muiScrollLimit(&layout->style, size, scroll, false);
+        node->scrollX = muiVirtualWhole(context, slot, true, scroll->x);
+        node->scrollY = muiVirtualWhole(context, slot, false, scroll->y);
+        node->scrollXMax = muiVirtualWhole(context, slot, true, limitX);
+        node->scrollYMax = muiVirtualWhole(context, slot, false, limitY);
     }
     const muiValueRange* range = muiRangeOf(context, slot);
     if (range != nullptr)

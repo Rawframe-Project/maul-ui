@@ -24,7 +24,10 @@ extern "C"
     /// within 0 and its extent less its padding box along each axis it
     /// scrolls (0 along any other), as its last muiNode_ComputeLayout measured
     /// them; layout keeps it within them as sizes change. The next draw
-    /// list moves the children.
+    /// list moves the children. A float cannot name every place of a list
+    /// of more than some 100,000 rows: past 262,144 units it steps by 1/32
+    /// of a unit, past 8,388,608 by 1. muiNode_SetScrollPosition takes
+    /// doubles.
     ///
     /// @param context  The context.
     /// @param nodeId   The node.
@@ -38,8 +41,23 @@ extern "C"
     MUI_NODISCARD MUI_API muiResult muiNode_SetScroll(muiContext* context, muiNodeId nodeId,
                                                       float x, float y);
 
+    /// Scrolls a node to an offset at once, as muiNode_SetScroll, given in
+    /// doubles, which name every place of a virtual list however long.
+    ///
+    /// @param context  The context.
+    /// @param nodeId   The node.
+    /// @param x        The offset from the inline start, finite.
+    /// @param y        The offset from the top, finite.
+    /// @return As muiNode_SetScroll.
+    /// @par Thread safety
+    /// Safe from any thread; the context is used by one thread at a time.
+    MUI_NODISCARD MUI_API muiResult muiNode_SetScrollPosition(muiContext* context, muiNodeId nodeId,
+                                                              double x, double y);
+
     /// Reads a node's scroll offset; 0 along an axis it does not scroll,
     /// as a node that stops scrolling along one drops its offset there.
+    /// Rounded to floats, as muiNode_SetScroll takes them;
+    /// muiNode_GetScrollPosition reads doubles.
     ///
     /// @param context  The context.
     /// @param nodeId   The node.
@@ -51,6 +69,20 @@ extern "C"
     /// Safe from any thread; the context is used by one thread at a time.
     MUI_NODISCARD MUI_API muiResult muiNode_GetScroll(const muiContext* context, muiNodeId nodeId,
                                                       float* xOut, float* yOut);
+
+    /// Reads a node's scroll offset, as muiNode_GetScroll, in doubles: in a
+    /// long virtual list, where it is to 1/32 of a unit or finer.
+    ///
+    /// @param context  The context.
+    /// @param nodeId   The node.
+    /// @param xOut     Receives the offset from the inline start. 0 on failure.
+    /// @param yOut     Receives the offset from the top. 0 on failure.
+    /// @return As muiNode_GetScroll.
+    /// @par Thread safety
+    /// Safe from any thread; the context is used by one thread at a time.
+    MUI_NODISCARD MUI_API muiResult muiNode_GetScrollPosition(const muiContext* context,
+                                                              muiNodeId nodeId, double* xOut,
+                                                              double* yOut);
 
     /// Reads the extent a scroll container's children reach, as its last
     /// muiNode_ComputeLayout measured it: from its padding box's start to the

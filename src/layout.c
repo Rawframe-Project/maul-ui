@@ -20,6 +20,7 @@
 #include "solve.h"
 #include "tree.h"
 #include "virtual.h"
+#include "virtual_origin.h"
 
 #include "maul-ui/style.h"
 
@@ -316,10 +317,18 @@ muiResult muiNode_ComputeLayout(muiContext* context, muiNodeId rootId, const mui
     return result;
 }
 
-muiRect muiNode_GetRect(const muiContext* context, muiNodeId nodeId)
+static MUI_NOINLINE muiRect NodeGetRectWorker(const muiContext* context, muiNodeId nodeId)
 {
     uint32_t slot = context != nullptr ? muiTreeResolve(&context->tree, nodeId) : 0;
-    return slot != 0 ? context->layout[slot - 1].rect : (muiRect){0.0f, 0.0f, 0.0f, 0.0f};
+    return slot != 0 ? muiVirtualWholeRect(context, slot) : (muiRect){0.0f, 0.0f, 0.0f, 0.0f};
+}
+
+muiRect muiNode_GetRect(const muiContext* context, muiNodeId nodeId)
+{
+    uint64_t floatEnv = muiFloatEnvEnter();
+    muiRect result = NodeGetRectWorker(context, nodeId);
+    muiFloatEnvLeave(floatEnv);
+    return result;
 }
 
 static MUI_NOINLINE muiRect NodeGetContentRectWorker(const muiContext* context, muiNodeId nodeId)
