@@ -10,6 +10,19 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.8.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.1...v1.8.0) (2027-01-01)
+
+
+### Added
+
+* **text:** let wrapped text take the width it may have ([#598](https://github.com/Rawframe-Project/maul-ui/issues/598)) ([3e815ef](https://github.com/Rawframe-Project/maul-ui/commit/3e815ef9ef75b19ad54b1a275b58ae9694f5c300)), refs [#592](https://github.com/Rawframe-Project/maul-ui/issues/592)
+
+
+### Fixed
+
+* **layout:** ask a root's content an open height ([#601](https://github.com/Rawframe-Project/maul-ui/issues/601)) ([3aa29bc](https://github.com/Rawframe-Project/maul-ui/commit/3aa29bccd0ce16959a1ca332152bd9ed40e3e572)), refs [#597](https://github.com/Rawframe-Project/maul-ui/issues/597)
+* **text:** give a long word's text the height of its lines ([#600](https://github.com/Rawframe-Project/maul-ui/issues/600)) ([c7a053b](https://github.com/Rawframe-Project/maul-ui/commit/c7a053be018865571bc4e78a27617821a761602c)), refs [#599](https://github.com/Rawframe-Project/maul-ui/issues/599)
+
 ## [1.7.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.0...v1.7.1) (2027-01-01)
 
 Three rare layout faults are mended. In each, a layout that solved only
