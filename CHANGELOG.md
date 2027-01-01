@@ -10,6 +10,43 @@ documentation promised. `maul-ui-rhi` and `maul-ui-window` sit outside
 that promise until Maul RHI and Maul Window reach 1.0. Before 1.0.0, any
 release could change the API, the ABI and every data format.
 
+## [1.7.1](https://github.com/Rawframe-Project/maul-ui/compare/v1.7.0...v1.7.1) (2027-01-01)
+
+Three rare layout faults are mended. In each, a layout that solved only
+what an edit had changed gave something else than one from nothing. Random
+trees, each edited 40 times and compared after every edit, brought them to
+light: of 500,000 such histories one still differs, by the case named
+below.
+
+No function or type changes, and a program built with 1.7.0's headers
+needs no change.
+
+**Which results change:** the three below, and only after an edit to a
+tree that was laid out before. A layout from nothing is that of 1.7.0, and
+so are styles, line breaks, shaped text, glyph images and motion curves.
+
+**Still open:** a box sized by its content, with a maximum width, can keep
+that width after its space got smaller, where its text, broken into other
+lines, needs less. It is mended in the next minor release
+([#592](https://github.com/Rawframe-Project/maul-ui/issues/592)).
+
+### Fixed
+
+- Layout: a box whose height comes from its aspect ratio, within a minimum
+  or maximum that is a share of its parent's height, keeps that limit when
+  something inside it changes. What takes a percentage of its height was
+  sized from another one
+  ([#591](https://github.com/Rawframe-Project/maul-ui/issues/591),
+  [#593](https://github.com/Rawframe-Project/maul-ui/pull/593)).
+- Layout: a box that pads for a safe-area inset keeps it on the correct side
+  when the text direction above it has changed
+  ([#590](https://github.com/Rawframe-Project/maul-ui/issues/590),
+  [#593](https://github.com/Rawframe-Project/maul-ui/pull/593)).
+- Scrolling: a scroll container that is leaving, its exit popped, reports
+  the scroll extent a layout from nothing gives
+  ([#589](https://github.com/Rawframe-Project/maul-ui/issues/589),
+  [#593](https://github.com/Rawframe-Project/maul-ui/pull/593)).
+
 ## [1.7.0](https://github.com/Rawframe-Project/maul-ui/compare/v1.6.0...v1.7.0) (2027-01-01)
 
 A list can now be as long as you like. Far down a very long one, rows used
